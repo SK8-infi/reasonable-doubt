@@ -8,23 +8,10 @@ const NAMED = {
   zwj: '', dagger: '†', Dagger: '‡', eacute: 'é', egrave: 'è', uuml: 'ü', ouml: 'ö', auml: 'ä', ccedil: 'ç',
   ntilde: 'ñ', oacute: 'ó', aacute: 'á', iacute: 'í'
 };
-// Old web pages number these characters by the Windows-1252 table.
-const WIN = {
-  128: '€',
-  130: '‚',
-  132: '„',
-  133: '…',
-  134: '†',
-  135: '‡',
-  145: '‘',
-  146: '’',
-  147: '“',
-  148: '”',
-  149: '•',
-  150: '–',
-  151: '—',
-  153: '™'
-};
+// The characters 128 to 159 of the old Western code page, Windows-1252. Old web pages number them by it, too.
+const WESTERN = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
+/** Text in the old Western code page. TextDecoder knows it as well, but that of Node 20 loses quotes and dashes. */
+export const western = (bytes) => Array.from(bytes, (c) => WESTERN[c - 128] ?? String.fromCharCode(c)).join('');
 
 export const decode = (s) =>
   !s.includes('&')
@@ -32,7 +19,7 @@ export const decode = (s) =>
     : s.replace(/&(?:#x([\da-f]+)|#(\d+)|([a-z]\w*));?/gi, (all, hex, dec, name) => {
         if (name) return NAMED[name] ?? NAMED[name.toLowerCase()] ?? all;
         const n = hex ? parseInt(hex, 16) : +dec;
-        return WIN[n] ?? (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '');
+        return WESTERN[n - 128] ?? (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '');
       });
 
 const TOKEN =

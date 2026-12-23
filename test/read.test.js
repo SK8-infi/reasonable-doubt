@@ -133,6 +133,23 @@ test('text: wrapped lines are joined, columns become tables', () => {
 test('old Windows text is decoded', async () => {
   const f = await read('h.txt', Uint8Array.from([0x93, 0x41, 0x94]));
   assert.equal(f.blocks[0].text, '“A”');
+  const mail = 'Subject: =?iso-8859-1?Q?=93Rent=94?=\nContent-Type: text/plain; charset=windows-1252\n' +
+    'Content-Transfer-Encoding: quoted-printable\n\nMay =96 June, =80500, the tenant=92s share\n';
+  const { blocks } = await read('h.eml', new TextEncoder().encode(mail));
+  assert.deepEqual(blocks.map((x) => x.text), ['“Rent”', 'May – June, €500, the tenant’s share']);
+});
+test('e-mail: a subject can be written in several ways', async () => {
+  const subject = 'Café – “rent” for № 7';
+  const utf8 = Buffer.from(subject);
+  const ways = [
+    `=?UTF-8?B?${utf8.toString('base64')}?=`,
+    `=?utf-8?Q?${[...utf8].map((c) => `=${c.toString(16).padStart(2, '0')}`).join('')}?=`,
+    subject
+  ];
+  for (const way of ways) {
+    const f = await read('s.eml', new TextEncoder().encode(`Subject: ${way}\n\nPlease pay.\n`));
+    assert.deepEqual(texts(f), [subject, 'Please pay.']);
+  }
 });
 test('clear messages for files that cannot be read', async () => {
   await assert.rejects(read('x.doc', new Uint8Array(4)), /newer format/);

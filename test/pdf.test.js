@@ -136,6 +136,8 @@ test('headers and page numbers that return on every page are left out', async ()
   assert.deepEqual(await texts(make(pages)), [say.join(' ')]);
 });
 test('fonts with their own character maps are understood', async () => {
+  const old = line(72, 700, '\\223Rent\\224 \\226 \\200500'); // the bytes that Windows uses for these signs
+  assert.deepEqual(await texts(make([old])), ['“Rent” – €500']);
   const font = '<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [4 0 R] /ToUnicode 5 0 R >>';
   const more = [
     '<< /Type /Font /Subtype /CIDFontType2 /DW 600 /W [1 [610 1100] 16 18 520] >>',

@@ -1,20 +1,23 @@
 import { html } from './html.js';
 import { text } from './text.js';
-import { tidy } from './xml.js';
+import { tidy, western } from './xml.js';
 
 const bytesOf = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
-const decoder = (name) => {
+/** Text in the encoding that a mail names. */
+function written(bytes, name = 'utf-8') {
+  let decoder;
   try {
-    return new TextDecoder(name || 'utf-8');
+    decoder = new TextDecoder(name);
   } catch {
-    return new TextDecoder();
+    decoder = new TextDecoder();
   }
-};
+  return decoder.encoding === 'windows-1252' ? western(bytes) : decoder.decode(bytes);
+}
 const quoted = (s) =>
   s.replace(/=\r?\n/g, '').replace(/=([\da-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 const word = (s) =>
   s.replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=(?:\s+(?==\?))?/gi, (_, cs, how, body) =>
-    decoder(cs).decode(bytesOf(how.toLowerCase() === 'b' ? atob(body) : quoted(body.replace(/_/g, ' ')))));
+    written(bytesOf(how.toLowerCase() === 'b' ? atob(body) : quoted(body.replace(/_/g, ' '))), cs));
 
 function part(raw) {
   const cut = /\r?\n\r?\n/.exec(raw);
@@ -45,7 +48,7 @@ function best(p) {
     : how === 'quoted-printable'
       ? quoted(p.body)
       : p.body;
-  return { html: /html/i.test(type), body: decoder(/charset="?([^";\s]+)/i.exec(type)?.[1]).decode(bytesOf(raw)) };
+  return { html: /html/i.test(type), body: written(bytesOf(raw), /charset="?([^";\s]+)/i.exec(type)?.[1]) };
 }
 
 export function eml(bytes) {
@@ -57,6 +60,6 @@ export function eml(bytes) {
   // Headers may hold raw UTF-8, which arrives here one byte per character.
   const heads = ['From', 'To', 'Cc', 'Date', 'Subject']
     .filter((h) => mail.head[h.toLowerCase()])
-    .map((h) => ({ at: h, header: true, text: tidy(decoder().decode(bytesOf(word(mail.head[h.toLowerCase()])))) }));
+    .map((h) => ({ at: h, header: true, text: tidy(word(written(bytesOf(mail.head[h.toLowerCase()])))) }));
   return { blocks: [...heads, ...read.blocks.map((x) => ({ ...x, at: `body, ${x.at}` }))], facts: {} };
 }

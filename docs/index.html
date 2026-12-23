@@ -6271,23 +6271,10 @@ const NAMED = {
   zwj: '', dagger: '†', Dagger: '‡', eacute: 'é', egrave: 'è', uuml: 'ü', ouml: 'ö', auml: 'ä', ccedil: 'ç',
   ntilde: 'ñ', oacute: 'ó', aacute: 'á', iacute: 'í'
 };
-// Old web pages number these characters by the Windows-1252 table.
-const WIN = {
-  128: '€',
-  130: '‚',
-  132: '„',
-  133: '…',
-  134: '†',
-  135: '‡',
-  145: '‘',
-  146: '’',
-  147: '“',
-  148: '”',
-  149: '•',
-  150: '–',
-  151: '—',
-  153: '™'
-};
+// The characters 128 to 159 of the old Western code page, Windows-1252. Old web pages number them by it, too.
+const WESTERN = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
+/** Text in the old Western code page. TextDecoder knows it as well, but that of Node 20 loses quotes and dashes. */
+const western = (bytes) => Array.from(bytes, (c) => WESTERN[c - 128] ?? String.fromCharCode(c)).join('');
 
 const decode = (s) =>
   !s.includes('&')
@@ -6295,7 +6282,7 @@ const decode = (s) =>
     : s.replace(/&(?:#x([\da-f]+)|#(\d+)|([a-z]\w*));?/gi, (all, hex, dec, name) => {
         if (name) return NAMED[name] ?? NAMED[name.toLowerCase()] ?? all;
         const n = hex ? parseInt(hex, 16) : +dec;
-        return WIN[n] ?? (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '');
+        return WESTERN[n - 128] ?? (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '');
       });
 
 const TOKEN =
@@ -6322,7 +6309,7 @@ const tidy = (s) =>
     .replace(/[\ufb00-\ufb06]/g, (c) => JOINED[c.charCodeAt(0) - 0xfb00])
     .trim();
 
-return { decode, scan, attr, tidy };
+return { western, decode, scan, attr, tidy };
 });
 $define("src/read/docx.js", () => {
 const { unzip, ReadError } = $use("src/read/zip.js");
@@ -7031,21 +7018,24 @@ return { text, csv };
 $define("src/read/eml.js", () => {
 const { html } = $use("src/read/html.js");
 const { text } = $use("src/read/text.js");
-const { tidy } = $use("src/read/xml.js");
+const { tidy, western } = $use("src/read/xml.js");
 
 const bytesOf = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
-const decoder = (name) => {
+/** Text in the encoding that a mail names. */
+function written(bytes, name = 'utf-8') {
+  let decoder;
   try {
-    return new TextDecoder(name || 'utf-8');
+    decoder = new TextDecoder(name);
   } catch {
-    return new TextDecoder();
+    decoder = new TextDecoder();
   }
-};
+  return decoder.encoding === 'windows-1252' ? western(bytes) : decoder.decode(bytes);
+}
 const quoted = (s) =>
   s.replace(/=\r?\n/g, '').replace(/=([\da-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 const word = (s) =>
   s.replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=(?:\s+(?==\?))?/gi, (_, cs, how, body) =>
-    decoder(cs).decode(bytesOf(how.toLowerCase() === 'b' ? atob(body) : quoted(body.replace(/_/g, ' ')))));
+    written(bytesOf(how.toLowerCase() === 'b' ? atob(body) : quoted(body.replace(/_/g, ' '))), cs));
 
 function part(raw) {
   const cut = /\r?\n\r?\n/.exec(raw);
@@ -7076,7 +7066,7 @@ function best(p) {
     : how === 'quoted-printable'
       ? quoted(p.body)
       : p.body;
-  return { html: /html/i.test(type), body: decoder(/charset="?([^";\s]+)/i.exec(type)?.[1]).decode(bytesOf(raw)) };
+  return { html: /html/i.test(type), body: written(bytesOf(raw), /charset="?([^";\s]+)/i.exec(type)?.[1]) };
 }
 
 function eml(bytes) {
@@ -7088,7 +7078,7 @@ function eml(bytes) {
   // Headers may hold raw UTF-8, which arrives here one byte per character.
   const heads = ['From', 'To', 'Cc', 'Date', 'Subject']
     .filter((h) => mail.head[h.toLowerCase()])
-    .map((h) => ({ at: h, header: true, text: tidy(decoder().decode(bytesOf(word(mail.head[h.toLowerCase()])))) }));
+    .map((h) => ({ at: h, header: true, text: tidy(word(written(bytesOf(mail.head[h.toLowerCase()])))) }));
   return { blocks: [...heads, ...read.blocks.map((x) => ({ ...x, at: `body, ${x.at}` }))], facts: {} };
 }
 
@@ -7099,7 +7089,7 @@ $define("src/read/pdf.js", () => {
 // page. A PDF has no notion of a paragraph or a table. What comes out here is rebuilt from where each piece of text was
 // drawn.
 const { inflate, ReadError } = $use("src/read/zip.js");
-const { tidy } = $use("src/read/xml.js");
+const { tidy, western } = $use("src/read/xml.js");
 
 const latin = (bytes) => {
   let s = '';
@@ -7536,9 +7526,10 @@ async function font(pdf, ref) {
   if (!wide) {
     const enc = pdf.get(f.Encoding);
     const base = enc?.name ?? pdf.get(enc?.BaseEncoding)?.name;
-    const table = new TextDecoder(base === 'MacRomanEncoding' ? 'macintosh' : 'windows-1252');
+    const mac = base === 'MacRomanEncoding' && new TextDecoder('macintosh');
+    const letter = (c) => (mac ? mac.decode(Uint8Array.of(c)) : western([c]));
     for (let c = 32; c < 256; c++)
-      if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : table.decode(Uint8Array.of(c)));
+      if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : letter(c));
     let c = 0;
     for (const x of pdf.get(enc?.Differences) ?? [])
       if (typeof x === 'number') c = x;
@@ -7722,7 +7713,7 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
 const written = (s) =>
   s.startsWith('\xfe\xff')
     ? new TextDecoder('utf-16be').decode(toBytes(s.slice(2)))
-    : new TextDecoder('windows-1252').decode(toBytes(s));
+    : western(toBytes(s));
 
 /**
  * What people typed into the fields of a form, or onto the page itself, is kept apart from the page. This adds it to
@@ -8090,6 +8081,7 @@ const { html } = $use("src/read/html.js");
 const { eml } = $use("src/read/eml.js");
 const { pdf } = $use("src/read/pdf.js");
 const { text, csv } = $use("src/read/text.js");
+const { western } = $use("src/read/xml.js");
 const { ReadError } = $use("src/read/zip.js");
 
 /** The text of a file in UTF-8, in UTF-16 (Notepad's and Excel's "Unicode") or in the old Western code page. */
@@ -8099,7 +8091,7 @@ function plain(bytes) {
   if (start === 0xfeff) return new TextDecoder('utf-16be').decode(bytes);
   if (bytes.subarray(0, 4096).includes(0)) throw new ReadError('this is not a text file');
   const t = new TextDecoder().decode(bytes);
-  return t.includes('\ufffd') ? new TextDecoder('windows-1252').decode(bytes) : t;
+  return t.includes('\ufffd') ? western(bytes) : t;
 }
 const READERS = {
   docx,

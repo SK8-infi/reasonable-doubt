@@ -2,7 +2,7 @@
 // page. A PDF has no notion of a paragraph or a table. What comes out here is rebuilt from where each piece of text was
 // drawn.
 import { inflate, ReadError } from './zip.js';
-import { tidy } from './xml.js';
+import { tidy, western } from './xml.js';
 
 const latin = (bytes) => {
   let s = '';
@@ -439,9 +439,10 @@ async function font(pdf, ref) {
   if (!wide) {
     const enc = pdf.get(f.Encoding);
     const base = enc?.name ?? pdf.get(enc?.BaseEncoding)?.name;
-    const table = new TextDecoder(base === 'MacRomanEncoding' ? 'macintosh' : 'windows-1252');
+    const mac = base === 'MacRomanEncoding' && new TextDecoder('macintosh');
+    const letter = (c) => (mac ? mac.decode(Uint8Array.of(c)) : western([c]));
     for (let c = 32; c < 256; c++)
-      if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : table.decode(Uint8Array.of(c)));
+      if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : letter(c));
     let c = 0;
     for (const x of pdf.get(enc?.Differences) ?? [])
       if (typeof x === 'number') c = x;
@@ -625,7 +626,7 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
 const written = (s) =>
   s.startsWith('\xfe\xff')
     ? new TextDecoder('utf-16be').decode(toBytes(s.slice(2)))
-    : new TextDecoder('windows-1252').decode(toBytes(s));
+    : western(toBytes(s));
 
 /**
  * What people typed into the fields of a form, or onto the page itself, is kept apart from the page. This adds it to

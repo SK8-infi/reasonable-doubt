@@ -7,6 +7,7 @@ import { html } from './html.js';
 import { eml } from './eml.js';
 import { pdf } from './pdf.js';
 import { text, csv } from './text.js';
+import { western } from './xml.js';
 import { ReadError } from './zip.js';
 
 /** The text of a file in UTF-8, in UTF-16 (Notepad's and Excel's "Unicode") or in the old Western code page. */
@@ -16,7 +17,7 @@ function plain(bytes) {
   if (start === 0xfeff) return new TextDecoder('utf-16be').decode(bytes);
   if (bytes.subarray(0, 4096).includes(0)) throw new ReadError('this is not a text file');
   const t = new TextDecoder().decode(bytes);
-  return t.includes('\ufffd') ? new TextDecoder('windows-1252').decode(bytes) : t;
+  return t.includes('\ufffd') ? western(bytes) : t;
 }
 const READERS = {
   docx,
