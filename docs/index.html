@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hPcf7CiF0V1PTq3/2/w1i6Biu30wtSFnbxJOQ56gd6s='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lvHdjPQS7c+jD7xPTV1QGaNExAduO0B+RdZ+lsyhHNE='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -3768,10 +3768,8 @@ const dashed = (t, y) => /^[\s*_]*[\u2010-\u2015\u2022\u21b3>-]\s*\p{L}/u.test(t
 
 /**
  * The lines of a list without those that only break down the line above or below them. A sum can match a line by
- * chance, so this
- * counts only when the line has enough digits, when it names the others ("Liquid assets (retirement + brokerage)"), or
- * when the
- * whole list falls into such groups.
+ * chance, so this counts only when the line has enough digits, when it names the others ("Liquid assets (retirement +
+ * brokerage)"), or when the whole list falls into such groups.
  */
 function withoutBreakdown(t, c, parts, total) {
   const sumOf = (list) => add(list.map(([y]) => t.grid[y][c]));
@@ -4101,8 +4099,8 @@ function otherUnit(t, c, parts, total) {
 
 /**
  * "Implementation fee + 5 years at the base rate = $1,200,000 + $13,550,000", written next to the total. A note that
- * adds up the
- * lines of the table itself, with one of them changed, explains nothing: then the note and the table disagree.
+ * adds up the lines of the table itself, with one of them changed, explains nothing: then the note and the table
+ * disagree.
  */
 function worked(t, r, total, lines) {
   // "PA ($87,500) + SI ($1,245,000)"
@@ -4273,9 +4271,8 @@ const MAX_NAMED = 600; // the longest list of lines a doubt may add up
 
 /**
  * "Subtotal \u2014 Rebecca Tanaka" covers the lines that carry this name, wherever they stand, and "Subtotal \u2014 all
- * FT employees (47)"
- * the 47 lines marked "FT". "Common Stock" also covers "Common Stock (Options)". Returns those lines, or none when the
- * label names nobody.
+ * FT employees (47)" the 47 lines marked "FT". "Common Stock" also covers "Common Stock (Options)". Returns those
+ * lines, or none when the label names nobody.
  */
 function namesakes(t, r, c, lines) {
   // "2024 | ANNUAL SUBTOTAL" covers the lines marked 2024, and "SUBTOTAL | 10 accounts | >$5M" those marked ">$5M".
@@ -4335,8 +4332,8 @@ function totals(t, done, before = []) {
   let confirmed = 0;
   let unconfirmed = 0;
   let plain = [];
-  // `open` holds lines and totals that no later total has covered; null marks a heading or an empty row
-  // a subtotal that is empty in one column covers nothing there
+  // `open` holds lines and totals that no later total has covered; null marks a heading or an empty row a subtotal
+  // that is empty in one column covers nothing there
   const inside = new Map();
   const expand = (y, c) =>
     y === null || grid[y][c] || !inside.has(y) || /\d/.test(t.textAt(y, c))
@@ -4810,8 +4807,7 @@ function totals(t, done, before = []) {
 
 /**
  * A total may fit only because one amount is in it twice: "Total Funded Debt" often includes the current portion of a
- * loan that
- * "Total Current Liabilities" has counted already. Returns the row of that amount.
+ * loan that "Total Current Liabilities" has counted already. Returns the row of that amount.
  */
 function countedTwice(t, c, closers, used) {
   for (const k of closers)
@@ -7547,8 +7543,8 @@ const PREFIX = /^(?:[(-]*(?:(?:US|C|CDN|A|AU|HK|S)?\$|[€£₹¥]|USD|EUR|GBP|I
 const FIGURE = /^[\s([]*(?:[A-Z]{1,3}\s?)?[$€£₹¥]?\s*[(-]?\s*[$€£₹¥]?\s*\.?\d[\d,.\s]*[%)\]\s]*(?:\(\w\))?$/;
 /**
  * Puts the cells of a table under each other. Pages leave cells empty and let others span several columns, and "$"
- * often has a cell of
- * its own. Figures belong to one column when their places overlap, and all other cells join the column they stand in.
+ * often has a cell of its own. Figures belong to one column when their places overlap, and all other cells join the
+ * column they stand in.
  */
 function line_up(rows = []) {
   const widths = rows.map((b) => b.span);
@@ -7902,12 +7898,1922 @@ function eml(bytes) {
 
 return { eml };
 });
+$define("src/read/layout/line.js", () => {
+// Lines of a page: which pieces of text stand on one line, where a line is cut into cells, and what a cell can hold.
+//
+// A piece of text ("run") is { t, x, y, w, size }. Heights are counted from the bottom of the page.
+const { tidy } = $use("src/read/xml.js");
+
+// ---- What a cell can hold
+
+// All that it has to say in one line: a figure, a date, a dash
+const WHOLE =
+  /^(?:[\s$€£₹(+\u2013\u2212-]*\d(?:[\d,./:-]*\d)?\s*(?:%|x|[KMB]|mm|bn|million|billion|days?|years?|months?)?\)?\*?|[-\u2013\u2014]+|n\/?a|tbd|yes|no)$/i;
+// "(a)", "12." or a bullet before a paragraph. That is no column of a table.
+const LABEL = /^(?:\(?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlc]{1,6}|[IVXLC]{1,6})[).:]?|\(?[a-z]{2}[).]|[•·–-])$/;
+const TOTAL = /^\W*(?:\p{L}+\s+){0,2}(?:sub[-\s]?)?totals?\b/iu;
+const FIELD = /^[\s_☐☑☒✓✔]+$/; // a box to tick or a line to write on
+
+const isWhole = (text) => WHOLE.test(text);
+const isLabel = (text) => LABEL.test(text);
+const isTotal = (text) => TOTAL.test(text);
+/** A figure and nothing else. A year can also be a heading. */
+const isFigure = (text) => WHOLE.test(text) && /\d/.test(text) && !/^\W*(?:19|20)\d\d\W*$/.test(text);
+
+/** Does this line have cells side by side, as a row of a table has? */
+function isRow(line) {
+  const cells = line.cells.filter((c) => !FIELD.test(c.text));
+  if (cells.length === 2) return !LABEL.test(cells[0].text) || /^[\s$€£₹(]*[\d,.]+/.test(cells[1].text);
+  return cells.length > 2;
+}
+
+// ---- The pieces of text in a line
+
+const runsOf = (line) => line.cells.flatMap((c) => c.runs);
+const middle = (run) => run.x + run.w / 2;
+
+/** The stretches of a line that its text covers, as [from, to]. */
+function covered(line) {
+  const out = [];
+  for (const r of runsOf(line).filter((x) => x.t.trim()).sort((a, b) => a.x - b.x)) {
+    const blank = (t) => 0.25 * r.size * (r.t.length - t.length); // spaces at the ends cover nothing
+    const from = r.x + blank(r.t.trimStart());
+    const to = r.x + r.w - blank(r.t.trimEnd());
+    if (out.length && from - out.at(-1)[1] < 0.35 * line.size) out.at(-1)[1] = Math.max(out.at(-1)[1], to);
+    else out.push([from, to]);
+  }
+  return out;
+}
+
+/** How wide is the first word of a cell? */
+function firstWord(cell, size) {
+  let end = cell.x;
+  for (const r of cell.runs) {
+    if (end > cell.x && (r.x - end > 0.16 * size || /^\s/.test(r.t))) break;
+    const word = /^\s*\S+/.exec(r.t)?.[0] ?? '';
+    end = r.x + (r.w * word.length) / r.t.length;
+    if (word.length < r.t.length) break;
+  }
+  return end - cell.x;
+}
+
+/** Joins the pieces of one line to cells. `apart(gap, end, x)` says at which gaps a new cell begins. */
+function cellsOf(runs, size, apart) {
+  const cells = [];
+  let end = null;
+  for (const r of runs.sort((a, b) => a.x - b.x)) {
+    const c = cells.at(-1);
+    const gap = end === null ? 0 : r.x - end;
+    const last = c?.runs.at(-1);
+    // letters drawn twice to look bold
+    if (last && last.t === r.t && Math.abs(r.x - last.x) < 0.08 * r.size) continue;
+    if (!c || (r.t.trim() && apart(gap, end, r.x))) cells.push({ x: r.x, end: r.x + r.w, text: r.t, runs: [r] });
+    else {
+      c.text += (gap > 0.16 * size && !c.text.endsWith(' ') && !r.t.startsWith(' ') ? ' ' : '') + r.t;
+      c.runs.push(r);
+      if (r.t.trim()) c.end = r.x + r.w;
+    }
+    if (r.t.trim()) end = r.x + r.w;
+  }
+  return cells.map((c) => ({ ...c, text: tidy(c.text) })).filter((c) => c.text);
+}
+
+// ---- From pieces to lines
+
+const WIDE = 1.7; // a gap that is wider than this part of the letters cuts a line into cells
+
+/** The size of most letters. */
+function usualSize(runs) {
+  const sizes = runs
+    .filter((r) => r.t.trim())
+    .flatMap((r) => Array(Math.min(r.t.length, 200)).fill(r.size))
+    .sort((a, b) => a - b);
+  return sizes[sizes.length >> 1] ?? 10;
+}
+
+/** Is this small piece of text raised or lowered beside the text of a line, as the number of a footnote is? */
+const raised = (r, line) =>
+  line.size > 1.25 * r.size &&
+  r.y - line.y < 0.62 * line.size &&
+  r.y - line.y > -0.3 * line.size &&
+  r.x < line.end + line.size &&
+  r.x > line.x - line.size;
+
+/** Which pieces of text stand on one line? */
+function together(runs) {
+  const usual = usualSize(runs);
+  const lines = [];
+  const down = (a, b) => b.y - a.y || a.x - b.x;
+  const level = (r, line) => Math.abs(line.y - r.y) < 0.45 * Math.min(line.size, r.size);
+  const place = (r, line) => {
+    if (!line) return lines.push({ y: r.y, size: r.size, runs: [r], x: r.x, end: r.x + r.w });
+    line.runs.push(r);
+    line.end = Math.max(line.end, r.x + r.w);
+  };
+  for (const r of runs.filter((x) => x.size >= 0.8 * usual).sort(down)) {
+    const line = lines.findLast((l) => level(r, l));
+    place(r, line);
+    if (line) line.size = Math.max(line.size, r.size);
+  }
+  // Small raised marks come after the ordinary text, so that they join the line they belong to.
+  for (const r of runs.filter((x) => x.size < 0.8 * usual).sort(down)) {
+    const line =
+      lines.find((l) => Math.abs(l.y - r.y) < 0.12 * l.size) ??
+      lines.find((l) => raised(r, l)) ??
+      lines.find((l) => l.size <= 1.25 * r.size && level(r, l));
+    const above = line && line.size > 1.25 * r.size && r.y - line.y > 0.12 * line.size;
+    if (above && /^\s*\d{1,3}\s*$/.test(r.t)) r.t = ` [${r.t.trim()}] `; // a footnote
+    place(r, line);
+  }
+  return lines.sort((a, b) => b.y - a.y);
+}
+
+/**
+ * Puts pieces of text into lines from top to bottom, each cut into cells: { y, size, x, end, cells, text, left, right }
+ */
+function linesOf(runs) {
+  const lines = together(runs)
+    .map((l) => {
+      const cells = cellsOf(l.runs, l.size, (gap) => gap > WIDE * l.size);
+      const text = cells.map((c) => c.text).join(' ');
+      return { y: l.y, size: l.size, x: cells[0]?.x ?? 0, end: cells.at(-1)?.end ?? 0, cells, text };
+    })
+    .filter((l) => l.text);
+  cutNarrow(lines);
+  const left = Math.min(...lines.map((l) => l.x));
+  const right = Math.max(...lines.map((l) => l.end));
+  return lines.map((l) => ({ ...l, left, right }));
+}
+
+/**
+ * Cuts lines also at narrower gaps, where a table has its columns close together: the text behind the gap begins, or
+ * ends, at the same place in three lines under each other, or below or above a gap that is wide.
+ */
+function cutNarrow(lines) {
+  const cuts = new Map(); // the places at which each line is cut
+  let above = []; // the last gaps above: { from, x, end, line, wide, up, n }
+  lines.forEach((line, i) => {
+    const parts = covered(line);
+    const near = i && lines[i - 1].y - line.y < 2.6 * line.size;
+    const all = parts.slice(1).map(([x, end], k) => ({ from: parts[k][1], x, end, line, wide: x - parts[k][1] }));
+    const wide = all.map((g) => g.wide);
+    // stretched to fill the line
+    const even = all.length > 1 && Math.max(...wide) - Math.min(...wide) < 0.1 * line.size;
+    const gaps = all.filter((g) => g.wide > 0.8 * line.size);
+    for (const g of gaps) g.n = g.wide > WIDE * line.size && !even ? 2 : 1;
+    for (const g of near ? gaps : []) {
+      g.up = above.find(
+        (o) =>
+          (Math.abs(o.x - g.x) < 1.5 || Math.abs(o.end - g.end) < 1.5) &&
+          Math.min(o.x, g.x) - Math.max(o.from, g.from) > 0.5 * line.size
+      );
+      if (g.up) g.n += g.up.n;
+      if (g.n < 3) continue;
+      for (let o = g; o && !cuts.get(o.line)?.has(o.x); o = o.up) {
+        if (!cuts.has(o.line)) cuts.set(o.line, new Set());
+        cuts.get(o.line).add(o.x);
+      }
+    }
+    const inside = (g) => parts.some(([x, end]) => x < g.x && end > g.from); // text where the gap was above
+    above = gaps.length ? gaps : above.filter((g) => near && !inside(g));
+  });
+  for (const [line, places] of cuts) {
+    const at = (x) => [...places].some((p) => Math.abs(p - x) < 1);
+    line.cells = cellsOf(runsOf(line), line.size, (gap, _, x) => gap > WIDE * line.size || at(x));
+  }
+}
+
+return { isWhole, isLabel, isTotal, isFigure, isRow, runsOf, middle, covered, firstWord, cellsOf, linesOf };
+});
+$define("src/read/layout/columns.js", () => {
+// The columns of a table. Where no upright lines are drawn, only the empty strips show them that run down between the
+// cells.
+//
+// A table is kept as a list of bands until all its pages are known. A band is what stands between two drawn lines, or a
+// part of the page without such lines: { lines, walls, one, title, cut }. `walls` are the places of upright lines.
+// `one` says that drawn lines enclose the band, so that it should be one row. `cut` says that the page ended inside of
+// it.
+const { cellsOf, covered, isRow, middle, runsOf } = $use("src/read/layout/line.js");
+
+/** Goes over all stretches from left to right and notes where no more than `may` of them lie above each other. */
+function sweep(stretches, least, may) {
+  const ends = stretches.flatMap(([a, b]) => [[a, 1], [b, -1]]).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const free = [];
+  let deep = 0;
+  let first = null; // where the text of the columns begins that most rows have
+  let last = null; // where it ends
+  for (const [x, step] of ends) {
+    if (step > 0 && deep === may) {
+      if (last !== null && x - last >= least) free.push({ from: last, to: x });
+      first ??= x;
+      last = null;
+    }
+    deep += step;
+    if (step < 0 && deep === may) last = x;
+  }
+  return { free, first, last };
+}
+
+/** Text that only reaches into a strip makes it narrower, and text in the middle of it is a column of its own. */
+function narrowed(strip, stretches, least) {
+  const own = stretches
+    .filter(([a, b]) => b > strip.from && a < strip.to && (a > strip.from || b < strip.to))
+    .sort((a, b) => a[0] - b[0]);
+  const parts = [];
+  let end = strip.from;
+  for (const [a, b] of [...own, [strip.to, strip.to]]) {
+    if (a - end >= least) parts.push({ from: end, to: a });
+    end = Math.max(end, b);
+  }
+  return parts.length || own.some(([a, b]) => a > strip.from && b < strip.to) ? parts : [strip];
+}
+
+/** The empty strips between stretches of text. A stretch is [from, to, number of its line]. */
+function between(stretches, least, may = 0) {
+  const { free, first, last } = sweep(stretches, least, may);
+  if (!may) return free;
+  if (first === null) return between(stretches, least);
+  // The first and the last columns can have text in only a few rows. Such text stands beside that of the next column.
+  // If not, it is a heading above figures that keep to the other side of their column.
+  const beside = (own, from, to) => own.some(([, , i]) => stretches.some(([a, b, j]) => i === j && a < to && b > from));
+  const before = stretches.filter(([, b]) => b <= first - least);
+  const after = stretches.filter(([a]) => a >= last + least);
+  const start = beside(before, first, free[0]?.from ?? last)
+    ? [...between(before, least), { from: Math.max(...before.map(([, b]) => b)), to: first }]
+    : [];
+  const end = beside(after, free.at(-1)?.to ?? first, last)
+    ? [{ from: last, to: Math.min(...after.map(([a]) => a)) }, ...between(after, least)]
+    : [];
+  return [...start, ...free.flatMap((s) => narrowed(s, stretches, least)), ...end];
+}
+
+/**
+ * The empty strips that run down through all these lines, as { from, to }. Up to `may` lines may run over a strip, as
+ * the text of a cell does that is joined with its neighbours.
+ */
+const strips = (lines, least, may) =>
+  between(lines.flatMap((l, i) => covered(l).map(([a, b]) => [a, b, i])), least, may);
+
+/** Lines without those that may be titles: text that stands alone can run over the columns. */
+const inCells = (lines) => (lines.filter(isRow).length > 1 ? lines.filter((l) => l.cells.length > 1) : lines);
+
+/** Does a strip lie at this upright line? */
+const at = (strip, wall) => strip.from <= wall + 2 && strip.to >= wall - 2;
+
+/** Does this band have upright lines between its cells? */
+const isWalled = (band) => band.walls.length > 0 && !band.soft;
+
+/** The strips between the columns of a table. */
+function columnsOf(bands) {
+  const size = bands[0].lines[0].size;
+  const open = inCells(bands.filter((b) => !isWalled(b) && !b.title).flatMap((b) => b.lines.filter((l) => !l.title)));
+  const rows = open.filter(isRow).length;
+  const free = strips(open, 0.4 * size, rows < 4 ? 0 : Math.ceil(rows / 12));
+  const walls = [];
+  for (const w of bands.flatMap((b) => b.walls)) if (!walls.some((v) => Math.abs(v - w) < 3)) walls.push(w);
+  // Rows without upright lines can leave several columns empty beside each other. The lines of other rows part them.
+  const own = (s) => walls.filter((w) => at(s, w));
+  const one = free.filter((s) => own(s).length < 2);
+  const rest = walls.filter((w) => !one.some((s) => own(s).includes(w))).map((w) => ({ from: w - 1, to: w + 1 }));
+  return [...one, ...rest].sort((a, b) => a.from - b.from);
+}
+
+// ---- Does this line, or this other table, have these columns?
+
+/** Does the text of a line run over a strip? */
+const over = (strip, line) => covered(line).some(([a, b]) => a < strip.from + 1 && b > strip.to - 1);
+/** How many of these lines run over a strip? */
+const crossed = (strip, lines) => lines.filter((l) => over(strip, l)).length;
+/** Does the text of a line stay inside the columns? In a table with many columns not every strip has to be real. */
+const within = (columns, line) => columns.filter((s) => over(s, line)).length <= columns.length / 8;
+/** Are the upright lines at the same places? */
+const sameWalls = (a, b) => a.length === b.length && a.every((w, k) => Math.abs(w - b[k]) < 4);
+
+/** Do these two groups of bands have the same columns, so that they can be one table? */
+function alike(a, b) {
+  const [p, q] = [a, b].map((bands) => ({
+    strips: columnsOf(bands),
+    lines: bands.flatMap((x) => x.lines).filter((l) => !l.title)
+  }));
+  // The text of one leaves the columns of the other free, and has no column of its own between them.
+  const keeps = (x, y) => {
+    const few = y.lines.length / 4;
+    const rich = x.strips.length >= y.strips.length && x.lines.filter(isRow).length > 2;
+    const inside = (s) => y.lines.filter((l) => covered(l).some(([c, d]) => c > s.from + 3 && d < s.to - 3)).length;
+    const good = x.strips.filter((s) => crossed(s, y.lines) <= few && !(rich && inside(s) > few));
+    return good.length >= (y.lines.length < 4 ? 0.4 : 0.7) * x.strips.length;
+  };
+  return keeps(p, q) && keeps(q, p) && !loses(p.lines, q.lines);
+}
+
+/** Would the rows of two groups of lines lose cells if both had the same columns? Then they are two tables. */
+function loses(a, b) {
+  const size = a[0].size;
+  const both = strips([a, b].flatMap(inCells), 0.5 * size);
+  const cells = (line, columns) =>
+    new Set(covered(line).map(([x, y]) => columns.filter((s) => s.from + s.to < x + y).length)).size;
+  return [a, b].some((lines) => {
+    const own = strips(inCells(lines), 0.8 * size);
+    const lost = lines.map((l) => cells(l, own) - cells(l, both)).filter((n, i) => n > 0 || isRow(lines[i]));
+    return lost.length > 1 && lost.reduce((n, x) => n + x, 0) > 0.6 * lost.length;
+  });
+}
+
+// ---- The cells of a line
+
+/**
+ * Sorts the text of a line into the columns of a table: { y, size, page, parts: Map of column to cell }. `over` says
+ * that the text of a cell runs over the strip behind it.
+ */
+function split(line, columns, walls, soft) {
+  const parts = new Map();
+  const own = runsOf(line);
+  const put = (c, k) => {
+    const old = parts.get(k);
+    const over = c.end > (columns[k]?.to ?? Infinity) - 1;
+    parts.set(k, old ? { ...old, end: c.end, over, text: `${old.text} ${c.text}` } : { ...c, over });
+  };
+  const open = !walls.length || soft;
+  const apart = (gap, end, x) => open && gap > 0.3 * line.size && columns.some((s) => s.from < x && s.to > end);
+  const strip = (w) => columns.findIndex((s) => at(s, w));
+  for (let i = 0; i <= walls.length; i++) {
+    const cell = own.filter((r) => walls.filter((w) => w < middle(r)).length === i);
+    // the first and the last column between these two walls
+    const from = i && strip(walls[i - 1]) + 1;
+    const to = !open ? from : i < walls.length ? strip(walls[i]) : columns.length;
+    for (const c of cellsOf(cell, line.size, apart)) {
+      const k = columns.filter((s) => (s.from + s.to) / 2 < c.x + 1).length;
+      put(c, Math.max(from, Math.min(to, k)));
+    }
+  }
+  return { y: line.y, size: line.size, page: line.page, parts };
+}
+
+return { strips, at, isWalled, columnsOf, crossed, within, sameWalls, alike, split };
+});
+$define("src/read/layout/drawn.js", () => {
+// Tables that are drawn with lines or shaded areas.
+//
+// A drawn line ("mark") is { level, at, from, to }: a level one lies at the height `at` and goes from left to right, an
+// upright one stands at the place `at` and goes from the bottom to the top.
+const { at, columnsOf, crossed, isWalled, sameWalls, strips, within } = $use("src/read/layout/columns.js");
+const { isFigure, isRow, linesOf, middle } = $use("src/read/layout/line.js");
+
+const near = (a, b, far = 3) => Math.abs(a - b) < far;
+
+// ---- Which lines belong together?
+
+/** Joins the pieces of drawn lines that touch each other or lie on one another, and notes the places where two meet. */
+function whole(marks) {
+  const out = [];
+  let same = []; // pieces at the same place
+  const end = () => {
+    let last = null;
+    for (const p of same.sort((a, b) => a.from - b.from))
+      if (last && p.from <= last.to + 2) {
+        if (near(p.from, last.to, 0.6)) last.joints.push(p.from);
+        last.to = Math.max(last.to, p.to);
+      } else out.push((last = { ...p, joints: [] }));
+    same = [];
+  };
+  for (const p of marks.sort((a, b) => a.at - b.at)) {
+    if (same.length && p.at - same[0].at > 2) end();
+    same.push(p);
+  }
+  end();
+  return out;
+}
+
+/** Groups of numbered things. `join` puts the groups of two things together, `top` gives the number of a group. */
+function grouping(n) {
+  const up = Array.from({ length: n }, (_, i) => i);
+  const top = (i) => {
+    while (up[i] !== i) i = up[i] = up[up[i]];
+    return i;
+  };
+  const join = (i, k) => (up[top(i)] = top(k));
+  return { top, join };
+}
+
+/** Are two level lines drawn in the same pieces? One of them can be shorter, under a row with fewer cells. */
+function sameCells(a, b) {
+  const edges = (r) => [r.from, ...r.joints, r.to];
+  const [few, many] = [a, b].sort((x, y) => x.joints.length - y.joints.length);
+  return few.joints.length > 0 && edges(few).every((x) => edges(many).some((y) => near(x, y, 1)));
+}
+
+/**
+ * Sorts drawn lines into groups: those that touch, and level ones of the same length or with the same pieces that stand
+ * under each other. Notes for each line which lines touch it (`part`), and whether a level one touches no upright line
+ * (`bare`).
+ */
+function groupsOf(level, upright) {
+  const all = [...level, ...upright];
+  const { top, join } = grouping(all.length);
+  level.forEach((h, i) => {
+    h.bare = true;
+    upright.forEach((v, k) => {
+      if (v.at < h.from - 3 || v.at > h.to + 3 || h.at < v.from - 3 || h.at > v.to + 3) return;
+      join(level.length + k, i);
+      h.bare = false;
+    });
+  });
+  all.forEach((r, i) => (r.part = top(i)));
+  level.forEach((h, i) =>
+    level.slice(0, i).forEach((o, k) => {
+      if ((h.bare || o.bare) && ((near(h.from, o.from) && near(h.to, o.to)) || sameCells(h, o))) join(i, k);
+    }));
+  const groups = () => {
+    const out = new Map();
+    all.forEach((r, i) => {
+      if (!out.has(top(i))) out.set(top(i), []);
+      out.get(top(i)).push(r);
+    });
+    return [...out.values()];
+  };
+  // In a row with fewer cells the line is shorter than in the others.
+  for (const g of groups().filter((x) => x.length > 1 && x[0].bare)) {
+    const [{ from, to }] = g;
+    const [high, low] = [Math.max(...g.map((r) => r.at)), Math.min(...g.map((r) => r.at))];
+    level.forEach((h, i) => {
+      if (!h.bare || !(near(h.from, from) || near(h.to, to))) return;
+      const part = (Math.min(h.to, to) - Math.max(h.from, from)) / Math.max(h.to - h.from, to - from);
+      const slack = part > 0.4 ? 30 : 0;
+      if (h.at < high + slack && h.at > low - slack) join(i, level.indexOf(g[0]));
+    });
+  }
+  return groups();
+}
+
+// ---- From lines to bands
+
+const height = (run) => run.y + 0.3 * run.size; // the middle of its letters
+
+/** The heights at which a line ends a row, from top to bottom. */
+function rowLines(level, inside, west, east) {
+  const heights = []; // { at, sum, parts }: level lines at the same height, and how long they are together
+  for (const r of level) {
+    const last = heights.at(-1);
+    const touches = near(r.from, west) || near(r.to, east);
+    const long = r.bare && touches ? east - west : r.to - r.from;
+    if (last && last.at - r.at < 2.5) {
+      last.sum += long;
+      last.parts.push(r);
+    } else heights.push({ at: r.at, sum: long, parts: [r] });
+  }
+  const through = heights.filter((h) => h.sum > 0.4 * (east - west));
+  // Between rows with only a few cells the line is short. It counts if no cell beside it reaches over both rows.
+  let short = heights.filter((h) => !through.includes(h) && !h.parts.some((r) => r.bare));
+  for (const r of short.length ? inside.filter((x) => x.t.trim()) : []) {
+    const own = level.filter((m) => m.from < middle(r) && m.to > middle(r)).map((m) => m.at);
+    const [top, low] = [own.findLast((y) => y > height(r)), own.find((y) => y <= height(r))];
+    short = short.filter((h) => !(h.at < top - 2 && h.at > low + 2));
+  }
+  return [...through, ...short].map((h) => h.at).sort((a, b) => b - a);
+}
+
+/** The places where the pieces of the level lines at this height meet. */
+function jointsOf(level, height, west, east) {
+  const all = level.filter((r) => near(r.at, height)).flatMap((r) => r.joints).sort((a, b) => a - b);
+  const places = all.filter((x, i) => !(x - all[i - 1] < 3) && x > west + 3 && x < east - 3);
+  return places.some((x, i) => x - places[i - 1] < 12) ? [] : places; // not of a dotted line
+}
+
+/** Are the cells of two rows at different places? A row can have fewer of them. */
+function unlike(a, b) {
+  const [few, many] = [a, b].sort((p, q) => p.length - q.length);
+  return few.filter((w) => many.some((v) => near(v, w, 4))).length < 0.6 * few.length;
+}
+
+/** The band between two heights: its text, and the upright lines that run through it. */
+function bandOf(top, low, inside, level, upright, west, east) {
+  const runs = inside.filter((r) => height(r) < top && height(r) > low);
+  const walls = [];
+  let part = null;
+  let boxed = false;
+  for (const v of upright) {
+    if ((Math.min(v.to, top) - Math.max(v.from, low)) / (top - low) < 0.7) continue;
+    boxed = true;
+    if (v.at < west + 3 || v.at > east - 3) continue;
+    if (!walls.length || v.at - walls.at(-1) > 2.5) walls.push(v.at);
+    part = v.part;
+  }
+  const lines = linesOf(runs);
+  const cells = !walls.length && (lines.length > 1 || lines.some(isRow)) && strips(lines, 0.9 * lines[0].size);
+  // Level lines are often drawn cell by cell. Then a column ends where two pieces of the line below a row meet, unless
+  // text runs over this place.
+  const joints = boxed ? [] : jointsOf(level, low, west, east);
+  const over = (x) => lines.some((l) => l.cells.some((c) => c.x < x - 1 && c.end > x + 1));
+  // `open` says that only empty space shows the cells of this band, `soft` that there are no upright lines, and
+  // `between` that it stands between two tables
+  const open = cells && cells.length > 0;
+  const between = unlike(joints, jointsOf(level, top, west, east));
+  const own = boxed ? walls : between ? [] : joints.filter((x) => !over(x));
+  return { top, low, runs, lines, walls: own, soft: !boxed, part, boxed, open, between, one: true };
+}
+
+/** Cuts the area of a group of lines into bands. */
+function bandsOf(level, upright, inside, west, east) {
+  const ys = rowLines(level, inside, west, east);
+  if (!ys.length) return [];
+  // Upright lines that go on where the last level line has been drawn: the page ended inside a row.
+  const [low, high] = [Math.min(...upright.map((v) => v.from)), Math.max(...upright.map((v) => v.to))];
+  const above = high > ys[0] + 4;
+  const below = low < ys.at(-1) - 4;
+  if (above) ys.unshift(high);
+  if (below) ys.push(low);
+  const bands = ys.slice(1).map((y, i) => bandOf(ys[i], y, inside, level, upright, west, east));
+  // The line above a shaded heading is drawn in the pieces of the heading, whatever stands above it.
+  for (const [i, b] of bands.entries()) if (b.soft && bands[i + 1]?.boxed) b.walls = [];
+  if (above) bands[0].cut = true;
+  if (below) bands.at(-1).cut = true;
+  // A line drawn cell by cell closes such a row too, if all that stands above it on the page stands in its cells.
+  const first = level.find((r) => near(r.at, ys[0]));
+  const top = Math.max(...inside.map(height)) + 1;
+  if (!above && first.bare && first.joints.length > 1 && top > ys[0] + 4) {
+    const rest = bandOf(top, ys[0], inside, level, upright, west, east);
+    if (rest.walls.length === first.joints.length && rest.lines.length < 15) bands.unshift({ ...rest, cut: true });
+  }
+  return bands;
+}
+
+// ---- From bands to tables
+
+/** Lines can also divide a page, as in a flyer. A box that takes up most of the page is no row of a table. */
+const isPart = (b, bands, pageHeight) =>
+  b.lines.length > 40 &&
+  b.top - b.low > 0.5 * pageHeight &&
+  !b.cut &&
+  !bands.some((o) => o !== b && o.walls.length && sameWalls(o.walls, b.walls));
+
+/** Two tables of the same width can stand under each other. Does another one begin with this band? */
+function begins(b, table, gap) {
+  const old = table.findLast(isWalled);
+  if (isWalled(b) && old) return old.part !== b.part && !sameWalls(old.walls, b.walls);
+  if (!gap || b.title || !table.some((x) => x.open || x.walls.length)) return false;
+  const joints = table.findLast((x) => x.soft && x.walls.length)?.walls;
+  if (joints && b.soft && b.walls.length) return unlike(joints, b.walls);
+  if (isWalled(b) && !b.lines.some((l) => l.cells.some((c) => isFigure(c.text)))) return true; // a shaded heading
+  const columns = columnsOf(table);
+  if (isWalled(b)) return b.walls.length !== columns.length || !b.walls.every((w) => columns.some((s) => at(s, w)));
+  return columns.filter((s) => crossed(s, b.lines)).length > 0.4 * columns.length;
+}
+
+/** Sorts the bands of a group of lines into tables, and parts of a divided page. */
+function tablesOf(bands, west, east, pageHeight) {
+  const tables = [];
+  const parts = [];
+  let some = []; // the bands of the table that is being read
+  let gap = false;
+  let blank = false; // an empty row stands above
+  let roof = null; // where the empty rows above begin
+  const end = () => {
+    while (some.at(-1)?.title && !some.at(-1).boxed) some.pop(); // text below the table
+    if (some.some((b) => b.walls.length || b.open)) tables.push(some);
+    some = [];
+  };
+  for (const b of bands) {
+    if (!b.lines.length) {
+      gap ||= !isWalled(b);
+      blank = true;
+      roof ??= b.top;
+      if (some.length) some.at(-1).floor = b.low;
+      continue;
+    }
+    b.title = !b.walls.length && !b.open;
+    if (b.between && b.title) {
+      end();
+      continue;
+    }
+    if (isPart(b, bands, pageHeight)) {
+      end();
+      const sides = [west, ...b.walls, east];
+      const cells = sides.slice(1).map((to, k) => ({ from: sides[k], to }));
+      parts.push({ part: true, bands: [b], cells, y: b.top, low: b.low, x: west, end: east });
+      continue;
+    }
+    // Running text between two lines that happen to be equally long is no part of the table.
+    if (b.title && b.lines.length > 2) {
+      const columns = some.length ? columnsOf(some) : [];
+      if (!columns.length || !b.lines.every((l) => within(columns, l))) {
+        end();
+        continue;
+      }
+    }
+    if (begins(b, some, gap)) end();
+    Object.assign(b, { blank, roof: roof ?? b.top, floor: b.low }); // with the empty rows above and below
+    some.push(b);
+    blank = false;
+    roof = null;
+    gap = b.title;
+  }
+  end();
+  const done = tables.filter((x) => columnsOf(x).length).map((x) => {
+    const weak = x.filter((b) => b.open).length < 2 && !x.some((b) => b.walls.length); // one row between two lines
+    return { bands: x, y: x[0].top, low: x.at(-1).low, x: west, end: east, weak };
+  });
+  return [...done, ...parts];
+}
+
+/** The text of a page without that of a table. */
+function without(runs, table) {
+  const own = new Set(table.bands.flatMap((b) => b.runs));
+  return runs.filter((r) => !own.has(r));
+}
+
+/**
+ * Finds the tables that are drawn with lines or shaded areas: { tables, rest, weak }. `rest` is the text outside, and
+ * `weak` are single rows between two lines, which can be a table only together with what stands on the page before.
+ */
+function drawnTables(runs, marks) {
+  const level = whole(marks.filter((m) => m.level)).filter((r) => r.to - r.from > 12);
+  const upright = whole(marks.filter((m) => !m.level)).filter((r) => r.to - r.from > 5);
+  const tables = [];
+  const weak = [];
+  let rest = runs;
+  if (!level.length || level.length * (level.length + upright.length) > 4e6) return { tables, rest, weak };
+  const size = (group) => {
+    const xs = group.flatMap((r) => (r.level ? [r.from, r.to] : [r.at]));
+    const ys = group.flatMap((r) => (r.level ? [r.at] : [r.from, r.to]));
+    return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  };
+  const [high, low] = runs.reduce(([a, b], r) => [Math.max(a, r.y), Math.min(b, r.y)], [0, Infinity]);
+  // A table inside a cell of another one comes first.
+  for (const g of groupsOf(level, upright).sort((a, b) => size(a) - size(b))) {
+    const own = g.filter((r) => r.level).sort((a, b) => b.at - a.at);
+    // One level line can close a row that began on the page before: upright lines stand on it, or it is drawn in
+    // pieces.
+    const stands = g.filter((r) => !r.level && near(r.from, own[0]?.at)).length > 2;
+    if (own.length < 2 && !stands && !(g.length === 1 && own[0]?.joints.length > 1)) continue;
+    const west = Math.min(...own.map((r) => r.from));
+    const east = Math.max(...own.map((r) => r.to));
+    const inside = rest.filter((r) => middle(r) > west - 3 && middle(r) < east + 3);
+    const walls = g.filter((r) => !r.level).sort((a, b) => a.at - b.at);
+    for (const t of tablesOf(bandsOf(own, walls, inside, west, east), west, east, high - low)) {
+      if (t.weak) weak.push(t);
+      else {
+        rest = without(rest, t);
+        tables.push(t);
+      }
+    }
+  }
+  return { tables, rest, weak };
+}
+
+/**
+ * Adds the rows above the first and below the last drawn line of a table. A table with lines only between its rows has
+ * them, and so has one that goes on over the end of a page. `items` are the lines and tables of a page.
+ */
+function completed(items) {
+  const out = [...items];
+  for (const t of items.filter((x) => x.bands?.length === 1 || x.bands?.some((b) => !isWalled(b)))) {
+    const columns = columnsOf(t.bands);
+    const fits = (l) => l && !l.bands && l.x > t.x - 3 && l.end < t.end + 3 && within(columns, l);
+    for (const way of [-1, 1]) {
+      const edge = t.bands.at(way < 0 ? 0 : -1);
+      // only a shaded heading can have rows below it
+      if (isWalled(edge) && (way < 0 || t.bands.length > 1)) continue;
+      const own = out.indexOf(t);
+      const lines = [];
+      let y = way < 0 ? edge.roof : edge.floor;
+      const whole = t.bands.filter((b) => b.top && !(b.soft && b.cut));
+      const pads = whole.map((b) => (way < 0 ? b.lines.at(-1).y - b.low : b.top - b.lines[0].y));
+      const first = out[own + way];
+      if (!fits(first)) continue;
+      const pad = pads.length ? Math.min(...pads) : first.size;
+      if (Math.abs(first.y - y) > pad + (isRow(first) ? first.size : 3)) continue;
+      // Notes under a table keep a distance from each other, as its rows do, but they are no rows. Neither is a title
+      // that stands a little higher than the heading.
+      const far = (l) => (lines.some(isRow) && (way > 0 || isRow(l)) ? 2.6 : 1.7) * l.size;
+      const close = (l) => !lines.length || Math.abs(l.y - y) < far(l);
+      for (let k = own + way; fits(out[k]) && close(out[k]); k += way) {
+        lines.push(out[k]);
+        y = out[k].y;
+      }
+      const all = way < 0 ? lines.length === own : own + lines.length === out.length - 1; // to the edge of the page
+      if (!lines.length || !(all || (lines.some(isRow) && !isWalled(edge)))) continue;
+      if (way < 0) lines.reverse();
+      out.splice(way < 0 ? own - lines.length : own + 1, lines.length);
+      const band = { lines, walls: [], one: true, cut: all, blank: way > 0 && edge.floor < edge.low };
+      if (way < 0) {
+        t.bands.unshift(band);
+        t.y = lines[0].y + lines[0].size;
+      } else {
+        t.bands.push(band);
+        t.low = lines.at(-1).y;
+      }
+    }
+  }
+  return out;
+}
+
+return { without, drawnTables, completed };
+});
+$define("src/read/layout/margin.js", () => {
+// The numbers of the lines beside the text, as on the paper of many US courts, in the records of hearings and in
+// drafts. They are no part of the text, but everybody cites by them: "page 3, line 5".
+
+const { linesOf } = $use("src/read/layout/line.js");
+
+const MANY = { 1: 20, 5: 5 }; // so many numbers it takes on one page, if every line has one or every fifth line
+
+/** The numbers that stand alone, from top to bottom. Some programs draw every digit on its own. */
+function numbersOf(runs) {
+  const out = [];
+  for (const r of runs.filter((x) => /^\s*\d{1,3}\s*$/.test(x.t)).sort((a, b) => b.y - a.y || a.x - b.x)) {
+    const last = out.at(-1);
+    if (last?.y === r.y && r.t.length === 1 && Math.abs(r.x - last.end) < 0.1 * r.size) {
+      last.n = 10 * last.n + Number(r.t);
+      last.end = r.x + r.w;
+      last.runs.push(r);
+    } else out.push({ n: Number(r.t), x: r.x, end: r.x + r.w, y: r.y, runs: [r] });
+  }
+  return out;
+}
+
+/** The numbers that stand under each other and count up `by` one or five: [{ by, lines, x, end }]. */
+function countsOf(numbers, by) {
+  const named = new Map();
+  for (const x of numbers) named.has(x.n) ? named.get(x.n).push(x) : named.set(x.n, [x]);
+  const close = (a, b) => Math.abs(a - b) < 2;
+  const under = (a, b) => b.y < a.y && (close(a.x, b.x) || close(a.end, b.end) || close(a.x + a.end, b.x + b.end));
+  const used = new Set();
+  const out = [];
+  for (const first of numbers) {
+    if (used.has(first) || !first.n || first.n % by) continue;
+    const lines = [first];
+    const after = (a) => named.get(a.n + by)?.find((x) => !used.has(x) && under(a, x));
+    for (let next = after(first); next; next = after(next)) lines.push(next);
+    for (const l of lines) used.add(l);
+    out.push({ by, lines, x: Math.min(...lines.map((l) => l.x)), end: Math.max(...lines.map((l) => l.end)) });
+  }
+  return out;
+}
+
+const isLong = (c) => c.lines.length >= MANY[c.by];
+const first = (c) => c.lines[0].n;
+const last = (c) => c.lines.at(-1).n;
+const samePlace = (a, b) => a.by === b.by && (Math.abs(a.x - b.x) < 3 || Math.abs(a.end - b.end) < 3);
+const step = ({ lines }) => (lines.length < 2 ? 12 : (lines[0].y - lines.at(-1).y) / (lines.length - 1));
+
+/** Every line has a number, or every fifth one. */
+function countsOn({ runs }) {
+  const numbers = numbersOf(runs);
+  const ones = countsOf(numbers, 1);
+  const taken = new Set(ones.filter(isLong).flatMap((c) => c.lines));
+  return [...ones, ...countsOf(numbers.filter((x) => !taken.has(x)), 5)];
+}
+
+/** Is there an upright line between the numbers and the text? */
+const isParted = ({ marks }, { lines, end }) =>
+  marks.some((m) => !m.level && m.at > end && m.at < end + 40 && m.from < lines.at(-1).y + 9 && m.to > lines[0].y - 9);
+
+/** Does another page, or another small page on the same sheet, have the same numbers, or does it count on? */
+const isRepeated = (a, b) =>
+  a !== b &&
+  a.by === b.by &&
+  (
+    (first(a) === first(b) && last(a) === last(b)) ||
+    (samePlace(a, b) && [first(a), last(a) + a.by].includes(first(b)))
+  );
+
+/**
+ * The first column of a table can hold such numbers too. But then it has a heading, or lines between the rows. In the
+ * margin of a page there is nothing else: nothing above the numbers, nothing further to the left.
+ */
+function isColumn({ runs, marks }, count, others) {
+  const { by, lines, x, end } = count;
+  const [high, low] = [lines[0].y + Math.min(36, 2.5 * step(count)), lines.at(-1).y - 0.5 * step(count)];
+  const known = new Set(others.flatMap((o) => o.lines.flatMap((l) => l.runs)));
+  // Text further to the left is no hint if the numbers stand between two columns of text, as in a patent, or if it is
+  // another small page on the same sheet.
+  const patent = by === 5 && lines.length >= 10;
+  const nextTo = (r) => r.x + r.w < x + 1 && (patent || others.some((o) => o !== count && o.end < r.x + 1));
+  return (
+    runs.some((r) => r.x < end && r.y < high && r.y > low && !known.has(r) && r.t.trim() && !nextTo(r)) ||
+    marks.some((m) => m.level && m.from < x + 1 && m.to > end - 1 && m.at < lines[0].y && m.at > low)
+  );
+}
+
+/** The number beside a height, if there is one. */
+function beside(count, y) {
+  const far = (l) => Math.abs(l.y - y);
+  const near = count.lines.reduce((a, b) => (far(b) < far(a) ? b : a));
+  return far(near) < 0.6 * step(count) ? near.n : null;
+}
+
+/** Which text belongs to these numbers? On a sheet with small pages it ends where the next numbers begin. */
+function belongsTo(count, others, above) {
+  const high = (c) => c.lines[0].y + above * step(c);
+  const low = (c) => c.lines.at(-1).y - 0.6 * step(c);
+  const next = others.filter((o) => o.x > count.end && low(o) < high(count) && high(o) > low(count));
+  const right = Math.min(...next.map((o) => o.x));
+  return (r) => r.x >= count.x && r.x < right && r.y < high(count) && r.y > low(count);
+}
+
+const SPEAKER = /^(?:[QA]\.?|(?:BY |THE |M[RS]S?\.? )*\p{Lu}[\p{Lu}'’-]+:)$/u; // "Q.", "THE WITNESS:"
+
+/** Do these numbers stand beside running text? The rows of a table have cells, and some of them more lines than one. */
+function isText(place) {
+  let all = 0;
+  let odd = 0;
+  for (const { page, count, others } of place) {
+    const known = new Set(others.flatMap((o) => o.lines.flatMap((l) => l.runs)));
+    const own = belongsTo(count, others, 0.6);
+    for (const l of linesOf(page.runs.filter((r) => own(r) && !known.has(r)))) {
+      const bare = count.by === 1 && !count.lines.some((x) => Math.abs(x.y - l.y) < 3); // no number stands beside it
+      if (bare || (l.cells.length > 1 && !SPEAKER.test(l.cells[0].text))) odd++;
+      all++;
+    }
+  }
+  return odd < 0.35 * all;
+}
+
+/** Several small pages on one sheet, each with its own numbers: the text of each, after what stands around them. */
+function sheet(runs, marks, counts) {
+  const rest = new Set(runs);
+  const parts = counts.sort((a, b) => (samePlace(a, b) ? b.lines[0].y - a.lines[0].y : a.x - b.x)).map((c) => {
+    const own = [...rest].filter(belongsTo(c, counts, 3)); // with a title like "Page 12"
+    for (const r of own) rest.delete(r);
+    return { runs: own, marks: [] };
+  });
+  return [{ runs: [...rest], marks }, ...parts];
+}
+
+/**
+ * Takes the numbers of the lines out of the text. `pages` are [{ runs, marks }]. Returns for each page its `parts`, one
+ * if it is no sheet with small pages, and if every line has its own number a `lineAt` that tells it for a height.
+ */
+function withoutLineNumbers(pages) {
+  const found = pages.map(countsOn);
+  const all = found.flat().filter((c) => c.lines.length >= MANY[c.by] / 4);
+  // The numbers of one page alone can be anything, unless a line parts them from the text.
+  const sure = found.flatMap((counts, i) =>
+    counts.filter((a) => isLong(a) && (isParted(pages[i], a) || all.some((b) => isRepeated(a, b)))));
+  const places = []; // the counts at the same place on all pages: [[{ page, count, others }]]
+  let reached = 0; // drafts often count on from page to page
+  if (sure.length)
+    found.forEach((counts, i) => {
+      const starts = (c) => isLong(c) || first(c) === c.by || first(c) === reached + c.by;
+      const others = counts.filter((c) => starts(c) && sure.some((s) => samePlace(s, c)));
+      if (others.length) reached = last(others[0]);
+      for (const count of others) {
+        const one = { page: pages[i], count, others };
+        const place = places.find((p) => samePlace(p[0].count, count));
+        if (place) place.push(one);
+        else places.push([one]);
+      }
+    });
+  const good = places.filter(
+    (place) =>
+      !place.some((x) => isColumn(x.page, x.count, x.others)) &&
+      (place.some((x) => isParted(x.page, x.count)) || isText(place))
+  );
+  return pages.map((page) => {
+    const counts = good.flatMap((place) => place.filter((x) => x.page === page).map((x) => x.count));
+    if (!counts.length) return { parts: [page] };
+    const gone = new Set(counts.flatMap((c) => c.lines.flatMap((l) => l.runs)));
+    const runs = page.runs.filter((r) => !gone.has(r));
+    if (counts.length > 1) return { parts: sheet(runs, page.marks, counts) };
+    const [{ by, x, lines }] = counts;
+    const before = (r) => r.x < x && r.t.trim() && r.y < lines[0].y + 9 && r.y > lines.at(-1).y - 9;
+    const plain = by === 1 && !runs.some(before);
+    return { parts: [{ runs, marks: page.marks }], lineAt: plain ? (y) => beside(counts[0], y) : null };
+  });
+}
+
+return { withoutLineNumbers };
+});
+$define("src/read/layout/order.js", () => {
+// The order in which the text of a page is read. Two columns of running text can stand side by side on it.
+const { linesOf } = $use("src/read/layout/line.js");
+
+/** The text on one side of an empty strip. */
+class Side {
+  lines = 0;
+  cells = 0;
+  words = 0;
+  wide = 0;
+
+  add(cells) {
+    if (cells.length) this.lines++;
+    this.cells += cells.length;
+    for (const c of cells) {
+      this.words += c.text.split(' ').length;
+      this.wide += c.end - c.x;
+    }
+  }
+
+  /** Is this running text? Its lines fill the column, while a cell of a table often has only one word. */
+  isText(room) {
+    return this.lines >= 12 && this.wide / this.lines > 0.68 * room && this.words > 2.5 * this.cells;
+  }
+}
+
+/** Finds the empty strip between two columns of running text. */
+function gutter(lines) {
+  if (lines.length < 12) return null;
+  const { left, right } = lines[0];
+  const width = right - left;
+  let best = null;
+  for (let x = left + 0.2 * width; x < left + 0.8 * width; x += width / 120) {
+    let sides = [new Side(), new Side()];
+    const end = () => { // a stretch of lines that leaves the strip empty has ended
+      const [a, b] = sides;
+      const score = Math.min(a.lines, b.lines);
+      if (a.isText(x - left) && b.isText(right - x) && !(best?.score >= score)) best = { x, score };
+      sides = [new Side(), new Side()];
+    };
+    for (const l of lines) {
+      const before = l.cells.filter((c) => c.end <= x + 1);
+      const after = l.cells.filter((c) => c.x >= x - 1);
+      if (before.length + after.length < l.cells.length) end();
+      else {
+        sides[0].add(before);
+        sides[1].add(after);
+      }
+    }
+    end();
+  }
+  return best?.x ?? null;
+}
+
+/** The lines of a page in the order in which they are read. */
+function inOrder(runs, deep = 0) {
+  const lines = linesOf(runs);
+  const x = deep < 3 ? gutter(lines) : null;
+  if (!x) return lines;
+  const out = [];
+  let some = [];
+  const end = () => { // the lines between two that run over the strip are read column by column
+    if (!some.length) return;
+    const top = Math.max(...some.map((l) => l.y + 0.5 * l.size));
+    const low = Math.min(...some.map((l) => l.y - 0.3 * l.size));
+    const own = runs.filter((r) => r.y < top && r.y > low);
+    for (const side of [own.filter((r) => r.x < x - 1), own.filter((r) => r.x >= x - 1)])
+      out.push(...inOrder(side, deep + 1));
+    some = [];
+  };
+  for (const l of lines)
+    if (l.cells.some((c) => c.x < x - 2 && c.end > x + 2)) {
+      end();
+      out.push(l);
+    } else some.push(l);
+  end();
+  return out;
+}
+
+return { inOrder };
+});
+$define("src/read/layout/page.js", () => {
+// One page: its lines and tables, in the order in which they are read.
+const { drawnTables, without } = $use("src/read/layout/drawn.js");
+const { middle } = $use("src/read/layout/line.js");
+const { inOrder } = $use("src/read/layout/order.js");
+
+/** The text in a box of a divided page. It is a small page of its own, with the lines that are drawn inside. */
+function inside(box, table, marks) {
+  // Text on the edge of the table belongs to its first or last box.
+  const holds = (x) => (x >= box.from || box.from === table.x) && (x < box.to || box.to === table.end);
+  const runs = table.bands[0].runs.filter((r) => holds(middle(r)));
+  const own = marks.filter(
+    (m) =>
+      m.level
+        ? m.at > table.low + 3 && m.at < table.y - 3 && m.from > box.from - 3 && m.to < box.to + 3
+        : m.at > box.from + 3 && m.at < box.to - 3 && m.from > table.low - 3 && m.to < table.y + 3
+  );
+  return runs.length ? layOut(runs, own) : [];
+}
+
+/** The lines and tables of a page, from pieces of text and drawn lines. */
+function layOut(runs, marks = []) {
+  const { tables, rest, weak } = drawnTables(runs, marks);
+  const place = (own, text) => {
+    const items = inOrder(text);
+    for (const t of own.sort((a, b) => b.y - a.y)) {
+      const below = items.findIndex((l) => l.y < t.y && l.x < t.end && l.end > t.x);
+      const parts = t.part ? t.cells.flatMap((box) => inside(box, t, marks)) : [t];
+      items.splice(below < 0 ? items.length : below, 0, ...parts);
+    }
+    return items;
+  };
+  const items = place(tables, rest);
+  // One row between two lines at the top of a page can be the last row of a table that began on the page before.
+  const last = weak.sort((a, b) => b.y - a.y)[0];
+  if (last && !tables.some((t) => t.y > last.y))
+    items.other = place([last, ...tables].map((t) => ({ ...t, bands: [...t.bands] })), without(rest, last));
+  items.line = marks.reduce((top, m) => (m.level ? Math.max(top, m.at) : top), -Infinity); // the highest drawn line
+  return items;
+}
+
+return { layOut };
+});
+$define("src/read/layout/paragraphs.js", () => {
+// Which lines form one paragraph? A PDF does not say it. The distance of the lines tells, and whether the line before
+// was full, and whether its sentence has ended.
+const { firstWord } = $use("src/read/layout/line.js");
+
+// "(a)", "12.", "4.2 Notices", "Section 4": a paragraph often begins so
+const START =
+  /^(?:[-•·*–]\s|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-z]|[ivxlc]{1,5})[)\].]\s|\d{1,3}(?:\.\d{1,3})+\s+(?:[—–-]\s*)?[a-z]{3}|(?:section|article|clause|schedule|exhibit|annex|appendix|attachment)\s+[\da-z])/i;
+const DEFINITION = /^["“][^"“”]{1,80}["”]\s+(?:means|shall\s+mean|has\s+the\s+meaning)\b/i; // '"Fee" means'
+// "Name:", "By:": the lines below a contract
+const SIGNED =
+  /^(?:by|name|title|its|date|dated|signature|address|attention|attn|phone|telephone|fax|facsimile|e-?mail)\s*:/i;
+
+// "Section 13.2 — Termination", "Step 6: Comparison": at the top of a page this is a heading
+const HEADING = /^(?:\p{Lu}\p{L}{2,15}\s+)?(?:\d[\w.]*|[A-Z]|[IVXLC]+)\s*[—–:]\s+\p{Lu}/u;
+const isCapital = (text) => /\p{Lu}{3}/u.test(text) && !/\p{Ll}/u.test(text);
+
+/**
+ * The distances between the lines of a page, measured in letters: { all, sure }. A line that begins with a small letter
+ * surely goes on in the paragraph of the line above it. Other lines can be paragraphs of their own, as in a form.
+ */
+function stepsOf(items) {
+  const all = [];
+  const sure = [];
+  items.slice(1).forEach((l, i) => {
+    const step = l.bands || items[i].bands ? 0 : (items[i].y - l.y) / l.size;
+    if (step < 0.6 || step > 3) return;
+    all.push(step);
+    if (/^\p{Ll}/u.test(l.text) && !START.test(l.text)) sure.push(step);
+  });
+  return { all, sure };
+}
+
+const part = (steps, share) => steps.sort((a, b) => a - b)[Math.floor(steps.length * share)];
+/** How far are the lines of a paragraph apart? `known` is the answer for the whole document. */
+function usualStep({ all, sure }, known) {
+  if (sure.length > 2) return part(sure, 0.5);
+  return known ?? part(all, 0.3) ?? 1.2;
+}
+
+/** Notes for each line how far the text around it goes to the right. It can stand beside a picture or a box. */
+function measure(items) {
+  const next = (a, b) => !a.bands && !b.bands && a.y > b.y && a.y - b.y < 2 * b.size && Math.abs(a.x - b.x) < 60;
+  for (let i = 0; i < items.length;) {
+    let k = i + 1;
+    while (k < items.length && next(items[k - 1], items[k])) k++;
+    const own = items.slice(i, k);
+    const ends = own.map((l) => l.end).sort((a, b) => b - a);
+    // Three lines that end at nearly the same place show an edge.
+    const edge = ends.find((e, j) => ends[j + 2] > e - 3 * own[0].size) ?? Infinity;
+    for (const l of own) l.edge = edge;
+    i = k;
+  }
+}
+
+/**
+ * Does a paragraph go on in this line? `old` is { text, last } with the last line of the paragraph, `prev` the line
+ * above on the same page, and `step` the distance of the lines on this page.
+ */
+function goesOn(old, line, prev, step) {
+  const { last } = old;
+  const { text, size } = line;
+  const right = Math.min(last.right, Math.max(last.edge ?? Infinity, last.end));
+  const short = last.end < right - 0.25 * (right - last.left);
+  // A line that still had room for the next word was the last one of its paragraph.
+  const full = right - last.end - 0.25 * size - firstWord(line.cells[0], size) < 0.5 * size;
+  // "(b)" that only happens to begin a line
+  const chance = full && Math.abs(last.x - line.x) < 2 && !START.test(last.text);
+  const starts = START.test(text) || DEFINITION.test(text);
+  const signed = SIGNED.test(text) && (/_{3}/.test(text) || last.end < last.right - 2 * size);
+  const toWriteOn = /^[_\s]+$/.test(text) && /[.:;]$/.test(old.text); // a line below a sentence
+  const heading = !full && starts && /^\W*\p{Lu}{2}/u.test(text); // "EXHIBIT C"
+  if (/^[^\p{Ll}]/u.test(text) && (short || signed || toWriteOn || heading || /_{3}\W*$/.test(last.text))) return false;
+  if (/\.{4,}\s*[\divxlc]+$/i.test(old.text)) return false; // an entry of a table of contents
+  const ended = /[.:;!?]["”)]?$/.test(old.text);
+  const gap = prev ? (prev.y - line.y) / size : 9;
+  if (!prev || gap < -1) {
+    // Over a page break, or into the next column, no distance helps.
+    const [was, is] = [isCapital(last.text), isCapital(text)];
+    const title = is ? !was && text.length > 9 : was && /^\P{Ll}/u.test(text); // "TABLE OF CONTENTS"
+    return (full || !ended) && !(starts && (ended || !chance)) && !HEADING.test(text) && !title;
+  }
+  return (
+    gap < step * 1.35 &&
+    Math.abs(prev.size - size) < 0.12 * size &&
+    !(starts && (gap > step * 1.12 || (!chance && /[.:;,!?)"”]$/.test(old.text)))) &&
+    (full || !ended)
+  );
+}
+
+return { stepsOf, usualStep, measure, goesOn };
+});
+$define("src/read/layout/words.js", () => {
+// Words that are cut at the end of a line. A hyphen there can belong to the word, as in "long-term", or only cut it.
+
+/**
+ * All words of a document, without the pieces of words that are cut at the end of a line. The property `cuts` says that
+ * the document often cuts words. `items` are lines and tables in the order in which they are read.
+ */
+function vocabulary(items) {
+  const words = new Set();
+  const pairs = []; // what stands before a hyphen at the end of a line, and what comes after it
+  let last = null;
+  for (const l of items.flatMap((x) => x.bands?.flatMap((b) => b.lines) ?? [x])) {
+    const cut = last?.cells.filter((c) => c.text.endsWith('-')) ?? [];
+    for (const c of l.cells) {
+      const before = cut.find((x) => Math.abs(x.x - c.x) < 3) ?? (l.cells.length === 1 && cut.at(-1));
+      const a = before && /(\p{L}*\p{Ll})-$/u.exec(before.text);
+      const b = /^\p{Ll}+/u.exec(c.text);
+      if (a && b) pairs.push([a[1].toLowerCase(), b[0]]);
+      const whole = c.text.replace(cut.length ? /^[\p{L}-]+|\p{L}+-$/gu : /\p{L}+-$/u, ' ').toLowerCase();
+      for (const [w] of whole.matchAll(/\p{L}{3,}(?:-\p{L}+)*/gu)) words.add(w);
+    }
+    last = l;
+  }
+  // Half of a cut word is seldom a word itself.
+  const cut = ([x, y]) => {
+    if (words.has(x + y)) return 1;
+    if (words.has(y) || words.has(`${x}-${y}`)) return -1;
+    return words.has(x) ? -0.5 : 0.5;
+  };
+  words.cuts = pairs.reduce((n, p) => n + cut(p), 0) > 0;
+  return words;
+}
+
+/** Joins the text of lines that follow each other. `words` is the vocabulary of the document. */
+function flow(texts, words) {
+  return texts.reduce((all, t) => {
+    const a = /(?:^|[^\p{L}\d-])((?:[\p{L}\d]+-)*?)([\p{L}\d]+)-$/u.exec(all);
+    if (!a) return `${all} ${t}`;
+    const b = /^\p{Ll}+(-?)/u.exec(t);
+    if (!b || !/\p{Ll}$/u.test(a[2])) return /^[\p{L}\d]/u.test(t) ? all + t : `${all} ${t}`;
+    const [x, y] = [a[2].toLowerCase(), b[0].replace('-', '')];
+    const part = words.has(`${x}-${y}`) || !words.cuts || a[1] || b[1] || (words.has(y) && words.has(x));
+    return (words.has(x + y) || !part ? all.slice(0, -1) : all) + t;
+  });
+}
+
+return { vocabulary, flow };
+});
+$define("src/read/layout/rows.js", () => {
+// The rows of a table. Long text in a cell goes on in the next line, so that a line is not always a row, and a row can
+// go on at the top of the next page.
+const { columnsOf, split } = $use("src/read/layout/columns.js");
+const { covered, firstWord, isFigure, isLabel, isTotal, isWhole } = $use("src/read/layout/line.js");
+const { flow } = $use("src/read/layout/words.js");
+
+const up = (a, b) => a - b;
+
+/** How wide the text of each column is, apart from lines that run into the next one. */
+function widths(lines, columns) {
+  const out = [];
+  for (const l of lines)
+    for (const [k, c] of l.parts) if (!(c.end > columns[k]?.from + 1)) out[k] = Math.max(out[k] ?? 0, c.end - c.x);
+  return Array.from({ length: columns.length + 1 }, (_, k) => out[k] ?? 0);
+}
+
+/** How much room is left in a line of a cell after the first word of the next line? Below zero, the line was full. */
+const spare = (cell, next, room, size) => room - (cell.end - cell.x) - 0.25 * size - firstWord(next, size);
+
+/** Are these two figures? Not if they are the two ends of a period: "06/15/2019", "– 11/15/2019". */
+const twoFigures = (a, b) =>
+  isWhole(a) &&
+  isWhole(b) &&
+  !/^\W+$/.test(a) &&
+  !/^\W+$/.test(b) &&
+  !/[–—-]$/.test(a) &&
+  !/^[–—-]\s*\d+\/\d/.test(b);
+
+/** Do two figures stand under each other, or two numbers of rows? */
+const clash = (above, parts) =>
+  parts.some(([k, c]) => {
+    const old = above.get(k)?.text;
+    return old && (twoFigures(old, c.text) || (!k && parts.length > 1 && isLabel(old) && isLabel(c.text)));
+  });
+
+/**
+ * Does one of these cells go on in the middle of a sentence? At the top of a page only this tells the rest of a row
+ * from the next row. `above(k)` is the text of the cell above.
+ */
+const OPEN = /(?:[—–×+=/,&(-]|\b(?:an?|and|at|by|for|from|in|of|on|or|the|to|with))$/i;
+const midway = (parts, above) => parts.some(([k, c]) => /^["“‘']?\p{Ll}/u.test(c.text) || OPEN.test(above(k) ?? ''));
+
+/** The distances from each line to the next one with text in the same column. */
+function stepsInCells(lines) {
+  const last = [];
+  const steps = [];
+  for (const l of lines)
+    for (const k of l.parts.keys()) {
+      if (last[k] && last[k].page === l.page) steps.push(last[k].y - l.y);
+      last[k] = l;
+    }
+  return steps.sort(up);
+}
+
+/**
+ * Joins lines to rows. `tight` is the distance of the lines in one cell, and `slack` how much further a line may stand
+ * from the one above it and still belong to its row. Without it only the text decides. Counts what speaks against it.
+ */
+function joined(lines, room, { tight, loose, slack }) {
+  const rows = [];
+  let row = null;
+  let clashes = 0;
+  let on = 0; // lines that go on in the cells of the line before
+  let early = 0; // ... although the next word would still have fitted into the line before
+  let full = 0; // ... with text in as many columns as the first line of the row
+  let torn = 0; // rows that look as if they went on in the cells of the row before
+  const goesOn = (l) => {
+    const parts = [...l.parts];
+    const two = clash(row.parts, parts);
+    const fits = ([k, c]) => row.parts.has(k) && !c.over && spare(row.parts.get(k), c, room[k], l.size) < 0.2 * l.size;
+    const title = parts.length === 1 && !parts[0][0] && /:$|^[–—*=-]+ .*[–—*=-]$/.test(parts[0][1].text);
+    const follows = !two && !title && parts.length < row.width && parts.every(fits);
+    if (row.page !== l.page) return follows && midway(parts, (k) => row.parts.get(k).text);
+    const gap = row.y - l.y;
+    if (gap < 0.8 * tight) return !two; // beside the line above it, as in cells that are centred
+    if (gap > tight + (slack || loose)) {
+      torn += follows;
+      return false;
+    }
+    if (!slack) return follows;
+    clashes += two;
+    on++;
+    full += parts.length >= row.width;
+    early += parts.some(([k, c]) => row.parts.has(k) && spare(row.parts.get(k), c, room[k], l.size) > l.size);
+    return !two;
+  };
+  for (const l of lines) {
+    if (row && goesOn(l)) row.lines.push(l);
+    else rows.push((row = { lines: [l], parts: new Map(), width: l.parts.size }));
+    row.y = l.y;
+    row.page = l.page;
+    for (const [k, c] of l.parts) row.parts.set(k, c);
+  }
+  return {
+    rows: rows.map((r) => r.lines),
+    clashes: clashes / rows.length,
+    torn: torn / rows.length,
+    early: early / (on || 1),
+    full: full / (on || 1)
+  };
+}
+
+/**
+ * Which lines of a table form one row? Returns { rows, tight, slack } with lists of lines and the distances that
+ * decided. `known` are such results for other parts of the same table: one row alone does not show how far rows stand
+ * apart.
+ */
+function sorted(lines, room, known = []) {
+  const steps = stepsInCells(lines);
+  if (!steps.length) return { rows: lines.map((l) => [l]) };
+  const tight = steps[Math.floor(0.05 * steps.length)];
+  const loose = Math.max(1.1, 0.1 * lines[0].size); // so much can the distance of the lines in one cell differ
+  const attempt = (slack) => joined(lines, room, { tight, loose, slack });
+  // Do rows stand further apart than the lines of a cell? Then there is a gap between these two distances. A wrong one
+  // would put two figures into one cell. The widest gap is tried first. A narrow one can come from rounded places, so
+  // that it has to be certain.
+  const near = lines
+    .slice(1)
+    .map((l, i) => (l.page === lines[i].page ? lines[i].y - l.y : 0))
+    .filter((s) => s > tight - 0.8 && s < tight + 0.6 * lines[0].size)
+    .sort((a, b) => b - a);
+  const gaps = near.slice(1).map((s, i) => ({ wide: near[i] - s, slack: (near[i] + s) / 2 - tight }));
+  const widest = gaps.reduce((best, g) => (g.wide > best.wide ? g : best), { wide: 0.9 });
+  const narrow = gaps.filter((g) => g !== widest && g.wide > 0.4 && g.slack < loose);
+  // Among long rows two can nearly touch each other. Then only the figures under each other part them.
+  const one = (a) =>
+    a.rows.length > 5 &&
+    Math.round(a.clashes * a.rows.length) <= 1 &&
+    lines.length > 5 * a.rows.length;
+  const good = (a) => (a.clashes <= 0.1 || one(a)) && a.early < 0.5;
+  const clean = (a) => !a.clashes && a.early < 0.2 && a.torn < 0.1;
+  const sure = (a) => clean(a) && a.full < 0.2;
+  for (const [slack, fits] of [[widest.slack, good], [loose, good], ...narrow.map((g) => [g.slack, sure])]) {
+    const far = slack > 0 ? steps.filter((s) => s > tight + slack).length : 0;
+    if (!far) continue;
+    const found = attempt(slack);
+    if (fits(found) && (far >= 0.15 * steps.length || clean(found))) return { rows: found.rows, tight, slack };
+  }
+  const same = known.find((x) => x.slack && Math.abs(x.tight - tight) < 0.4);
+  const found = same && attempt(same.slack);
+  return { rows: found && found.clashes <= 0.1 && found.torn < 0.1 ? found.rows : attempt(0).rows, tight };
+}
+
+const rowsOf = (lines, room) => sorted(lines, room).rows;
+
+/**
+ * Do several rows stand between two drawn lines? Then figures stand under each other, and beside them names that did
+ * not have to end where they end. In one row with long text every line but the last is full.
+ */
+function severalRows(lines, room) {
+  const above = new Map();
+  let two = 0;
+  let named = 0;
+  for (const l of lines) {
+    const parts = [...l.parts];
+    if (clash(above, parts)) {
+      two++;
+      const early = ([k, c]) =>
+        above.has(k) &&
+        !isWhole(c.text) &&
+        spare(above.get(k), c, room[k], l.size) > 0.5 * l.size;
+      named += parts.some(early);
+    }
+    for (const [k, c] of parts) above.set(k, c);
+  }
+  return named > 0 && named >= 0.5 * two;
+}
+
+/**
+ * Sorts the lines of all bands into rows: [{ lines, band }]. Between drawn lines stands one row. Other lines, also
+ * those of several pages, are sorted by their distances. Such a row gets a band of its own that only says whether an
+ * empty row stands above it.
+ */
+function rowsOfBands(bands, cut, room) {
+  const groups = [];
+  bands.forEach((band, i) => {
+    if (band.rest || (band.one && !severalRows(cut[i], room))) groups.push({ band, lines: cut[i] });
+    else if (groups.length && !groups.at(-1).band) groups.at(-1).lines.push(...cut[i]);
+    else groups.push({ lines: [...cut[i]] });
+  });
+  const open = groups.filter((g) => !g.band);
+  const known = open.map((g) => sorted(g.lines, room));
+  for (const [i, g] of open.entries()) {
+    g.rows = (known[i].slack ? known[i] : sorted(g.lines, room, known)).rows;
+    g.steps = g.rows.map(([l], i) => {
+      const above = g.rows[i - 1];
+      return above?.[0].page === l.page ? above.at(-1).y - l.y : 0;
+    });
+  }
+  const steps = open.flatMap((g) => g.steps).filter((s) => s > 0).sort(up);
+  // how far two rows stand apart that have no empty row between them
+  const usual = steps[Math.floor(0.3 * steps.length)];
+  return groups.flatMap(
+    (g) =>
+      g.band
+        ? [{ lines: g.lines, band: g.band }]
+        : g.rows.map((lines, i) => ({ lines, band: { blank: g.steps[i] > 1.8 * usual } }))
+  );
+}
+
+/** Collects the rows of a table over all its pages. */
+class Rows {
+  all = []; // { page, cells, lines, blank, first }
+  first = 0; // where the heading of the table stands
+  before = {}; // the drawn band of the row before
+  constructor(bands, columns, room, words) {
+    Object.assign(this, { width: columns.length + 1, room, words });
+    this.heading = { page: bands[0].lines[0].page, rows: 0 }; // what has been printed again of the heading on this page
+    this.lined = bands.filter((b) => b.top).length > 1;
+  }
+
+  add(lines, band) {
+    const cells = Array.from({ length: this.width }, (_, k) => {
+      const texts = lines.map((l) => l.parts.get(k)?.text).filter(Boolean);
+      return texts.length ? flow(texts, this.words) : '';
+    });
+    if (band.rest) this.goOn(cells, lines);
+    else if (this.isHeading(cells, lines[0].page)) return;
+    else if (this.first && this.first === this.all.length) this.begin(cells, lines);
+    else this.put(cells, lines, band);
+    if (band.lines) this.before = band;
+  }
+
+  /** The text goes on in the cells of the last row. */
+  goOn(cells, lines) {
+    const old = this.all.at(-1);
+    old.cells = old.cells.map((t, k) => (t && cells[k] ? flow([t, cells[k]], this.words) : t || cells[k]));
+    old.lines.push(...lines);
+  }
+
+  /**
+   * The heading of a table is often printed again on every page. In the middle of a page, or after a total, the same
+   * heading begins another table: every sheet of a workbook has its own page.
+   */
+  isHeading(cells, page) {
+    const { all, first } = this;
+    if (page !== this.heading.page) this.heading = { page, rows: 0, open: true };
+    const { heading } = this;
+    const again = (k) => cells.join('|') === all[first + k]?.cells.join('|');
+    if (heading.open && heading.rows < 3 && again(heading.rows)) {
+      heading.rows++;
+      if (heading.rows > 1 || !isTotal(all.at(-1).cells.find(Boolean))) return true;
+      this.first = all.length;
+    } else if (all.length > first + 1 && cells.filter(Boolean).length > 1 && !cells.some(isFigure) && again(0))
+      this.first = all.length;
+    return false;
+  }
+
+  /** Another table with the same heading begins here, or with the title above it. */
+  begin(cells, lines) {
+    const old = this.all.at(-1);
+    const title = old.cells.filter(Boolean).length === 1 && !old.first;
+    if (title) old.first = true;
+    this.heading.open = false;
+    this.all.push({ page: lines[0].page, cells, lines, first: !title });
+  }
+
+  /**
+   * The page before ended inside a row: does this belong to its cells? A figure in the middle of its cell stands on
+   * only one of the two pages. If lines close the row on both pages, the text has to show that it goes on.
+   */
+  isRest(cells, lines, band) {
+    const { all, before, heading, lined, room } = this;
+    if (!heading.open) return false;
+    const old = all.at(-1);
+    const parts = [...lines[0].parts];
+    const full = ([k, c]) => {
+      const above = old.lines.findLast((l) => l.parts.has(k));
+      return above && spare(above.parts.get(k), c, room[k], above.size) < 0.2 * above.size;
+    };
+    const fewer = parts.length < old.cells.filter(Boolean).length;
+    const cut = before.cut && (band.cut || heading.rows > 0);
+    const goes = !cells[0] || (fewer && midway(parts, (k) => old.cells[k]));
+    if (!cut && !(goes && parts.every(full))) return false;
+    return cells.every((t, k) => !t || (old.cells[k] ? !twoFigures(old.cells[k], t) : cut && lined));
+  }
+
+  put(cells, lines, band) {
+    const { all, heading } = this;
+    if (this.isRest(cells, lines, band)) this.goOn(cells, lines);
+    else {
+      // An empty row between two pages cannot be seen. It is assumed above a grand total and above a title.
+      const alone = cells[0] && !cells.slice(1).some(Boolean);
+      const hidden = heading.open && (/^\W*grand\s+total/i.test(cells[0]) || alone);
+      all.push({ page: lines[0].page, cells, lines, blank: (band.blank || hidden) && all.length > 0 });
+    }
+    heading.open = false;
+  }
+}
+
+/**
+ * Dashes on the left and figures on the right of one column look like two columns. But no row has both, and there is
+ * only one heading.
+ */
+function joinHalves(rows, columns, lines) {
+  const texts = lines.flatMap(covered);
+  for (let k = columns.length - 1; k >= 0; k--) {
+    if (rows.some((cells) => cells[k] && cells[k + 1])) continue;
+    const from = (columns[k - 1]?.to ?? -Infinity) - 3;
+    const to = (columns[k + 1]?.from ?? Infinity) + 3;
+    const above = texts.some(([a, b]) => a > from && a < columns[k].from + 1 && b > columns[k].to - 1 && b < to);
+    const signs = [k, k + 1].some((j) => rows.every((cells) => /^\W*$/.test(cells[j])));
+    const one = rows.length > 2 && !rows[0][k] !== !rows[0][k + 1];
+    if (above || signs || one) for (const cells of rows) cells.splice(k, 2, cells[k] || cells[k + 1]);
+  }
+}
+
+/** Joins columns that hold only "$" or ")" with the figures beside them, and takes out columns without any text. */
+function joinSigns(rows) {
+  const drop = (k) => rows.forEach((cells) => cells.splice(k, 1));
+  const lone = (k, sign) => rows.some((cells) => sign.test(cells[k]));
+  for (let k = rows[0].length - 2; k >= 0; k--)
+    if (lone(k, /^[$€£₹(]+$/) && rows.every((r) => !r[k] || !r[k + 1] || /^[$€£₹(]+$/.test(r[k]))) {
+      for (const cells of rows) cells[k + 1] = cells[k] + cells[k + 1];
+      drop(k);
+    }
+  for (let k = rows[0].length - 1; k > 0; k--)
+    if (lone(k, /^[)%*]+$/) && rows.every((r) => !r[k] || !r[k - 1] || /^[)%*]+$/.test(r[k]))) {
+      for (const cells of rows) cells[k - 1] += cells[k];
+      drop(k);
+    }
+  for (let k = rows[0].length - 1; k >= 0; k--) if (rows.every((cells) => !cells[k])) drop(k);
+}
+
+/**
+ * Makes the rows of a table: [{ page, cells, blank, first }]. `blank` says that an empty row stands above, and `first`
+ * that another table with the same heading begins.
+ */
+function rowsOfTable(bands, words) {
+  const columns = columnsOf(bands);
+  const cut = bands.map((b) => b.lines.map((l) => split(l, columns, b.walls, b.soft)));
+  const room = widths(cut.filter((_, i) => !bands[i].title).flat(), columns);
+  const rows = new Rows(bands, columns, room, words);
+  for (const { lines, band } of rowsOfBands(bands, cut, room)) rows.add(lines, band);
+  const cells = rows.all.map((r) => r.cells);
+  joinHalves(cells, columns, bands.flatMap((b) => b.lines));
+  joinSigns(cells);
+  return rows.all;
+}
+
+return { widths, rowsOf, rowsOfTable };
+});
+$define("src/read/layout/spaced.js", () => {
+// Tables that show their columns only by empty space.
+const { alike, columnsOf, split, strips } = $use("src/read/layout/columns.js");
+const { isFigure, isRow } = $use("src/read/layout/line.js");
+const { rowsOf, widths } = $use("src/read/layout/rows.js");
+
+/** Does the text of a line only go on in the cells of the line above it? */
+const under = (line, above) => line.cells.every((c) => above.cells.some((o) => Math.abs(o.x - c.x) < 2));
+
+/**
+ * The lines that come next, as far as they may be one table: { lines, first }. The text of a cell can go on in a line
+ * that stands alone. If not, it may be a title. A wide gap may be the end.
+ */
+function ahead(items, start, usual, tight) {
+  const lines = [];
+  for (let k = start; k < items.length && !items[k].bands && lines.length < 8; k++) {
+    const step = items[k - 1].y - items[k].y;
+    const on = under(items[k], items[k - 1]) && step < tight + 0.8;
+    if (lines.some(isRow) && (step > 1.25 * usual || (items[k].cells.length === 1 && !on))) break;
+    lines.push(items[k]);
+  }
+  return { lines, first: lines.find(isRow) };
+}
+
+/** A single row with a figure, and the lines in which its cells go on. How many lines are that? */
+function singleRow(lines) {
+  if (!/[$€£₹%]|\d[\d,.]*$/.test(lines[0].text)) return 0;
+  const [first, second] = lines[0].cells;
+  const goesOn = (l) => under(l, lines[0]) && (l.x > first.x + 2 || l.cells[0].end < second.x - 0.5 * l.size);
+  let n = 1;
+  while (n < lines.length && goesOn(lines[n]) && lines[n - 1].y - lines[n].y < 1.7 * lines[n].size) n++;
+  return n;
+}
+
+/** How many lines from here on form a table without drawn lines? */
+function lengthOf(items, start) {
+  if (!isRow(items[start])) return 0;
+  const lines = [items[start]];
+  const free = (line) => strips([...lines.filter((l) => !l.title), line], 0.5 * items[start].size).length;
+  const steps = []; // from line to line, sorted
+  let rows = 1;
+  let good = 1; // how many of the lines are sure to belong to the table
+  let idle = 0; // lines since the last row that do not just go on in the same column
+  for (let i = start + 1; i < items.length && idle < 12; i++) {
+    const l = items[i];
+    const prev = items[i - 1];
+    const step = prev.y - l.y;
+    const usual = steps[steps.length >> 1] ?? 0;
+    const tight = steps[Math.floor(0.05 * steps.length)];
+    if (l.bands || prev.bands || step < 0 || step > Math.max(3.2 * l.size, 2.6 * usual)) break;
+    const alone = l.cells.length === 1;
+    const empty = step > 3.2 * l.size; // as if an empty row stood here
+    if (empty && rows < 2) break;
+    steps.push(step);
+    steps.sort((a, b) => a - b);
+    // Another table can follow closely. A wider gap shows where it may begin.
+    if (step > 1.25 * usual && rows > 1) {
+      const next = ahead(items, alone ? i + 1 : i, usual, tight);
+      // After an empty row a table goes on with figures. A new one begins with a heading.
+      if (empty && !next.first?.cells.some((c) => isFigure(c.text))) break;
+      if (next.first && !alike([{ lines: lines.slice(-40), walls: [] }], [{ lines: next.lines, walls: [] }])) break;
+    }
+    if (!free(l)) {
+      // A heading or a note inside the table runs over its columns. Right below it the rows go on.
+      let k = i + 1;
+      while (k < i + 5 && items[k] && !items[k].bands && !(isRow(items[k]) && free(items[k]))) k++;
+      if (k === i + 5 || !items[k] || items[k].bands) break;
+      const close = items.slice(i, k + 1).every((x, j) => items[i + j - 1].y - x.y < 1.25 * usual);
+      if (!close && (k > i + 1 || !alone)) break;
+      l.title = true;
+    }
+    lines.push(l);
+    if (isRow(l)) {
+      rows++;
+      good = lines.length;
+      idle = 0;
+    } else if (!alone || !under(l, prev) || step > 1.1 * usual) idle++;
+  }
+  if (rows < 2) return singleRow(lines);
+  // Lines below the last row belong to it only if its text goes on in them.
+  const columns = columnsOf([{ lines: lines.slice(0, good), walls: [] }]);
+  const cut = lines.map((l) => split(l, columns, []));
+  let n = 0;
+  for (const r of rowsOf(cut, widths(cut, columns))) if (n < good) n += r.length;
+  // So does a line that stands closely under a cell of that row other than the first.
+  const tight = steps[Math.floor(0.05 * steps.length)];
+  const [above, next] = [() => lines[n - 1], () => lines[n]];
+  while (next() && next().x > lines[0].x + 2 && under(next(), above()) && above().y - next().y < tight + 0.8) n++;
+  return n;
+}
+
+/**
+ * Is this line above a table its heading? In a heading the gaps can be nearly as narrow as those between words. But
+ * every part of it begins, or ends, where a column does.
+ */
+function isHeading(line, lines) {
+  if (line.bands || line.y - lines[0].y > 2.2 * line.size || line.cells.length > 1) return false;
+  const columns = columnsOf([{ lines, walls: [] }]);
+  const rows = lines.map((l) => split(l, columns, []).parts);
+  const { parts } = split(line, columns, []);
+  const near = (a, b) => Math.abs(a - b) < 2;
+  const fits = ([k, c]) => rows.some((r) => r.has(k) && (near(r.get(k).x, c.x) || near(r.get(k).end, c.end)));
+  return columns.length > 0 && parts.size === columns.length + 1 && [...parts].every(fits);
+}
+
+/** Finds the tables among the lines of a page and puts them in the place of their lines. */
+function withSpaced(items) {
+  const out = [];
+  for (let i = 0; i < items.length;) {
+    const n = items[i].bands ? 0 : lengthOf(items, i);
+    if (!n) {
+      out.push(items[i++]);
+      continue;
+    }
+    const own = items.slice(i, i + n);
+    if (out.length && isHeading(out.at(-1), own)) own.unshift(out.pop());
+    out.push({
+      bands: [{ lines: own, walls: [] }],
+      y: own[0].y + own[0].size,
+      low: own.at(-1).y,
+      x: Math.min(...own.map((l) => l.x)),
+      end: Math.max(...own.map((l) => l.end))
+    });
+    i += n;
+  }
+  return out;
+}
+
+return { under, withSpaced };
+});
+$define("src/read/layout/turn.js", () => {
+// What stands at the top of a page can belong to the table at the end of the page before.
+//
+// `items` are the lines and tables of the new page. What belongs to the old table is taken out of them.
+const { alike, columnsOf, isWalled, split, within } = $use("src/read/layout/columns.js");
+const { isFigure, isRow, isTotal } = $use("src/read/layout/line.js");
+const { rowsOf, widths } = $use("src/read/layout/rows.js");
+const { under } = $use("src/read/layout/spaced.js");
+
+/** Does the table at the end of a page go on in this one at the top of the next page? */
+function continues(table, next) {
+  // A shaded heading has walls too. Below other rows it can belong to the table after this one.
+  const k = next.bands.findIndex(isWalled);
+  if (k > 0 && next.bands.slice(0, k).some((b) => !b.title)) next = { ...next, bands: next.bands.slice(0, k) };
+  const walls = (bands) => bands.map((b) => b.walls).sort((a, b) => b.length - a.length)[0];
+  const [a, b] = [table.bands, next.bands].map(walls).sort((x, y) => x.length - y.length);
+  if (a.length) return a.length >= 0.6 * b.length && a.every((w) => b.some((v) => Math.abs(v - w) < 4));
+  if (Math.min(table.end, next.end) - Math.max(table.x, next.x) < 0.5 * (table.end - table.x)) return false;
+  return alike(table.bands, next.bands);
+}
+
+/** How close to each other do the lines of a cell stand? */
+function tightOf(lines) {
+  const steps = lines
+    .slice(1)
+    .map((l, i) => lines[i].y - l.y)
+    .filter((s) => s > 0.8 * lines[0].size)
+    .sort((a, b) => a - b);
+  return steps[Math.floor(0.05 * steps.length)] ?? 0;
+}
+
+/**
+ * How many lines at the top of a page are the rest of the last row of a table without drawn lines? They stand under the
+ * text of its cells, as close to each other as the lines of a cell, and the first column is empty.
+ */
+function restOfRow(table, columns, items) {
+  const own = table.bands.at(-1).lines;
+  const above = { cells: own.slice(-3).flatMap((l) => l.cells) };
+  const cut = own.map((l) => split(l, columns, []));
+  const rows = rowsOf(cut, widths(cut, columns));
+  const last = rows.at(-1).flatMap((l) => [...l.parts.values()].map((c) => c.x));
+  const start = Math.max(columns[0]?.from, Math.min(...last) + 1.5 * own[0].size);
+  const fits = (l) => l && !l.bands && l.x > start && within(columns, l) && under(l, above);
+  if (!fits(items[0]) || isTotal(items[0].text) || items[0].cells.every((c) => isFigure(c.text))) return 0;
+  const near = tightOf(own) + 1;
+  const close = (k) => items[k] && !items[k].bands && items[k - 1].y - items[k].y < near;
+  let n = 1;
+  while (fits(items[n]) && close(n)) n++;
+  // Where rows stand further apart than the lines of a cell, a row that follows closely has begun with these lines: its
+  // cells are centred.
+  const apart = rows.slice(1).every((r, i) => rows[i].at(-1).page !== r[0].page || rows[i].at(-1).y - r[0].y > near);
+  return apart && close(n) ? 0 : n;
+}
+
+/**
+ * The last row of a table without drawn lines can stand alone at the top of a page. If it holds no figure, only the
+ * places of its cells tell that it is one.
+ */
+function aloneOnTop(table, items) {
+  const [first] = items;
+  if (first.bands || !isRow(first)) return 0;
+  const rows = table.bands.flatMap((b) => b.lines.filter(isRow));
+  const known = (c) => rows.filter((l) => l.cells.some((o) => Math.abs(o.x - c.x) < 2)).length > 2;
+  if (!first.cells.every(known)) return 0;
+  const near = tightOf(table.bands.at(-1).lines) + 1;
+  let n = 1;
+  while (items[n] && !items[n].bands && under(items[n], first) && items[n - 1].y - items[n].y < near) n++;
+  return n;
+}
+
+/** The page before ended inside a row, which goes on here down to the highest drawn line. */
+function takeRest(table, items, line) {
+  if (!items[0] || items[0].bands) return;
+  const columns = columnsOf(table.bands);
+  const last = table.bands.at(-1);
+  if (last.cut) {
+    const below = items.findIndex((l) => l.bands || l.y < line);
+    const n = below < 0 && line > 0 ? items.length : below;
+    if (n > 0 && items.slice(0, n).every((l) => within(columns, l)))
+      table.bands.push({ lines: items.splice(0, n), walls: [], one: true, cut: true });
+  } else if (!last.one) {
+    const n = restOfRow(table, columns, items);
+    if (n) table.bands.push({ lines: items.splice(0, n), walls: [], rest: true });
+  }
+}
+
+/** The last row of a table without drawn lines, at the top of a page: its first cell can go on below the others. */
+function takeFirstCell(table, items) {
+  const top = items.findIndex((l) => l.bands);
+  if (top < 0 || top >= 15) return;
+  const own = items[top].bands.at(-1);
+  if (own.one || !continues(table, items[top])) return;
+  const first = { cells: own.lines[0].cells.slice(0, 1) };
+  const end = columnsOf(table.bands)[0]?.from + 1;
+  const near = tightOf(table.bands.at(-1).lines) + 1;
+  const fits = (l) => l && !l.bands && l.end < end && under(l, first) && own.lines.at(-1).y - l.y < near;
+  while (fits(items[top + 1])) own.lines.push(...items.splice(top + 1, 1));
+}
+
+/** Lines above the first table of a page: the text of a cell can go on in them, and so can the last row of a table. */
+function takeTop(table, items) {
+  const alone = items.length && !table.bands.at(-1).one ? aloneOnTop(table, items) : 0;
+  if (alone) table.bands.push({ lines: items.splice(0, alone), walls: [] });
+  const top = items.findIndex((l) => l.bands);
+  if (top < 1 || top >= 15) return;
+  const columns = columnsOf(table.bands);
+  const lines = items.slice(0, top);
+  if (!lines.every((l) => within(columns, l))) return;
+  const band = { lines, walls: [] };
+  if (continues(table, items[top])) items.splice(0, top + 1, { ...items[top], bands: [band, ...items[top].bands] });
+  else if (lines.some((l) => isRow(l) && l.cells.some((c) => isFigure(c.text)))) {
+    table.bands.push(band);
+    items.splice(0, top);
+  }
+}
+
+return { continues, takeRest, takeFirstCell, takeTop };
+});
+$define("src/read/layout/index.js", () => {
+// Puts the text of PDF pages in order: lines, columns, tables, paragraphs. A PDF does not say what belongs together. It
+// only says where each piece of text stands and where lines and areas are drawn.
+//
+// One page: margin.js takes out the numbers of the lines, line.js makes lines and cells, order.js finds columns of
+// running text, drawn.js and spaced.js find tables, and page.js puts all of it in order. Then the pages are joined:
+// turn.js follows tables over the end of a page, columns.js and rows.js sort their text into cells, paragraphs.js and
+// words.js join lines to sentences.
+const { tidy } = $use("src/read/xml.js");
+const { completed } = $use("src/read/layout/drawn.js");
+const { isFigure, isRow } = $use("src/read/layout/line.js");
+const { withoutLineNumbers } = $use("src/read/layout/margin.js");
+const { layOut } = $use("src/read/layout/page.js");
+const { goesOn, measure, stepsOf, usualStep } = $use("src/read/layout/paragraphs.js");
+const { rowsOfTable } = $use("src/read/layout/rows.js");
+const { withSpaced } = $use("src/read/layout/spaced.js");
+const { continues, takeFirstCell, takeRest, takeTop } = $use("src/read/layout/turn.js");
+const { flow, vocabulary } = $use("src/read/layout/words.js");
+
+/**
+ * Finds headers, footers and page numbers. Headers and footers return on most pages at the same height. "Page 3 of 12"
+ * counts as the same line every time.
+ */
+function repeatedLines(pages) {
+  const key = (l) => (l.bands ? '' : `${l.text.replace(/\d+/g, '#')}@${Math.round(l.y / 6)}`);
+  const count = new Map();
+  if (pages.length > 2)
+    for (const p of pages)
+      for (const k of new Set([...p.slice(0, 3), ...p.slice(-3)].map(key))) count.set(k, (count.get(k) ?? 0) + 1);
+  // "12", "Page 3 of 9", "- 4 -", but not "$500"
+  const isNumber = (l) => /^(?:page\s+)?[\s([|–—-]*\d{1,4}[\s)\]|.–—-]*(?:(?:of|\/)\s*\d+)?$/i.test(l.text);
+  // The last word of a sentence can stand alone in the first or last line too: "in accordance with this Article / 13."
+  const isText = (l, next) =>
+    next &&
+    !next.bands &&
+    Math.abs(next.x - l.x) < 2 &&
+    (/\d\.$/.test(l.text) || Math.abs(next.y - l.y) < 1.5 * l.size);
+  return (l, page) =>
+    count.get(key(l)) > Math.max(2, pages.length * 0.5) ||
+    (l === page[0] && isNumber(l) && !isText(l, page[1])) ||
+    (l === page.at(-1) && isNumber(l) && !isText(l, page.at(-2)));
+}
+
+/** Collects paragraphs and tables. Both can go on over the end of a page. */
+class Blocks {
+  all = [];
+  tables = 0;
+  table = null; // the table that is being read
+  paragraph = null; // the paragraph that is being read: { at, text, last }
+  title = null; // text below a table that may be a title inside of it: { table, tables, lines, blocks, x, y, low }
+
+  constructor(pages) {
+    this.words = vocabulary(pages.flat());
+    const steps = pages.map(stepsOf);
+    this.step = usualStep({ all: steps.flatMap((s) => s.all), sure: steps.flatMap((s) => s.sure) });
+    this.repeated = repeatedLines(pages);
+  }
+
+  /** The paragraph or the table has ended. */
+  end() {
+    const { all, paragraph, table } = this;
+    if (paragraph) all.push({ at: paragraph.at, text: tidy(paragraph.text) });
+    if (table) {
+      let n = ++this.tables;
+      let row = 0;
+      for (const { page, cells, blank, first } of rowsOfTable(table.bands, this.words)) {
+        if (first) [n, row] = [++this.tables, 0];
+        row += blank ? 2 : 1;
+        const at = `page ${page}, table ${n}, row ${row}`;
+        all.push({ at, table: `p${n}`, row, cells: cells.map((text) => ({ text })), text: cells.join(' | ') });
+      }
+    }
+    this.paragraph = this.table = null;
+  }
+
+  /** A title stands inside the table above it if that table goes on below it with figures. */
+  joinsTitle(next) {
+    const { title } = this;
+    const [band] = next.bands;
+    const rows = band.one ? band.lines : band.lines.filter(isRow).slice(0, 1);
+    if (!title || !rows.some((l) => l.cells.some((c) => isFigure(c.text))) || !continues(title.table, next))
+      return false;
+    const { lines, low, table } = title;
+    this.all.length = title.blocks; // the title is no paragraph
+    Object.assign(this, { table, tables: title.tables, paragraph: null, title: null });
+    const one = table.bands.at(-1).one;
+    table.bands.push({ lines, walls: [], title: true, one, blank: low - lines[0].y > 2.2 * lines[0].size });
+    return true;
+  }
+
+  read(page, number) {
+    const itemsOf = (all) => completed(all.filter((l) => l.bands || !this.repeated(l, all)));
+    let items = page.other && this.table ? itemsOf(page.other) : [];
+    if (!items[0]?.weak || !continues(this.table, items[0])) items = itemsOf(page);
+    for (const x of items) for (const l of x.bands?.flatMap((b) => b.lines) ?? [x]) l.page = number;
+    if (this.table) takeRest(this.table, items, page.line);
+    items = withSpaced(items);
+    if (items[0]?.bands) this.joinsTitle(items[0]);
+    this.title = null;
+    if (this.table) takeFirstCell(this.table, items);
+    const step = usualStep(stepsOf(items), this.step);
+    if (this.table) takeTop(this.table, items);
+    measure(items);
+    let n = 0; // paragraphs on this page
+    const used = new Set(); // two boxes side by side can begin at the same line
+    const place = (line) => {
+      n++;
+      const beside = page.lineAt?.(line.y);
+      const at = beside && !used.has(beside) ? `line ${beside}` : `paragraph ${n}`;
+      used.add(beside);
+      return `page ${number}, ${at}`;
+    };
+    items.forEach((x, i) => {
+      if (x.bands) this.addTable(x, i === 0);
+      else if (this.addLine(x, items[i - 1], step)) {
+        this.end();
+        this.paragraph = { at: place(x), text: x.text, last: x };
+      }
+    });
+  }
+
+  addTable(next, first) {
+    if (this.joinsTitle(next) || (first && this.table && continues(this.table, next)))
+      this.table.bands.push(...next.bands);
+    else {
+      this.end();
+      this.table = next;
+    }
+    this.title = null;
+  }
+
+  /** Adds a line to the paragraph that is being read. Returns whether a new one begins instead. */
+  addLine(line, above, step) {
+    if (this.table) {
+      const { x, low } = above ?? {};
+      this.title = { table: this.table, tables: this.tables, lines: [], blocks: this.all.length, x, y: low, low };
+      this.end();
+    }
+    const { paragraph, title } = this;
+    if (title) {
+      const few = title.lines.push(line) < 3;
+      const under = line.cells.length === 1 && Math.abs(line.x - title.x) < 9 && title.y - line.y < 5 * line.size;
+      if (few && under) title.y = line.y;
+      else this.title = null;
+    }
+    if (!paragraph || !goesOn(paragraph, line, above?.bands ? null : above, step)) return true;
+    paragraph.text = flow([paragraph.text, line.text], this.words);
+    paragraph.last = line;
+    return false;
+  }
+}
+
+/**
+ * The paragraphs and tables of all pages, each with its address. `pages` are [{ runs, marks }]. A piece of text ("run")
+ * is { t, x, y, w, size }, a drawn line ("mark") is { level, at, from, to }. Heights are counted from the bottom.
+ */
+function blocksOf(pages) {
+  const all = withoutLineNumbers(pages).map(({ parts, lineAt }) => {
+    const [page, ...small] = parts.map((p) => layOut(p.runs, p.marks));
+    return small.length ? Object.assign([page, ...small].flat(), { line: page.line }) : Object.assign(page, { lineAt });
+  });
+  const blocks = new Blocks(all);
+  all.forEach((page, i) => blocks.read(page, i + 1));
+  blocks.end();
+  return blocks.all;
+}
+
+return { blocksOf };
+});
 $define("src/read/pdf.js", () => {
-// Reads the text of a PDF: objects, streams, fonts, then lines, paragraphs and table rows from the positions on the
-// page. A PDF has no notion of a paragraph or a table. What comes out here is rebuilt from where each piece of text was
-// drawn.
+// Reads a PDF: objects, streams, fonts, and the drawing instructions of each page. What comes out here is where each
+// piece of text and each line was drawn. layout/ makes lines, paragraphs and tables of it.
+const { western } = $use("src/read/xml.js");
 const { inflate, ReadError } = $use("src/read/zip.js");
-const { tidy, western } = $use("src/read/xml.js");
+const { blocksOf } = $use("src/read/layout/index.js");
 
 const latin = (bytes) => {
   let s = '';
@@ -8346,8 +10252,7 @@ async function font(pdf, ref) {
     const base = enc?.name ?? pdf.get(enc?.BaseEncoding)?.name;
     const mac = base === 'MacRomanEncoding' && new TextDecoder('macintosh');
     const letter = (c) => (mac ? mac.decode(Uint8Array.of(c)) : western([c]));
-    for (let c = 32; c < 256; c++)
-      if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : letter(c));
+    for (let c = 32; c < 256; c++) if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : letter(c));
     let c = 0;
     for (const x of pdf.get(enc?.Differences) ?? [])
       if (typeof x === 'number') c = x;
@@ -8442,6 +10347,28 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
     tl = times([1, 0, 0, 1, x, y], tl);
     tm = tl;
   };
+  // Lines and shaded areas show where the rows and columns of a table are. Of each path we keep the straight pieces.
+  let path = [];
+  const place = (x, y) => times([1, 0, 0, 1, x, y], g.ctm).slice(4);
+  const mark = (level, at, a, b) => {
+    if (Math.abs(a - b) > 1 && out.marks.length < 20000)
+      out.marks.push({ level, at, from: Math.min(a, b), to: Math.max(a, b) });
+  };
+  const paint = (filled) => {
+    for (const p of path) {
+      if (p.curved || p.length < 2) continue;
+      const [xs, ys] = [p.map((c) => c[0]), p.map((c) => c[1])];
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      if (filled && p.length < 8 && Math.min(x1 - x0, y1 - y0) < 3) {
+        if (x1 - x0 > y1 - y0) mark(true, (y0 + y1) / 2, x0, x1);
+        else mark(false, (x0 + x1) / 2, y0, y1);
+      } else
+        for (let i = 1; i < p.length; i++)
+          if (Math.abs(ys[i] - ys[i - 1]) < 0.5) mark(true, ys[i], xs[i - 1], xs[i]);
+          else if (Math.abs(xs[i] - xs[i - 1]) < 0.5) mark(false, xs[i], ys[i - 1], ys[i]);
+    }
+    path = [];
+  };
   for (let steps = 0; steps < 4e6; steps++) {
     const v = lex.next();
     if (v === END) break;
@@ -8454,6 +10381,33 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
     const n = (i) => (typeof a[i] === 'number' ? a[i] : 0);
     switch (v.op) {
       case 'q': saved.push({ ...g }); break;
+      case 'm': path.push([place(n(0), n(1))]); break;
+      case 'l': path.at(-1)?.push(place(n(0), n(1))); break;
+      case 'c':
+      case 'v':
+      case 'y':
+        if (path.length) path.at(-1).curved = true;
+        break;
+      case 'h': if (path.length) path.at(-1).push(path.at(-1)[0]); break;
+      case 're': {
+        const [x, y, w, h] = [n(0), n(1), n(2), n(3)];
+        path.push([place(x, y), place(x + w, y), place(x + w, y + h), place(x, y + h), place(x, y)]);
+        break;
+      }
+      case 'n': path = []; break;
+      case 'S':
+      case 's':
+        paint(false);
+        break;
+      case 'f':
+      case 'F':
+      case 'f*':
+      case 'B':
+      case 'B*':
+      case 'b':
+      case 'b*':
+        paint(true);
+        break;
       case 'Q': g = saved.pop() ?? g; break;
       case 'cm': g.ctm = times(a.slice(-6).map(Number), g.ctm); break;
       case 'BT': tm = tl = [1, 0, 0, 1, 0, 0]; break;
@@ -8529,9 +10483,7 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
 }
 
 const written = (s) =>
-  s.startsWith('\xfe\xff')
-    ? new TextDecoder('utf-16be').decode(toBytes(s.slice(2)))
-    : western(toBytes(s));
+  s.startsWith('\xfe\xff') ? new TextDecoder('utf-16be').decode(toBytes(s.slice(2))) : western(toBytes(s));
 
 /**
  * What people typed into the fields of a form, or onto the page itself, is kept apart from the page. This adds it to
@@ -8605,135 +10557,6 @@ async function addTyped(pdf, page, base, out, fonts) {
   out.splice(0, out.length, ...out.slice(0, from).flatMap(cut), ...typed);
 }
 
-/** Puts pieces of text into lines, each cut into cells where the gaps are wide. */
-function linesOf(runs) {
-  const sizes = runs
-    .filter((r) => r.t.trim())
-    .flatMap((r) => Array(Math.min(r.t.length, 200)).fill(r.size))
-    .sort((a, b) => a - b);
-  const usual = sizes[sizes.length >> 1] ?? 10;
-  const lines = [];
-  const down = (a, b) => b.y - a.y || a.x - b.x;
-  // Small raised marks are placed after the ordinary text, so that they join the line they belong to.
-  for (const r of runs.filter((x) => x.size >= 0.8 * usual).sort(down)) {
-    const l = lines.findLast((x) => Math.abs(x.y - r.y) < 0.45 * Math.min(x.size, r.size));
-    if (l) {
-      l.runs.push(r);
-      l.size = Math.max(l.size, r.size);
-      l.end = Math.max(l.end, r.x + r.w);
-    } else lines.push({ y: r.y, size: r.size, runs: [r], x: r.x, end: r.x + r.w });
-  }
-  for (const r of runs.filter((x) => x.size < 0.8 * usual).sort(down)) {
-    const raised = (x) =>
-      x.size > 1.25 * r.size &&
-      r.y - x.y < 0.62 * x.size &&
-      r.y - x.y > -0.3 * x.size &&
-      r.x < x.end + x.size &&
-      r.x > x.x - x.size;
-    const l =
-      lines.find((x) => Math.abs(x.y - r.y) < 0.12 * x.size) ??
-      lines.find(raised) ??
-      lines.find((x) => x.size <= 1.25 * r.size && Math.abs(x.y - r.y) < 0.45 * Math.min(x.size, r.size));
-    if (l) {
-      if (l.size > 1.25 * r.size && r.y - l.y > 0.12 * l.size && /^\s*\d{1,3}\s*$/.test(r.t)) r.t = ` [${r.t.trim()}] `;
-      l.runs.push(r);
-      l.end = Math.max(l.end, r.x + r.w);
-    } else lines.push({ y: r.y, size: r.size, runs: [r], x: r.x, end: r.x + r.w });
-  }
-  const done = lines
-    .sort((a, b) => b.y - a.y)
-    .map((l) => {
-      const cells = [];
-      let end = null;
-      for (const r of l.runs.sort((a, b) => a.x - b.x)) {
-        const c = cells.at(-1);
-        const gap = end === null ? 0 : r.x - end;
-        const last = c?.runs.at(-1);
-        // letters drawn twice to look bold
-        if (last && last.t === r.t && Math.abs(r.x - last.x) < 0.08 * r.size) continue;
-        if (!c || (gap > 1.7 * l.size && r.t.trim())) cells.push({ x: r.x, end: r.x + r.w, text: r.t, runs: [r] });
-        else {
-          c.text += (gap > 0.16 * l.size && !c.text.endsWith(' ') && !r.t.startsWith(' ') ? ' ' : '') + r.t;
-          c.runs.push(r);
-          if (r.t.trim()) c.end = r.x + r.w;
-        }
-        if (r.t.trim()) end = r.x + r.w;
-      }
-      const kept = cells.map((c) => ({ x: c.x, end: c.end, text: tidy(c.text) })).filter((c) => c.text);
-      return {
-        y: l.y,
-        size: l.size,
-        x: kept[0]?.x ?? 0,
-        end: end ?? 0,
-        cells: kept,
-        text: kept.map((c) => c.text).join(' ')
-      };
-    })
-    .filter((l) => l.text);
-  const left = Math.min(...done.map((l) => l.x));
-  const right = Math.max(...done.map((l) => l.end));
-  return done.map((l) => ({ ...l, left, right }));
-}
-
-/**
- * Finds the empty strip between columns of running text. A table has such strips too, but its cells do not fill their
- * columns line after line.
- */
-function gutter(lines) {
-  if (lines.length < 12) return null;
-  const { left, right } = lines[0];
-  const width = right - left;
-  const wide = (cells) => cells.reduce((n, c) => n + c.end - c.x, 0);
-  let best = null;
-  for (let g = left + 0.2 * width; g < left + 0.8 * width; g += width / 120) {
-    let t = { both: 0, l: 0, r: 0, fl: 0, fr: 0 };
-    const close = () => { // a stretch of lines that leaves the strip empty has ended
-      const score = t.both + Math.min(t.l, t.r);
-      const fill = Math.min(t.fl / (t.both + t.l || 1) / (g - left), t.fr / (t.both + t.r || 1) / (right - g));
-      if (score >= 12 && fill > 0.68 && !(best?.score >= score)) best = { g, score };
-      t = { both: 0, l: 0, r: 0, fl: 0, fr: 0 };
-    };
-    for (const l of lines) {
-      const a = l.cells.filter((c) => c.end <= g + 1);
-      const b = l.cells.filter((c) => c.x >= g - 1);
-      if (a.length + b.length < l.cells.length) {
-        close();
-        continue;
-      }
-      if (a.length) t.fl += wide(a);
-      if (b.length) t.fr += wide(b);
-      t[a.length && b.length ? 'both' : a.length ? 'l' : 'r']++;
-    }
-    close();
-  }
-  return best?.g ?? null;
-}
-function layOut(runs, deep = 0) {
-  const lines = linesOf(runs);
-  const g = deep < 3 ? gutter(lines) : null;
-  if (!g) return lines;
-  const out = [];
-  let band = [];
-  const close = () => { // the lines between two that cross the strip are read column by column
-    if (!band.length) return;
-    const top = Math.max(...band.map((l) => l.y + 0.5 * l.size));
-    const low = Math.min(...band.map((l) => l.y - 0.3 * l.size));
-    const own = runs.filter((r) => r.y < top && r.y > low);
-    out.push(...layOut(own.filter((r) => r.x < g - 1), deep + 1), ...layOut(own.filter((r) => r.x >= g - 1), deep + 1));
-    band = [];
-  };
-  for (const l of lines)
-    if (l.cells.some((c) => c.x < g - 2 && c.end > g + 2)) {
-      close();
-      out.push(l);
-    } else band.push(l);
-  close();
-  return out;
-}
-
-const START =
-  /^(?:[-•·*–]\s|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlcIVXLC]{1,5})[)\].]\s|(?:section|article|clause|schedule|exhibit|annex)\s+[\dA-Z])/i;
-
 async function pdf(bytes) {
   if (!latin(bytes.subarray(0, 1024)).includes('%PDF')) throw new ReadError('this is not a PDF');
   const doc = await Pdf.open(bytes);
@@ -8751,13 +10574,16 @@ async function pdf(bytes) {
     const turn = (((doc.get(p.Rotate) ?? 0) % 360) + 360) % 360;
     const out = [];
     out.lost = 0;
+    out.marks = [];
     let source = '';
     for (const c of parts) source += `${await doc.drawing(c, out)}\n`;
-    const base = {
-      90: [0, -1, 1, 0, 0, box[2]],
-      180: [-1, 0, 0, -1, box[2], box[3]],
-      270: [0, 1, -1, 0, box[3], 0]
-    }[turn] ?? [1, 0, 0, 1, 0, 0];
+    const base =
+      {
+        90: [0, -1, 1, 0, 0, box[2]],
+        180: [-1, 0, 0, -1, box[2], box[3]],
+        270: [0, 1, -1, 0, box[3], 0]
+      }[turn] ??
+      [1, 0, 0, 1, 0, 0];
     await draw(doc, source, p.Resources, base, out, fonts);
     const [wide, high] = [box[2] - box[0], box[3] - box[1]];
     const tall = turn % 180 ? wide : high;
@@ -8768,7 +10594,7 @@ async function pdf(bytes) {
     drawn += letters(out);
     if (scan) unread.push(pages.length + 1);
     else if (out.broken || (out.lost > 20 && out.lost > 0.05 * letters(out))) partly.push(pages.length + 1);
-    pages.push(layOut(out.filter((r) => !r.turned && r.size > 0.5)));
+    pages.push({ runs: out.filter((r) => !r.turned && r.size > 0.5), marks: out.marks });
   }
   if (!pages.length) throw new ReadError('no pages could be read from this PDF');
   const pictures = /\/Subtype\s*\/Image\b/.test(doc.s);
@@ -8785,106 +10611,13 @@ async function pdf(bytes) {
     );
   return {
     blocks: blocksOf(pages),
-    facts: { pages: pages.length, unread, ...(partly.length && { partly }), ...(list.missing && { missing: list.missing }) }
+    facts: {
+      pages: pages.length,
+      unread,
+      ...(partly.length && { partly }),
+      ...(list.missing && { missing: list.missing })
+    }
   };
-}
-
-function blocksOf(pages) {
-  // Lines that return on most pages at the same height are headers and footers. "Page 3 of 12" counts as the same line
-  // every time.
-  const key = (l) => `${l.text.replace(/\d+/g, '#')}@${Math.round(l.y / 6)}`;
-  const count = new Map();
-  const blocks = [];
-  if (pages.length > 2)
-    for (const p of pages)
-      for (const k of new Set([...p.slice(0, 3), ...p.slice(-3)].map(key))) count.set(k, (count.get(k) ?? 0) + 1);
-  let table = 0;
-  let buf = null;
-  let inTable = null;
-  const flush = () => {
-    if (buf) blocks.push({ at: `page ${buf.page}, paragraph ${buf.n}`, text: tidy(buf.text) });
-    buf = null;
-  };
-  pages.forEach((all, pi) => {
-    const page = pi + 1;
-    const lines = all.filter(
-      (l) =>
-        !(count.get(key(l)) > Math.max(2, pages.length * 0.5)) &&
-        !/^(?:page\s+)?\W*\d{1,4}\W*(?:of\s+\d+)?$/i.test(l === all[0] || l === all.at(-1) ? l.text : 'x')
-    );
-    const gaps = lines
-      .slice(1)
-      .map((l, i) => (lines[i].y - l.y) / l.size)
-      .filter((v) => v > 0.6 && v < 3)
-      .sort((a, b) => a - b);
-    const step = gaps[Math.floor(gaps.length * 0.3)] ?? 1.2;
-    let n = 0;
-    lines.forEach((l, i) => {
-      const prev = lines[i - 1];
-      const next = lines[i + 1];
-      const columns =
-        l.cells.length > 1 &&
-        !(
-          l.cells.length === 2 &&
-          /^(?:\(?[\da-zA-Z.]{1,6}[).]?|[•·–-])$/.test(l.cells[0].text) &&
-          !/^[\s$€£₹(]*[\d,.]+/.test(l.cells[1].text)
-        );
-      const near = (x) =>
-        x &&
-        Math.abs(x.y - l.y) < 3.2 * l.size &&
-        x.cells.length > 1 &&
-        x.cells.some((c) => l.cells.some((d) => Math.abs(c.x - d.x) < 14));
-      if (columns && (inTable || near(next) || /[$€£₹%]|\d[\d,.]*$/.test(l.text))) {
-        flush();
-        if (!inTable || inTable.page !== page || !(near(prev) || prev?.cells.length === 1))
-          inTable = { n: ++table, r: 0, page };
-        const cells = l.cells.map((c) => ({ text: c.text }));
-        // a currency sign in a column of its own
-        for (let k = 0; k < cells.length - 1; k++)
-          if (/^[$€£₹(]+$/.test(cells[k].text)) {
-            cells[k + 1].text = cells[k].text + cells[k + 1].text;
-            cells.splice(k--, 1);
-          }
-        blocks.push({
-          at: `page ${page}, table ${inTable.n}, row ${++inTable.r}`,
-          table: `p${inTable.n}`,
-          row: inTable.r,
-          cells,
-          text: cells.map((c) => c.text).join(' | ')
-        });
-        return;
-      }
-      inTable = null;
-      // a new page or a new column
-      const text = l.cells.map((c) => c.text).join(' ');
-      const short = prev && prev.end < prev.right - 0.25 * (prev.right - prev.left);
-      const gap = prev ? (prev.y - l.y) / l.size : 9;
-      const turn = i === 0 || gap < -1;
-      // A paragraph goes on when the line follows closely, or over a page break when the sentence has not ended.
-      const goes =
-        buf &&
-        !/\.{4,}\s*[\divxlc]+$/i.test(buf.text) &&
-        (
-          turn
-            ? !/[.:;!?]["”)]?$/.test(buf.text) && !START.test(text)
-            : gap < step * 1.35 &&
-                Math.abs(prev.size - l.size) < 0.12 * l.size &&
-                !(START.test(text) && (short || gap > step * 1.12 || /[.:;,!?)"”]$/.test(buf.text))) &&
-                !(short && /[.:;!?]["”)]?$/.test(buf.text))
-        );
-      if (goes)
-        buf.text = /[a-z]-$/.test(buf.text) && /^[a-z]/.test(text)
-          ? buf.text.slice(0, -1) + text
-          : `${buf.text} ${text}`;
-      else {
-        flush();
-        if (i === 0) n = 0;
-        buf = { page, n: ++n, text };
-      }
-    });
-  });
-  flush();
-  return blocks;
 }
 
 return { pdf };
@@ -10585,9 +12318,8 @@ Write only these lines.`;
 
 /**
  * Puts the doubts in order of importance and joins those that say the same thing. The model compares all of them in one
- * list,
- * because a score given to each point alone comes out high for nearly everything. The list is read in several orders,
- * since models favour what comes first.
+ * list, because a score given to each point alone comes out high for nearly everything. The list is read in several
+ * orders, since models favour what comes first.
  */
 async function order(doubts, ask, { task = '', top = 40, rounds = 3, onStep } = {}) {
   if (doubts.length < 2) return doubts;
