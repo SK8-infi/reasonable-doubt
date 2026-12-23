@@ -196,6 +196,58 @@ test('two long rows that nearly touch each other are told apart by their figures
   const [below, ...more] = print(rows.slice(2), { ...at, y: last + 0.7 }); // 12.3 points further, in a cell 12
   assert.deepEqual(cells(await blocks([above + below, ...more])), inOneLine(rows));
 });
+/** A page with these lines, 12 points apart or as far as `step` says. */
+const typed = (lines, step = 12) => lines.map((t, i) => say(40, 740 - step * i, t)).join('');
+const TERMS = [
+  'The Buyer shall pay the price within ten days after the closing, and the Seller shall hand over',
+  'all keys and papers on the same day. Each party bears the costs of its own advisers, and the fee',
+  'of the escrow agent is shared in equal parts between the two parties, whatever the result may be',
+  'of the audit that follows the closing. The rest of this agreement stays as it is after that day.'
+];
+test('the lines of a form are paragraphs of their own, however alike their distances are', async () => {
+  const form = ['Quarter Covered: Q2', 'Report Date: June 1', 'Shipping Method: Air', 'Delivery Point: Oslo'];
+  const all = [
+    ...form,
+    'Prepared By: Ann Lee',
+    'Checked By: Bo Berg',
+    'Unit Price: $1,200',
+    'Units: 14',
+    'Notes: none'
+  ];
+  const text = [...TERMS, 'No other terms apply.'];
+  assert.deepEqual(await texts([typed(text), typed(all, 19)]), [text.join(' '), ...all]);
+});
+test('at the top of a page only the text tells whether the paragraph above goes on', async () => {
+  const ended = TERMS.at(-1);
+  const open = 'of the audit, or when either of the two parties ends this agreement before that day under Article';
+  const loud = 'WITHOUT ANY WARRANTY OF ANY KIND BY THE SELLER OR BY ANY OTHER PERSON THAT ACTS FOR IT, WHETHER';
+  const cases = [
+    [ended, 'The keys of the garage are handed over later.', 1],
+    [ended, '"Fee" means the fee of the escrow agent.', 2],
+    [ended, '10.4 Duration. This clause ends after two years.', 2],
+    [ended, 'TABLE OF CONTENTS', 2],
+    [open, '13.4 or under the law of the State.', 1],
+    [open, 'Section 13.2: Termination by the Buyer', 2],
+    [open, 'Step 6: Comparison of the two prices', 2],
+    [loud, 'EXPRESS OR IMPLIED.', 1],
+    [loud, 'Notices go to the address below.', 2]
+  ];
+  for (const [last, next, n] of cases)
+    assert.equal((await texts([typed([...TERMS.slice(0, 3), last]), typed([next])])).length, n, next);
+});
+test('a number that ends a sentence in the last line of a page, or in the first, is no page number', async () => {
+  const open = [
+    ...TERMS.slice(0, 2),
+    'of the escrow agent, unless this agreement ends before that day in accordance with this Article'
+  ];
+  const next = ['Section 13.2: Notices', 'All notices are sent by registered mail.'];
+  for (const pages of [[[...open, '13.'], next], [open, ['13.', '', ...next]]]) {
+    const [first] = await texts(pages.map((p) => typed(p)));
+    assert.ok(first.endsWith('with this Article 13.'), first.slice(-40));
+  }
+  const pages = [typed([...open, '13.']) + say(300, 40, '12'), typed(next) + say(300, 40, '13')];
+  assert.ok((await texts(pages)).every((t) => !/ 1[23]$/.test(t))); // these are page numbers
+});
 test('"Appendix B" and "Attachment 2" begin a paragraph at the top of a page, as "Exhibit A" does', async () => {
   const list = ['Exhibit A: Map of the site', 'Appendix B: Names of the owners', 'Attachment 2: Form of the notice'];
   assert.deepEqual(await texts(list.map((t) => say(40, 740, t))), list);

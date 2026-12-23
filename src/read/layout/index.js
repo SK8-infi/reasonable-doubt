@@ -28,9 +28,16 @@ function repeatedLines(pages) {
       for (const k of new Set([...p.slice(0, 3), ...p.slice(-3)].map(key))) count.set(k, (count.get(k) ?? 0) + 1);
   // "12", "Page 3 of 9", "- 4 -", but not "$500"
   const isNumber = (l) => /^(?:page\s+)?[\s([|–—-]*\d{1,4}[\s)\]|.–—-]*(?:(?:of|\/)\s*\d+)?$/i.test(l.text);
+  // The last word of a sentence can stand alone in the first or last line too: "in accordance with this Article / 13."
+  const isText = (l, next) =>
+    next &&
+    !next.bands &&
+    Math.abs(next.x - l.x) < 2 &&
+    (/\d\.$/.test(l.text) || Math.abs(next.y - l.y) < 1.5 * l.size);
   return (l, page) =>
     count.get(key(l)) > Math.max(2, pages.length * 0.5) ||
-    ((l === page[0] || l === page.at(-1)) && isNumber(l));
+    (l === page[0] && isNumber(l) && !isText(l, page[1])) ||
+    (l === page.at(-1) && isNumber(l) && !isText(l, page.at(-2)));
 }
 
 /** Collects paragraphs and tables. Both can go on over the end of a page. */
@@ -43,7 +50,8 @@ class Blocks {
 
   constructor(pages) {
     this.words = vocabulary(pages.flat());
-    this.step = usualStep(pages.flatMap(stepsOf));
+    const steps = pages.map(stepsOf);
+    this.step = usualStep({ all: steps.flatMap((s) => s.all), sure: steps.flatMap((s) => s.sure) });
     this.repeated = repeatedLines(pages);
   }
 
@@ -89,9 +97,7 @@ class Blocks {
     if (items[0]?.bands) this.joinsTitle(items[0]);
     this.title = null;
     if (this.table) takeFirstCell(this.table, items);
-    const steps = stepsOf(items);
-    const own = usualStep(steps);
-    const step = steps.length < 8 ? Math.min(own, this.step) : own; // a page with only a few lines does not tell
+    const step = usualStep(stepsOf(items), this.step);
     if (this.table) takeTop(this.table, items);
     measure(items);
     let n = 0; // paragraphs on this page
