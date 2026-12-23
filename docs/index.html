@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lvHdjPQS7c+jD7xPTV1QGaNExAduO0B+RdZ+lsyhHNE='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y+QkrENXnZXMveCqGDJ2R8n7OCliAPzy37bRhoi8crA='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -8345,6 +8345,20 @@ function groupsOf(level, upright) {
   return groups();
 }
 
+/**
+ * The upright lines that part no cells, because the narrow strip beside them is empty: the margin of a legal pad or of
+ * the paper of a court. A table can have such a strip too, but then other lines divide it, and each row touches them.
+ */
+function marginsOf(upright, level, text, west, east) {
+  const inner = upright.filter((v) => v.at > west + 3 && v.at < east - 3);
+  const left = (v) => text.filter((r) => middle(r) < v.at).length;
+  const empty = inner.filter(
+    (v) => left(v) ? left(v) === text.length && east - v.at < (east - west) / 6 : v.at - west < (east - west) / 6
+  );
+  const touching = (v) => level.filter((h) => h.from < v.at + 3 && h.to > v.at - 3).length;
+  return empty.length === inner.length ? empty : empty.filter((v) => touching(v) < 5);
+}
+
 // ---- From lines to bands
 
 const height = (run) => run.y + 0.3 * run.size; // the middle of its letters
@@ -8394,7 +8408,7 @@ function bandOf(top, low, inside, level, upright, west, east) {
   for (const v of upright) {
     if ((Math.min(v.to, top) - Math.max(v.from, low)) / (top - low) < 0.7) continue;
     boxed = true;
-    if (v.at < west + 3 || v.at > east - 3) continue;
+    if (v.idle || v.at < west + 3 || v.at > east - 3) continue;
     if (!walls.length || v.at - walls.at(-1) > 2.5) walls.push(v.at);
     part = v.part;
   }
@@ -8537,7 +8551,8 @@ function drawnTables(runs, marks) {
     const ys = group.flatMap((r) => (r.level ? [r.at] : [r.from, r.to]));
     return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
   };
-  const [high, low] = runs.reduce(([a, b], r) => [Math.max(a, r.y), Math.min(b, r.y)], [0, Infinity]);
+  const text = runs.filter((r) => r.t.trim());
+  const [high, low] = text.reduce(([a, b], r) => [Math.max(a, r.y), Math.min(b, r.y)], [0, Infinity]);
   // A table inside a cell of another one comes first.
   for (const g of groupsOf(level, upright).sort((a, b) => size(a) - size(b))) {
     const own = g.filter((r) => r.level).sort((a, b) => b.at - a.at);
@@ -8549,6 +8564,7 @@ function drawnTables(runs, marks) {
     const east = Math.max(...own.map((r) => r.to));
     const inside = rest.filter((r) => middle(r) > west - 3 && middle(r) < east + 3);
     const walls = g.filter((r) => !r.level).sort((a, b) => a.at - b.at);
+    for (const v of marginsOf(walls, own, text, west, east)) v.idle = v.to - v.from > Math.max(0.9 * (high - low), 300);
     for (const t of tablesOf(bandsOf(own, walls, inside, west, east), west, east, high - low)) {
       if (t.weak) weak.push(t);
       else {
