@@ -1,7 +1,7 @@
 // What stands at the top of a page can belong to the table at the end of the page before.
 //
 // `items` are the lines and tables of the new page. What belongs to the old table is taken out of them.
-import { alike, columnsOf, split, within } from './columns.js';
+import { alike, columnsOf, isWalled, split, within } from './columns.js';
 import { isFigure, isRow, isTotal } from './line.js';
 import { rowsOf, widths } from './rows.js';
 import { under } from './spaced.js';
@@ -9,7 +9,7 @@ import { under } from './spaced.js';
 /** Does the table at the end of a page go on in this one at the top of the next page? */
 export function continues(table, next) {
   // A shaded heading has walls too. Below other rows it can belong to the table after this one.
-  const k = next.bands.findIndex((b) => b.walls.length);
+  const k = next.bands.findIndex(isWalled);
   if (k > 0 && next.bands.slice(0, k).some((b) => !b.title)) next = { ...next, bands: next.bands.slice(0, k) };
   const walls = (bands) => bands.map((b) => b.walls).sort((a, b) => b.length - a.length)[0];
   const [a, b] = [table.bands, next.bands].map(walls).sort((x, y) => x.length - y.length);

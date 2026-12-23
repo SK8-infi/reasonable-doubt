@@ -35,6 +35,8 @@ const BUDGET = [
   ['Total costs', '$45,500', '$19,100']
 ];
 const WIDTHS = [180, 80, 80];
+/** The rows as they should come back: the lines of a cell are joined. */
+const inOneLine = (rows) => rows.map((r) => r.map((c) => c.replace(/\n/g, ' ')));
 /** The rows as they should come back: a title stands in the first column, and empty rows are gone. */
 const whole = (rows) => rows.filter(Boolean).map((r) => (typeof r === 'string' ? [r, '', ''] : r));
 
@@ -133,6 +135,71 @@ test('a heading over two columns, and a cell over several rows', async () => {
 
 // ---- What is no table
 
+test('two tables of the same width under each other stay two, with or without text between them', async () => {
+  const [deal, plan] = [
+    [['Field', 'Detail'], ['Buyer', 'Alder LLC'], ['Price', '$5,000,000']],
+    [['Quarter', 'Base', 'High', 'Low'], ['Q1 2026', '780', '920', '610'], ['Q2 2026', '1,180', '1,410', '890']]
+  ];
+  for (const between of ['', 'Subscribers in thousands:']) {
+    const [above] = print(deal, { widths: [120, 200], look: 'pieces' });
+    const [below] = print(plan, { widths: [140, 60, 60, 60], look: 'pieces', y: 640 });
+    const all = await blocks([above + say(40, 655, between) + below]);
+    assert.deepEqual(cells(all), [...deal, ...plan], between);
+    assert.deepEqual(all.filter((b) => !b.cells).map((b) => b.text), between ? [between] : []);
+  }
+});
+test('a title right above a heading without a line is no part of it', async () => {
+  const rows = [['Paper', 'Should be'], ['$740M', '$752M'], ['$98,020', '$110,500'], ['$1,050,000', '$1,042,500']];
+  const [page] = print(rows, { widths: [160, 100], look: 'pieces' });
+  const open = page.split('\n').filter((l) => !/ 740 m /.test(l)).join('\n'); // no line above the heading
+  const all = await blocks([say(45, 749, 'Two more') + open]);
+  assert.deepEqual([all[0].text, cells(all)], ['Two more', rows]);
+});
+test('the last row, alone on a page, has the distances of the rows before it', async () => {
+  const deals = Array.from({ length: 9 }, (_, i) => [
+    `${i + 1}`,
+    `Licence of the patents and of the know-how for product ${i + 1}, worldwide`,
+    `$${60 + i} million`,
+    `Royalties fall by half once a competing product has ${i + 20}% of the market in the country`
+  ]);
+  const summary = ['All', 'Nine\ndeals', 'Mean:\n$64\nmillion', 'With a fall:\nnine of nine\nWithout:\nnone'];
+  const rows = [['No.', 'Deal', 'Payment', 'Terms'], ...deals, summary];
+  for (let low = 60; low < 420; low += 12) {
+    const pages = print(rows, { widths: [40, 130, 90, 140], look: 'space', low, cut: true });
+    if (!pages.at(-1).includes('(All)')) continue; // nobody could tell that a lone "none" belongs to it
+    assert.deepEqual(cells(await blocks(pages)), inOneLine(rows), `down to ${low}`);
+  }
+});
+test('few rows with many lines each are told apart by their distances', async () => {
+  const gap = (what) =>
+    `No procedure for ${what} was written down or used before the inquiry began in March, and nobody asked for one ` +
+    'in the three audits before it, although the auditors had named this risk each time';
+  const step = (what) =>
+    `Write a procedure for ${what}, train everybody who works with it, and test it twice a year. Owner:\nthe head of ` +
+    'compliance, who reports to the board and answers for every delay. Money:\n$40,000 for the first year, then half ' +
+    'of it, which the audit committee has already approved';
+  const rows = ['new suppliers', 'gifts and travel', 'payments abroad', 'complaints'].map((what, i) => [
+    `${i + 1}. Rules for ${what}`,
+    gap(what),
+    step(what)
+  ]);
+  assert.deepEqual(cells(await blocks(print(rows, { widths: [100, 130, 130], look: 'space' }))), inOneLine(rows));
+});
+test('two long rows that nearly touch each other are told apart by their figures', async () => {
+  const text = (n) =>
+    `Tenant ${n} pays for the repair of the roof, of the lift and of all pipes that run through a unit, and gives ` +
+    'notice of every fault that it finds there.\nException:\nnormal wear';
+  const rows = Array.from({ length: 6 }, (_, i) => [`${i + 1}A`, text(i + 1), `$1,${i + 1}00`]);
+  const at = { widths: [40, 120, 80], look: 'space' };
+  const [above] = print(rows.slice(0, 2), at);
+  const last = Math.min(...[...above.matchAll(/ (\d+) Tm/g)].map((m) => +m[1]));
+  const [below, ...more] = print(rows.slice(2), { ...at, y: last + 0.7 }); // 12.3 points further, in a cell 12
+  assert.deepEqual(cells(await blocks([above + below, ...more])), inOneLine(rows));
+});
+test('"Appendix B" and "Attachment 2" begin a paragraph at the top of a page, as "Exhibit A" does', async () => {
+  const list = ['Exhibit A: Map of the site', 'Appendix B: Names of the owners', 'Attachment 2: Form of the notice'];
+  assert.deepEqual(await texts(list.map((t) => say(40, 740, t))), list);
+});
 test('notes below a table and a box around a paragraph are no rows', async () => {
   const table = print([['Item', 'Amount'], ['Rent', '$100'], ['Parking', '$20'], ['Total', '$120']], {
     widths: [150, 80],
@@ -281,6 +348,23 @@ test('so does a table whose heading stands to the left of its numbers', async ()
   const heading = say(43, 714, 'Well') + say(82, 714, 'Name') + say(200, 714, 'Depth');
   const all = cells(await blocks([heading + wells(1), wells(25)]));
   assert.deepEqual(all.slice(1).map((c) => c[0]), Array.from({ length: 48 }, (_, i) => String(i + 1)));
+});
+test('and one whose heading stands far above them, over a title', async () => {
+  const task = (i) => [
+    `${i + 1}`,
+    `Task ${i + 1}`,
+    i % 9 ? 'Associate' : 'Partner and associate, or one of them',
+    '$300'
+  ];
+  const rows = [
+    ['No.', 'Task', 'Who', 'Fee'],
+    'Part one',
+    null,
+    null,
+    ...Array.from({ length: 55 }, (_, i) => task(i))
+  ];
+  const back = cells(await blocks(print(rows, { widths: [40, 90, 120, 60], look: 'space', pad: 3 })));
+  assert.deepEqual(back.filter((c) => /^Task/.test(c[1])).map((c) => c[0]), rows.slice(4).map((r) => r[0]));
 });
 test('numbers on a single page can be anything', async () => {
   const all = await blocks([numbered(fill(HEARING, 25))]);

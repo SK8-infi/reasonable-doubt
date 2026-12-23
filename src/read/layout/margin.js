@@ -1,6 +1,8 @@
 // The numbers of the lines beside the text, as on the paper of many US courts, in the records of hearings and in
 // drafts. They are no part of the text, but everybody cites by them: "page 3, line 5".
 
+import { linesOf } from './line.js';
+
 const MANY = { 1: 20, 5: 5 }; // so many numbers it takes on one page, if every line has one or every fifth line
 
 /** The numbers that stand alone, from top to bottom. Some programs draw every digit on its own. */
@@ -71,8 +73,9 @@ function isColumn({ runs, marks }, count, others) {
   const { by, lines, x, end } = count;
   const [high, low] = [lines[0].y + Math.min(36, 2.5 * step(count)), lines.at(-1).y - 0.5 * step(count)];
   const known = new Set(others.flatMap((o) => o.lines.flatMap((l) => l.runs)));
-  const patent = by === 5 && lines.length >= 10; // the numbers stand between two columns of text
-  // a small page
+  // Text further to the left is no hint if the numbers stand between two columns of text, as in a patent, or if it is
+  // another small page on the same sheet.
+  const patent = by === 5 && lines.length >= 10;
   const nextTo = (r) => r.x + r.w < x + 1 && (patent || others.some((o) => o !== count && o.end < r.x + 1));
   return (
     runs.some((r) => r.x < end && r.y < high && r.y > low && !known.has(r) && r.t.trim() && !nextTo(r)) ||
@@ -87,14 +90,38 @@ function beside(count, y) {
   return far(near) < 0.6 * step(count) ? near.n : null;
 }
 
+/** Which text belongs to these numbers? On a sheet with small pages it ends where the next numbers begin. */
+function belongsTo(count, others, above) {
+  const high = (c) => c.lines[0].y + above * step(c);
+  const low = (c) => c.lines.at(-1).y - 0.6 * step(c);
+  const next = others.filter((o) => o.x > count.end && low(o) < high(count) && high(o) > low(count));
+  const right = Math.min(...next.map((o) => o.x));
+  return (r) => r.x >= count.x && r.x < right && r.y < high(count) && r.y > low(count);
+}
+
+const SPEAKER = /^(?:[QA]\.?|(?:BY |THE |M[RS]S?\.? )*\p{Lu}[\p{Lu}'’-]+:)$/u; // "Q.", "THE WITNESS:"
+
+/** Do these numbers stand beside running text? The rows of a table have cells, and some of them more lines than one. */
+function isText(place) {
+  let all = 0;
+  let odd = 0;
+  for (const { page, count, others } of place) {
+    const known = new Set(others.flatMap((o) => o.lines.flatMap((l) => l.runs)));
+    const own = belongsTo(count, others, 0.6);
+    for (const l of linesOf(page.runs.filter((r) => own(r) && !known.has(r)))) {
+      const bare = count.by === 1 && !count.lines.some((x) => Math.abs(x.y - l.y) < 3); // no number stands beside it
+      if (bare || (l.cells.length > 1 && !SPEAKER.test(l.cells[0].text))) odd++;
+      all++;
+    }
+  }
+  return odd < 0.35 * all;
+}
+
 /** Several small pages on one sheet, each with its own numbers: the text of each, after what stands around them. */
 function sheet(runs, marks, counts) {
   const rest = new Set(runs);
-  const high = (c) => c.lines[0].y + 3 * step(c); // with a title like "Page 12"
-  const low = (c) => c.lines.at(-1).y - 0.6 * step(c);
-  const parts = counts.sort((a, b) => (samePlace(a, b) ? high(b) - high(a) : a.x - b.x)).map((c) => {
-    const right = counts.filter((o) => o.x > c.end && low(o) < high(c) && high(o) > low(c)).map((o) => o.x);
-    const own = [...rest].filter((r) => r.x >= c.x && r.x < Math.min(...right) && r.y < high(c) && r.y > low(c));
+  const parts = counts.sort((a, b) => (samePlace(a, b) ? b.lines[0].y - a.lines[0].y : a.x - b.x)).map((c) => {
+    const own = [...rest].filter(belongsTo(c, counts, 3)); // with a title like "Page 12"
     for (const r of own) rest.delete(r);
     return { runs: own, marks: [] };
   });
@@ -111,17 +138,27 @@ export function withoutLineNumbers(pages) {
   // The numbers of one page alone can be anything, unless a line parts them from the text.
   const sure = found.flatMap((counts, i) =>
     counts.filter((a) => isLong(a) && (isParted(pages[i], a) || all.some((b) => isRepeated(a, b)))));
-  if (!sure.length) return pages.map((page) => ({ parts: [page] }));
+  const places = []; // the counts at the same place on all pages: [[{ page, count, others }]]
   let reached = 0; // drafts often count on from page to page
-  const own = found.map((counts) => {
-    const starts = (c) => isLong(c) || first(c) === c.by || first(c) === reached + c.by;
-    const here = counts.filter((c) => starts(c) && sure.some((s) => samePlace(s, c)));
-    if (here.length) reached = last(here[0]);
-    return here;
-  });
-  const tables = own.flatMap((counts, i) => counts.filter((c) => isColumn(pages[i], c, counts)));
-  return pages.map((page, i) => {
-    const counts = own[i].filter((c) => !tables.some((t) => samePlace(t, c)));
+  if (sure.length)
+    found.forEach((counts, i) => {
+      const starts = (c) => isLong(c) || first(c) === c.by || first(c) === reached + c.by;
+      const others = counts.filter((c) => starts(c) && sure.some((s) => samePlace(s, c)));
+      if (others.length) reached = last(others[0]);
+      for (const count of others) {
+        const one = { page: pages[i], count, others };
+        const place = places.find((p) => samePlace(p[0].count, count));
+        if (place) place.push(one);
+        else places.push([one]);
+      }
+    });
+  const good = places.filter(
+    (place) =>
+      !place.some((x) => isColumn(x.page, x.count, x.others)) &&
+      (place.some((x) => isParted(x.page, x.count)) || isText(place))
+  );
+  return pages.map((page) => {
+    const counts = good.flatMap((place) => place.filter((x) => x.page === page).map((x) => x.count));
     if (!counts.length) return { parts: [page] };
     const gone = new Set(counts.flatMap((c) => c.lines.flatMap((l) => l.runs)));
     const runs = page.runs.filter((r) => !gone.has(r));

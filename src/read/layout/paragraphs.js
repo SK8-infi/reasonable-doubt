@@ -4,7 +4,7 @@ import { firstWord } from './line.js';
 
 // "(a)", "12.", "Section 4": a paragraph often begins so
 const START =
-  /^(?:[-•·*–]\s|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlcIVXLC]{1,5})[)\].]\s|(?:section|article|clause|schedule|exhibit|annex)\s+[\dA-Z])/i;
+  /^(?:[-•·*–]\s|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlcIVXLC]{1,5})[)\].]\s|(?:section|article|clause|schedule|exhibit|annex|appendix|attachment)\s+[\dA-Z])/i;
 // "Name:", "By:": the lines below a contract
 const SIGNED =
   /^(?:by|name|title|its|date|dated|signature|address|attention|attn|phone|telephone|fax|facsimile|e-?mail)\s*:/i;

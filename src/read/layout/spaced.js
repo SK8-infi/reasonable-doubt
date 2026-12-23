@@ -81,13 +81,16 @@ function lengthOf(items, start) {
   const cut = lines.map((l) => split(l, columns, []));
   let n = 0;
   for (const r of rowsOf(cut, widths(cut, columns))) if (n < good) n += r.length;
+  // So does a line that stands closely under a cell of that row other than the first.
+  const tight = steps[Math.floor(0.05 * steps.length)];
+  const [above, next] = [() => lines[n - 1], () => lines[n]];
+  while (next() && next().x > lines[0].x + 2 && under(next(), above()) && above().y - next().y < tight + 0.8) n++;
   return n;
 }
 
 /**
  * Is this line above a table its heading? In a heading the gaps can be nearly as narrow as those between words. But
- * every
- * part of it begins, or ends, where a column does.
+ * every part of it begins, or ends, where a column does.
  */
 function isHeading(line, lines) {
   if (line.bands || line.y - lines[0].y > 2.2 * line.size || line.cells.length > 1) return false;

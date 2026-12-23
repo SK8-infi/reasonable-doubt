@@ -35,8 +35,7 @@ const clash = (above, parts) =>
 
 /**
  * Does one of these cells go on in the middle of a sentence? At the top of a page only this tells the rest of a row
- * from
- * the next row. `above(k)` is the text of the cell above.
+ * from the next row. `above(k)` is the text of the cell above.
  */
 const OPEN = /(?:[—–×+=/,&(-]|\b(?:an?|and|at|by|for|from|in|of|on|or|the|to|with))$/i;
 const midway = (parts, above) => parts.some(([k, c]) => /^["“‘']?\p{Ll}/u.test(c.text) || OPEN.test(above(k) ?? ''));
@@ -101,10 +100,14 @@ function joined(lines, room, { tight, loose, slack }) {
   };
 }
 
-/** Which lines of a table form one row? Returns lists of lines. */
-export function rowsOf(lines, room) {
+/**
+ * Which lines of a table form one row? Returns { rows, tight, slack } with lists of lines and the distances that
+ * decided. `known` are such results for other parts of the same table: one row alone does not show how far rows stand
+ * apart.
+ */
+function sorted(lines, room, known = []) {
   const steps = stepsInCells(lines);
-  if (!steps.length) return lines.map((l) => [l]);
+  if (!steps.length) return { rows: lines.map((l) => [l]) };
   const tight = steps[Math.floor(0.05 * steps.length)];
   const loose = Math.max(1.1, 0.1 * lines[0].size); // so much can the distance of the lines in one cell differ
   const attempt = (slack) => joined(lines, room, { tight, loose, slack });
@@ -119,15 +122,26 @@ export function rowsOf(lines, room) {
   const gaps = near.slice(1).map((s, i) => ({ wide: near[i] - s, slack: (near[i] + s) / 2 - tight }));
   const widest = gaps.reduce((best, g) => (g.wide > best.wide ? g : best), { wide: 0.9 });
   const narrow = gaps.filter((g) => g !== widest && g.wide > 0.4 && g.slack < loose);
-  const good = (a) => a.clashes <= 0.1 && a.early < 0.5;
-  const sure = (a) => !a.clashes && a.early < 0.1 && a.full < 0.2 && a.torn < 0.1;
+  // Among long rows two can nearly touch each other. Then only the figures under each other part them.
+  const one = (a) =>
+    a.rows.length > 5 &&
+    Math.round(a.clashes * a.rows.length) <= 1 &&
+    lines.length > 5 * a.rows.length;
+  const good = (a) => (a.clashes <= 0.1 || one(a)) && a.early < 0.5;
+  const clean = (a) => !a.clashes && a.early < 0.2 && a.torn < 0.1;
+  const sure = (a) => clean(a) && a.full < 0.2;
   for (const [slack, fits] of [[widest.slack, good], [loose, good], ...narrow.map((g) => [g.slack, sure])]) {
-    if (!(slack > 0) || steps.filter((s) => s > tight + slack).length < 0.15 * steps.length) continue;
+    const far = slack > 0 ? steps.filter((s) => s > tight + slack).length : 0;
+    if (!far) continue;
     const found = attempt(slack);
-    if (fits(found)) return found.rows;
+    if (fits(found) && (far >= 0.15 * steps.length || clean(found))) return { rows: found.rows, tight, slack };
   }
-  return attempt(0).rows;
+  const same = known.find((x) => x.slack && Math.abs(x.tight - tight) < 0.4);
+  const found = same && attempt(same.slack);
+  return { rows: found && found.clashes <= 0.1 && found.torn < 0.1 ? found.rows : attempt(0).rows, tight };
 }
+
+export const rowsOf = (lines, room) => sorted(lines, room).rows;
 
 /**
  * Do several rows stand between two drawn lines? Then figures stand under each other, and beside them names that did
@@ -154,10 +168,8 @@ function severalRows(lines, room) {
 
 /**
  * Sorts the lines of all bands into rows: [{ lines, band }]. Between drawn lines stands one row. Other lines, also
- * those
- * of several pages, are sorted by their distances. Such a row gets a band of its own that only says whether an empty
- * row
- * stands above it.
+ * those of several pages, are sorted by their distances. Such a row gets a band of its own that only says whether an
+ * empty row stands above it.
  */
 function rowsOfBands(bands, cut, room) {
   const groups = [];
@@ -167,8 +179,9 @@ function rowsOfBands(bands, cut, room) {
     else groups.push({ lines: [...cut[i]] });
   });
   const open = groups.filter((g) => !g.band);
-  for (const g of open) {
-    g.rows = rowsOf(g.lines, room);
+  const known = open.map((g) => sorted(g.lines, room));
+  for (const [i, g] of open.entries()) {
+    g.rows = (known[i].slack ? known[i] : sorted(g.lines, room, known)).rows;
     g.steps = g.rows.map(([l], i) => {
       const above = g.rows[i - 1];
       return above?.[0].page === l.page ? above.at(-1).y - l.y : 0;
@@ -244,8 +257,7 @@ class Rows {
 
   /**
    * The page before ended inside a row: does this belong to its cells? A figure in the middle of its cell stands on
-   * only
-   * one of the two pages. If lines close the row on both pages, the text has to show that it goes on.
+   * only one of the two pages. If lines close the row on both pages, the text has to show that it goes on.
    */
   isRest(cells, lines, band) {
     const { all, before, heading, lined, room } = this;
@@ -316,7 +328,7 @@ function joinSigns(rows) {
  */
 export function rowsOfTable(bands, words) {
   const columns = columnsOf(bands);
-  const cut = bands.map((b) => b.lines.map((l) => split(l, columns, b.walls)));
+  const cut = bands.map((b) => b.lines.map((l) => split(l, columns, b.walls, b.soft)));
   const room = widths(cut.filter((_, i) => !bands[i].title).flat(), columns);
   const rows = new Rows(bands, columns, room, words);
   for (const { lines, band } of rowsOfBands(bands, cut, room)) rows.add(lines, band);

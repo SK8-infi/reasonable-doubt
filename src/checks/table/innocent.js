@@ -58,10 +58,8 @@ export const dashed = (t, y) => /^[\s*_]*[\u2010-\u2015\u2022\u21b3>-]\s*\p{L}/u
 
 /**
  * The lines of a list without those that only break down the line above or below them. A sum can match a line by
- * chance, so this
- * counts only when the line has enough digits, when it names the others ("Liquid assets (retirement + brokerage)"), or
- * when the
- * whole list falls into such groups.
+ * chance, so this counts only when the line has enough digits, when it names the others ("Liquid assets (retirement +
+ * brokerage)"), or when the whole list falls into such groups.
  */
 export function withoutBreakdown(t, c, parts, total) {
   const sumOf = (list) => add(list.map(([y]) => t.grid[y][c]));
@@ -391,8 +389,8 @@ function otherUnit(t, c, parts, total) {
 
 /**
  * "Implementation fee + 5 years at the base rate = $1,200,000 + $13,550,000", written next to the total. A note that
- * adds up the
- * lines of the table itself, with one of them changed, explains nothing: then the note and the table disagree.
+ * adds up the lines of the table itself, with one of them changed, explains nothing: then the note and the table
+ * disagree.
  */
 function worked(t, r, total, lines) {
   // "PA ($87,500) + SI ($1,245,000)"

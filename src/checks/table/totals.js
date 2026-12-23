@@ -8,9 +8,8 @@ const MAX_NAMED = 600; // the longest list of lines a doubt may add up
 
 /**
  * "Subtotal \u2014 Rebecca Tanaka" covers the lines that carry this name, wherever they stand, and "Subtotal \u2014 all
- * FT employees (47)"
- * the 47 lines marked "FT". "Common Stock" also covers "Common Stock (Options)". Returns those lines, or none when the
- * label names nobody.
+ * FT employees (47)" the 47 lines marked "FT". "Common Stock" also covers "Common Stock (Options)". Returns those
+ * lines, or none when the label names nobody.
  */
 function namesakes(t, r, c, lines) {
   // "2024 | ANNUAL SUBTOTAL" covers the lines marked 2024, and "SUBTOTAL | 10 accounts | >$5M" those marked ">$5M".
@@ -70,8 +69,8 @@ export function totals(t, done, before = []) {
   let confirmed = 0;
   let unconfirmed = 0;
   let plain = [];
-  // `open` holds lines and totals that no later total has covered; null marks a heading or an empty row
-  // a subtotal that is empty in one column covers nothing there
+  // `open` holds lines and totals that no later total has covered; null marks a heading or an empty row a subtotal
+  // that is empty in one column covers nothing there
   const inside = new Map();
   const expand = (y, c) =>
     y === null || grid[y][c] || !inside.has(y) || /\d/.test(t.textAt(y, c))
@@ -545,8 +544,7 @@ export function totals(t, done, before = []) {
 
 /**
  * A total may fit only because one amount is in it twice: "Total Funded Debt" often includes the current portion of a
- * loan that
- * "Total Current Liabilities" has counted already. Returns the row of that amount.
+ * loan that "Total Current Liabilities" has counted already. Returns the row of that amount.
  */
 function countedTwice(t, c, closers, used) {
   for (const k of closers)

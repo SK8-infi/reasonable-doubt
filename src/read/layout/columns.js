@@ -61,8 +61,7 @@ function between(stretches, least, may = 0) {
 
 /**
  * The empty strips that run down through all these lines, as { from, to }. Up to `may` lines may run over a strip, as
- * the
- * text of a cell does that is joined with its neighbours.
+ * the text of a cell does that is joined with its neighbours.
  */
 export const strips = (lines, least, may) =>
   between(lines.flatMap((l, i) => covered(l).map(([a, b]) => [a, b, i])), least, may);
@@ -73,12 +72,13 @@ const inCells = (lines) => (lines.filter(isRow).length > 1 ? lines.filter((l) =>
 /** Does a strip lie at this upright line? */
 export const at = (strip, wall) => strip.from <= wall + 2 && strip.to >= wall - 2;
 
+/** Does this band have upright lines between its cells? */
+export const isWalled = (band) => band.walls.length > 0 && !band.soft;
+
 /** The strips between the columns of a table. */
 export function columnsOf(bands) {
   const size = bands[0].lines[0].size;
-  const open = inCells(
-    bands.filter((b) => !b.walls.length && !b.title).flatMap((b) => b.lines.filter((l) => !l.title))
-  );
+  const open = inCells(bands.filter((b) => !isWalled(b) && !b.title).flatMap((b) => b.lines.filter((l) => !l.title)));
   const rows = open.filter(isRow).length;
   const free = strips(open, 0.4 * size, rows < 4 ? 0 : Math.ceil(rows / 12));
   const walls = [];
@@ -135,10 +135,9 @@ function loses(a, b) {
 
 /**
  * Sorts the text of a line into the columns of a table: { y, size, page, parts: Map of column to cell }. `over` says
- * that
- * the text of a cell runs over the strip behind it.
+ * that the text of a cell runs over the strip behind it.
  */
-export function split(line, columns, walls) {
+export function split(line, columns, walls, soft) {
   const parts = new Map();
   const own = runsOf(line);
   const put = (c, k) => {
@@ -146,15 +145,18 @@ export function split(line, columns, walls) {
     const over = c.end > (columns[k]?.to ?? Infinity) - 1;
     parts.set(k, old ? { ...old, end: c.end, over, text: `${old.text} ${c.text}` } : { ...c, over });
   };
-  if (walls.length)
-    for (let i = 0; i <= walls.length; i++) {
-      const cell = own.filter((r) => walls.filter((w) => w < middle(r)).length === i);
-      const k = i && columns.findIndex((s) => at(s, walls[i - 1])) + 1;
-      for (const c of cellsOf(cell, line.size, () => false)) put(c, k);
+  const open = !walls.length || soft;
+  const apart = (gap, end, x) => open && gap > 0.3 * line.size && columns.some((s) => s.from < x && s.to > end);
+  const strip = (w) => columns.findIndex((s) => at(s, w));
+  for (let i = 0; i <= walls.length; i++) {
+    const cell = own.filter((r) => walls.filter((w) => w < middle(r)).length === i);
+    // the first and the last column between these two walls
+    const from = i && strip(walls[i - 1]) + 1;
+    const to = !open ? from : i < walls.length ? strip(walls[i]) : columns.length;
+    for (const c of cellsOf(cell, line.size, apart)) {
+      const k = columns.filter((s) => (s.from + s.to) / 2 < c.x + 1).length;
+      put(c, Math.max(from, Math.min(to, k)));
     }
-  else {
-    const apart = (gap, end, x) => gap > 0.3 * line.size && columns.some((s) => s.from < x && s.to > end);
-    for (const c of cellsOf(own, line.size, apart)) put(c, columns.filter((s) => (s.from + s.to) / 2 < c.x + 1).length);
   }
   return { y: line.y, size: line.size, page: line.page, parts };
 }

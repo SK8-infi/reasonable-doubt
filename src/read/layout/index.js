@@ -26,7 +26,7 @@ function repeatedLines(pages) {
   if (pages.length > 2)
     for (const p of pages)
       for (const k of new Set([...p.slice(0, 3), ...p.slice(-3)].map(key))) count.set(k, (count.get(k) ?? 0) + 1);
-  // not "$500"
+  // "12", "Page 3 of 9", "- 4 -", but not "$500"
   const isNumber = (l) => /^(?:page\s+)?[\s([|–—-]*\d{1,4}[\s)\]|.–—-]*(?:(?:of|\/)\s*\d+)?$/i.test(l.text);
   return (l, page) =>
     count.get(key(l)) > Math.max(2, pages.length * 0.5) ||

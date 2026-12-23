@@ -3,8 +3,8 @@
 import { read } from '../src/read/index.js';
 import { dice, line, pdf } from './helpers.js';
 
-/** With a box around every cell, with lines only between the rows, and without any lines. */
-export const LOOKS = ['boxes', 'lines', 'space'];
+/** With a box around every cell, with lines between the rows, in one stroke or cell by cell, and without any lines. */
+export const LOOKS = ['boxes', 'lines', 'pieces', 'space'];
 const STEP = 12; // from line to line in a cell, with letters 10 high and 5 wide
 export const rule = (x0, y0, x1, y1) => `${x0} ${y0} m ${x1} ${y1} l S\n`;
 export const say = (x, y, text) => line(x, y, text.replace(/[()]/g, (c) => `\\${c}`));
@@ -14,6 +14,7 @@ export const texts = async (pages) => (await blocks(pages)).map((b) => b.text);
 export const cells = (all) => all.filter((b) => b.cells).map((b) => b.cells.map((c) => c.text));
 
 function wrap(text, width) {
+  if (text.includes('\n')) return text.split('\n').flatMap((part) => wrap(part, width));
   const out = [];
   for (const word of text.split(' '))
     if (out.length && 5 * (out.at(-1).length + 1 + word.length) <= width) out[out.length - 1] += ` ${word}`;
@@ -23,8 +24,8 @@ function wrap(text, width) {
 
 /**
  * Prints the rows of a table and returns its pages. A row is a list of cells, a title that runs over all columns, or
- * null for an empty row. `head` rows are printed again on every page, `cut` lets a page end inside a row, and `middle`
- * puts the text of a cell in the middle of its height.
+ * null for an empty row. A cell can hold line breaks. `head` rows are printed again on every page, `cut` lets a page
+ * end inside a row, and `middle` puts the text of a cell in the middle of its height.
  */
 export function print(
   rows,
@@ -36,6 +37,8 @@ export function print(
   let page = '';
   let top = y;
   const draw = (own, title, from, count, size) => {
+    const ends = look === 'pieces' && !title ? sides : [x, end];
+    const level = (at) => ends.slice(1).map((to, k) => rule(ends[k], at, to, at)).join('');
     const last = from + count === size;
     const height = count * STEP + (last ? 2 * pad - 2 : pad);
     own.forEach((lines, k) => {
@@ -45,8 +48,8 @@ export function print(
         if (at >= 0 && at < count) page += say(sides[k] + pad, top - pad - 8 - at * STEP, text);
       });
     });
-    if (look !== 'space' && !from) page += rule(x, top, end, top);
-    if (look !== 'space' && last) page += rule(x, top - height, end, top - height);
+    if (look !== 'space' && !from) page += level(top);
+    if (look !== 'space' && last) page += level(top - height);
     if (look === 'boxes') for (const at of title ? [x, end] : sides) page += rule(at, top, at, top - height);
     top -= height;
   };

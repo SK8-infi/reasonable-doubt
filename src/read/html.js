@@ -12,8 +12,8 @@ const PREFIX = /^(?:[(-]*(?:(?:US|C|CDN|A|AU|HK|S)?\$|[€£₹¥]|USD|EUR|GBP|I
 const FIGURE = /^[\s([]*(?:[A-Z]{1,3}\s?)?[$€£₹¥]?\s*[(-]?\s*[$€£₹¥]?\s*\.?\d[\d,.\s]*[%)\]\s]*(?:\(\w\))?$/;
 /**
  * Puts the cells of a table under each other. Pages leave cells empty and let others span several columns, and "$"
- * often has a cell of
- * its own. Figures belong to one column when their places overlap, and all other cells join the column they stand in.
+ * often has a cell of its own. Figures belong to one column when their places overlap, and all other cells join the
+ * column they stand in.
  */
 function line_up(rows = []) {
   const widths = rows.map((b) => b.span);

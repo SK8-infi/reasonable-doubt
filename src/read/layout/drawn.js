@@ -2,22 +2,24 @@
 //
 // A drawn line ("mark") is { level, at, from, to }: a level one lies at the height `at` and goes from left to right, an
 // upright one stands at the place `at` and goes from the bottom to the top.
-import { at, columnsOf, crossed, sameWalls, strips, within } from './columns.js';
+import { at, columnsOf, crossed, isWalled, sameWalls, strips, within } from './columns.js';
 import { isFigure, isRow, linesOf, middle } from './line.js';
 
 const near = (a, b, far = 3) => Math.abs(a - b) < far;
 
 // ---- Which lines belong together?
 
-/** Joins the pieces of drawn lines that touch each other or lie on one another. */
+/** Joins the pieces of drawn lines that touch each other or lie on one another, and notes the places where two meet. */
 function whole(marks) {
   const out = [];
   let same = []; // pieces at the same place
   const end = () => {
     let last = null;
     for (const p of same.sort((a, b) => a.from - b.from))
-      if (last && p.from <= last.to + 2) last.to = Math.max(last.to, p.to);
-      else out.push((last = { ...p }));
+      if (last && p.from <= last.to + 2) {
+        if (near(p.from, last.to, 0.6)) last.joints.push(p.from);
+        last.to = Math.max(last.to, p.to);
+      } else out.push((last = { ...p, joints: [] }));
     same = [];
   };
   for (const p of marks.sort((a, b) => a.at - b.at)) {
@@ -39,9 +41,17 @@ function grouping(n) {
   return { top, join };
 }
 
+/** Are two level lines drawn in the same pieces? One of them can be shorter, under a row with fewer cells. */
+function sameCells(a, b) {
+  const edges = (r) => [r.from, ...r.joints, r.to];
+  const [few, many] = [a, b].sort((x, y) => x.joints.length - y.joints.length);
+  return few.joints.length > 0 && edges(few).every((x) => edges(many).some((y) => near(x, y, 1)));
+}
+
 /**
- * Sorts drawn lines into groups: those that touch, and level ones of the same length that stand under each other. Notes
- * for each line which lines touch it (`part`), and whether a level one touches no upright line (`bare`).
+ * Sorts drawn lines into groups: those that touch, and level ones of the same length or with the same pieces that stand
+ * under each other. Notes for each line which lines touch it (`part`), and whether a level one touches no upright line
+ * (`bare`).
  */
 function groupsOf(level, upright) {
   const all = [...level, ...upright];
@@ -57,7 +67,7 @@ function groupsOf(level, upright) {
   all.forEach((r, i) => (r.part = top(i)));
   level.forEach((h, i) =>
     level.slice(0, i).forEach((o, k) => {
-      if ((h.bare || o.bare) && near(h.from, o.from) && near(h.to, o.to)) join(i, k);
+      if ((h.bare || o.bare) && ((near(h.from, o.from) && near(h.to, o.to)) || sameCells(h, o))) join(i, k);
     }));
   const groups = () => {
     const out = new Map();
@@ -108,8 +118,21 @@ function rowLines(level, inside, west, east) {
   return [...through, ...short].map((h) => h.at).sort((a, b) => b - a);
 }
 
+/** The places where the pieces of the level lines at this height meet. */
+function jointsOf(level, height, west, east) {
+  const all = level.filter((r) => near(r.at, height)).flatMap((r) => r.joints).sort((a, b) => a - b);
+  const places = all.filter((x, i) => !(x - all[i - 1] < 3) && x > west + 3 && x < east - 3);
+  return places.some((x, i) => x - places[i - 1] < 12) ? [] : places; // not of a dotted line
+}
+
+/** Are the cells of two rows at different places? A row can have fewer of them. */
+function unlike(a, b) {
+  const [few, many] = [a, b].sort((p, q) => p.length - q.length);
+  return few.filter((w) => many.some((v) => near(v, w, 4))).length < 0.6 * few.length;
+}
+
 /** The band between two heights: its text, and the upright lines that run through it. */
-function bandOf(top, low, inside, upright, west, east) {
+function bandOf(top, low, inside, level, upright, west, east) {
   const runs = inside.filter((r) => height(r) < top && height(r) > low);
   const walls = [];
   let part = null;
@@ -123,8 +146,16 @@ function bandOf(top, low, inside, upright, west, east) {
   }
   const lines = linesOf(runs);
   const cells = !walls.length && (lines.length > 1 || lines.some(isRow)) && strips(lines, 0.9 * lines[0].size);
-  // `open` says that only empty space shows the cells of this band
-  return { top, low, runs, lines, walls, part, boxed, open: cells && cells.length > 0, one: true };
+  // Level lines are often drawn cell by cell. Then a column ends where two pieces of the line below a row meet, unless
+  // text runs over this place.
+  const joints = boxed ? [] : jointsOf(level, low, west, east);
+  const over = (x) => lines.some((l) => l.cells.some((c) => c.x < x - 1 && c.end > x + 1));
+  // `open` says that only empty space shows the cells of this band, `soft` that there are no upright lines, and
+  // `between` that it stands between two tables
+  const open = cells && cells.length > 0;
+  const between = unlike(joints, jointsOf(level, top, west, east));
+  const own = boxed ? walls : between ? [] : joints.filter((x) => !over(x));
+  return { top, low, runs, lines, walls: own, soft: !boxed, part, boxed, open, between, one: true };
 }
 
 /** Cuts the area of a group of lines into bands. */
@@ -137,9 +168,18 @@ function bandsOf(level, upright, inside, west, east) {
   const below = low < ys.at(-1) - 4;
   if (above) ys.unshift(high);
   if (below) ys.push(low);
-  const bands = ys.slice(1).map((y, i) => bandOf(ys[i], y, inside, upright, west, east));
+  const bands = ys.slice(1).map((y, i) => bandOf(ys[i], y, inside, level, upright, west, east));
+  // The line above a shaded heading is drawn in the pieces of the heading, whatever stands above it.
+  for (const [i, b] of bands.entries()) if (b.soft && bands[i + 1]?.boxed) b.walls = [];
   if (above) bands[0].cut = true;
   if (below) bands.at(-1).cut = true;
+  // A line drawn cell by cell closes such a row too, if all that stands above it on the page stands in its cells.
+  const first = level.find((r) => near(r.at, ys[0]));
+  const top = Math.max(...inside.map(height)) + 1;
+  if (!above && first.bare && first.joints.length > 1 && top > ys[0] + 4) {
+    const rest = bandOf(top, ys[0], inside, level, upright, west, east);
+    if (rest.walls.length === first.joints.length && rest.lines.length < 15) bands.unshift({ ...rest, cut: true });
+  }
   return bands;
 }
 
@@ -154,12 +194,14 @@ const isPart = (b, bands, pageHeight) =>
 
 /** Two tables of the same width can stand under each other. Does another one begin with this band? */
 function begins(b, table, gap) {
-  const old = table.findLast((x) => x.walls.length);
-  if (b.walls.length && old) return old.part !== b.part && !sameWalls(old.walls, b.walls);
-  if (!gap || b.title || !table.some((x) => x.open)) return false;
-  if (b.walls.length && !b.lines.some((l) => l.cells.some((c) => isFigure(c.text)))) return true; // a shaded heading
+  const old = table.findLast(isWalled);
+  if (isWalled(b) && old) return old.part !== b.part && !sameWalls(old.walls, b.walls);
+  if (!gap || b.title || !table.some((x) => x.open || x.walls.length)) return false;
+  const joints = table.findLast((x) => x.soft && x.walls.length)?.walls;
+  if (joints && b.soft && b.walls.length) return unlike(joints, b.walls);
+  if (isWalled(b) && !b.lines.some((l) => l.cells.some((c) => isFigure(c.text)))) return true; // a shaded heading
   const columns = columnsOf(table);
-  if (b.walls.length) return b.walls.length !== columns.length || !b.walls.every((w) => columns.some((s) => at(s, w)));
+  if (isWalled(b)) return b.walls.length !== columns.length || !b.walls.every((w) => columns.some((s) => at(s, w)));
   return columns.filter((s) => crossed(s, b.lines)).length > 0.4 * columns.length;
 }
 
@@ -178,13 +220,17 @@ function tablesOf(bands, west, east, pageHeight) {
   };
   for (const b of bands) {
     if (!b.lines.length) {
-      gap ||= !b.walls.length;
+      gap ||= !isWalled(b);
       blank = true;
       roof ??= b.top;
       if (some.length) some.at(-1).floor = b.low;
       continue;
     }
     b.title = !b.walls.length && !b.open;
+    if (b.between && b.title) {
+      end();
+      continue;
+    }
     if (isPart(b, bands, pageHeight)) {
       end();
       const sides = [west, ...b.walls, east];
@@ -241,8 +287,10 @@ export function drawnTables(runs, marks) {
   // A table inside a cell of another one comes first.
   for (const g of groupsOf(level, upright).sort((a, b) => size(a) - size(b))) {
     const own = g.filter((r) => r.level).sort((a, b) => b.at - a.at);
-    // One level line can close a row that began on the page before, if upright lines stand on it.
-    if (own.length < 2 && g.filter((r) => !r.level && near(r.from, own[0]?.at)).length < 3) continue;
+    // One level line can close a row that began on the page before: upright lines stand on it, or it is drawn in
+    // pieces.
+    const stands = g.filter((r) => !r.level && near(r.from, own[0]?.at)).length > 2;
+    if (own.length < 2 && !stands && !(g.length === 1 && own[0]?.joints.length > 1)) continue;
     const west = Math.min(...own.map((r) => r.from));
     const east = Math.max(...own.map((r) => r.to));
     const inside = rest.filter((r) => middle(r) > west - 3 && middle(r) < east + 3);
@@ -264,27 +312,32 @@ export function drawnTables(runs, marks) {
  */
 export function completed(items) {
   const out = [...items];
-  for (const t of items.filter((x) => x.bands?.length === 1 || x.bands?.some((b) => !b.walls.length))) {
+  for (const t of items.filter((x) => x.bands?.length === 1 || x.bands?.some((b) => !isWalled(b)))) {
     const columns = columnsOf(t.bands);
     const fits = (l) => l && !l.bands && l.x > t.x - 3 && l.end < t.end + 3 && within(columns, l);
     for (const way of [-1, 1]) {
       const edge = t.bands.at(way < 0 ? 0 : -1);
       // only a shaded heading can have rows below it
-      if (edge.walls.length && (way < 0 || t.bands.length > 1)) continue;
+      if (isWalled(edge) && (way < 0 || t.bands.length > 1)) continue;
       const own = out.indexOf(t);
       const lines = [];
       let y = way < 0 ? edge.roof : edge.floor;
-      const pads = t.bands.filter((b) => b.top).map((b) => (way < 0 ? b.lines.at(-1).y - b.low : b.top - b.lines[0].y));
+      const whole = t.bands.filter((b) => b.top && !(b.soft && b.cut));
+      const pads = whole.map((b) => (way < 0 ? b.lines.at(-1).y - b.low : b.top - b.lines[0].y));
       const first = out[own + way];
-      if (!fits(first) || Math.abs(first.y - y) > Math.min(...pads) + (isRow(first) ? first.size : 3)) continue;
-      // Notes under a table keep a distance from each other, as its rows do. They are no rows.
-      const close = (l) => !lines.length || Math.abs(l.y - y) < (lines.some(isRow) ? 2.6 : 1.7) * l.size;
+      if (!fits(first)) continue;
+      const pad = pads.length ? Math.min(...pads) : first.size;
+      if (Math.abs(first.y - y) > pad + (isRow(first) ? first.size : 3)) continue;
+      // Notes under a table keep a distance from each other, as its rows do, but they are no rows. Neither is a title
+      // that stands a little higher than the heading.
+      const far = (l) => (lines.some(isRow) && (way > 0 || isRow(l)) ? 2.6 : 1.7) * l.size;
+      const close = (l) => !lines.length || Math.abs(l.y - y) < far(l);
       for (let k = own + way; fits(out[k]) && close(out[k]); k += way) {
         lines.push(out[k]);
         y = out[k].y;
       }
       const all = way < 0 ? lines.length === own : own + lines.length === out.length - 1; // to the edge of the page
-      if (!lines.length || !(all || (lines.some(isRow) && !edge.walls.length))) continue;
+      if (!lines.length || !(all || (lines.some(isRow) && !isWalled(edge)))) continue;
       if (way < 0) lines.reverse();
       out.splice(way < 0 ? own - lines.length : own + 1, lines.length);
       const band = { lines, walls: [], one: true, cut: all, blank: way > 0 && edge.floor < edge.low };
