@@ -2356,9 +2356,12 @@ const REFERS =
 function standsAlone(file, part) {
   const n = part.split('.').map((x, i) => (i && /^0?[1-9]$/.test(x) ? `0?${+x}` : x)).join('\\.');
   const top = !part.includes('.');
+  // Both cases are written out, but the letter after the number must be a capital. "(?-i:" says that more shortly and is
+  // too new for Node 22 and for older browsers.
+  const word = ['section', 'clause', 'article'].map((w) => w.replace(/./g, (c) => `[${c}${c.toUpperCase()}]`)).join('|');
   const heading = new RegExp(
-    `(?:^|[.:;\\]]\\s+)(?:section|clause|article)\\s+${n}(?!\\.?\\d)[.:\\s\u2013\u2014-]*["“(]?(?-i:\\p{Lu})`,
-    'iu'
+    `(?:^|[.:;\\]]\\s+)(?:${word})\\s+${n}(?!\\.?\\d)[.:\\s\u2013\u2014-]*["“(]?\\p{Lu}`,
+    'u'
   );
   const find = new RegExp(
     `(?<![\\d.,$€£/-]|\\d\\s?[-\u2013]\\s?)${n}(?!\\d|[.,]\\d|\\s?%)${top ? '\\.?\\s+(?=["“(]?\\p{Lu})' : '(?=[.):\\]\\s\u2013\u2014-]{0,5}["“\'(\\[]*\\p{L})'}`,
