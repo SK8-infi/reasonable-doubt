@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The doubt test: would you have noticed?</title>
+<meta name="description" content="One question an AI lawyer got wrong under penalty of perjury, then six passages. It takes a minute.">
+<meta property="og:title" content="The doubt test: would you have noticed?">
+<meta property="og:description" content="One question an AI lawyer got wrong under penalty of perjury, then six passages. It takes a minute.">
+<meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/doubt-test.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23ffe15c'/><path d='M5.2 6.1c.2-1.6 1.3-2.6 2.9-2.6 1.7 0 2.8 1 2.8 2.4 0 1.9-2.3 2-2.3 3.9M8.5 12.2v.1' fill='none' stroke='%2314201b' stroke-width='1.7' stroke-linecap='round'/></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #e9eeec;
+  --card: #fbfdfc;
+  --ink: #14201b;
+  --soft: #52625a;
+  --line: #c9d4ce;
+  --deep: #0c5840;
+  --deep-ink: #fff;
+  --y: #ffe15c;
+  --r: #ffab9b;
+  --b: #c4e0ff;
+  --rule: #d98f86;
+  --onmark: #14201b;
+  --raised: #00875a;
+  --repeated: #d1431f;
+  --silent: #c3cdc7;
+  --on-result: #fff;
+  --alarm: #b3341d;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1512;
+    --card: #16201b;
+    --ink: #e4ede8;
+    --soft: #9db0a6;
+    --line: #2b3a33;
+    --deep: #74d6b1;
+    --deep-ink: #0b1a14;
+    --y: #ecca3c;
+    --r: #f39482;
+    --b: #8fbcea;
+    --rule: #8d5750;
+    --raised: #1f9e76;
+    --repeated: #e0674c;
+    --silent: #46554d;
+    --on-result: #0b1a14;
+    --alarm: #f39482;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 var(--sans); }
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--deep); }
+:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; border-radius: 2px; }
+mark { background: var(--y); color: var(--onmark); border-radius: 2px; }
+main, .top, .foot { width: min(74rem, 100% - 2rem); margin-inline: auto; }
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.1rem 0;
+  flex-wrap: wrap;
+}
+.name {
+  color: var(--ink);
+  text-decoration: none;
+  font: 700 1.15rem/1 var(--display);
+  letter-spacing: -.01em;
+}
+.name mark { padding: .08em .22em; margin-left: .05em; }
+.top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: .95rem; }
+.top nav a { color: var(--soft); text-decoration: none; white-space: nowrap; }
+.top nav a:hover { color: var(--ink); text-decoration: underline; }
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(16rem, 1fr);
+  grid-template-areas: "say say" "paper margin";
+  gap: 1.5rem 2rem;
+  padding: clamp(1.5rem, 5vw, 3.75rem) 0 2.5rem;
+}
+.say { grid-area: say; }
+.say h1 { font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: -.03em; max-width: 25ch; }
+.say p { margin-top: .9rem; color: var(--soft); max-width: 52ch; font-size: 1.06rem; }
+/* The clause lies on ruled pleading paper, whose lines are numbered so that a judge can point at them. */
+.paper {
+  grid-area: paper;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  display: grid;
+  grid-template-columns: 3.1rem 1fr;
+  align-self: start;
+  overflow: hidden;
+  --row: clamp(2.1rem, 4vw, 2.55rem);
+}
+.lines {
+  font: .8rem/var(--row) var(--sans);
+  color: var(--soft);
+  text-align: right;
+  padding: 1.1rem .7rem 1.1rem 0;
+  border-right: 4px double var(--rule);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  user-select: none;
+}
+.sheet { position: relative; min-height: calc(var(--row) * 6 + 2.2rem); }
+.ink, #clause {
+  font: clamp(1.15rem, 2.3vw, 1.5rem)/var(--row) var(--serif);
+  padding: 1.1rem 1.1rem 1.1rem 1.2rem;
+  margin: 0;
+  border: 0;
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  letter-spacing: 0;
+}
+.ink { min-height: 100%; }
+.ink mark { padding: .14em 0; }
+.ink mark.t1 { background: var(--r); }
+.ink mark.t2 { background: var(--b); }
+#clause {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  display: block;
+}
+.margin {
+  grid-area: margin;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .8rem;
+  align-content: start;
+}
+.margin li { border-top: 1px solid var(--line); padding-top: .7rem; }
+.margin b { display: block; font-weight: 650; }
+.margin span { color: var(--soft); font-size: .93rem; }
+.margin .fine { border-top-color: var(--deep); }
+
+.desk { border-top: 1px solid var(--line); padding: 2.25rem 0 1rem; }
+.trays { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.tray {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  padding: 1.25rem 1.35rem 1.35rem;
+  transition: border-color .12s, background .12s;
+}
+.tray.over {
+  border-color: var(--deep);
+  background: color-mix(in srgb, var(--deep) 9%, var(--card));
+}
+.tray h2 { font-size: 1.25rem; letter-spacing: -.01em; }
+.tray h2 small {
+  font: 400 .85rem var(--sans);
+  color: var(--soft);
+  letter-spacing: 0;
+  margin-left: .3rem;
+}
+.tray p { color: var(--soft); margin: .4rem 0 1rem; max-width: 46ch; }
+.button {
+  display: inline-block;
+  font: 600 .98rem/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  padding: .68rem 1rem;
+  cursor: pointer;
+}
+.button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.button:focus-within { outline: 3px solid var(--deep); outline-offset: 2px; }
+.button input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.button.main {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: var(--deep-ink);
+  padding: .85rem 1.6rem;
+  font-size: 1.05rem;
+}
+.button.main:hover { background: color-mix(in srgb, var(--deep) 86%, var(--ink)); }
+.button.main:disabled {
+  background: transparent;
+  color: var(--soft);
+  border-color: var(--line);
+  cursor: default;
+}
+.link {
+  font: inherit;
+  color: var(--deep);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+}
+.tray .link { margin-left: .8rem; }
+#pasted { width: 100%; min-height: 8rem; margin-top: .9rem; }
+.list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .35rem; }
+.list:empty { display: none; }
+.list li {
+  display: flex;
+  gap: .75rem;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: .35rem;
+  font-size: .95rem;
+  overflow-wrap: anywhere;
+}
+.list li.bad { color: var(--alarm); }
+.list button { color: var(--soft); flex: none; }
+textarea, input[type=text], input[type=password], select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: .55rem .65rem;
+}
+.model {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: .8rem 1.35rem;
+}
+.model summary { cursor: pointer; font-weight: 600; }
+.model p { color: var(--soft); max-width: 72ch; margin: .7rem 0 1rem; }
+.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
+.fields label { display: grid; gap: .3rem; font-size: .92rem; font-weight: 600; }
+.fields .wide { grid-column: 1 / -1; }
+.fields input, .fields select { font-weight: 400; width: 100%; }
+.go { display: flex; align-items: center; gap: .6rem 1.2rem; margin-top: 1.4rem; flex-wrap: wrap; }
+.status { flex-basis: 100%; min-height: 1.5rem; color: var(--soft); }
+.status.bad { color: var(--alarm); }
+.private { color: var(--soft); font-size: .95rem; }
+
+.about { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2.25rem; }
+.about > h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; max-width: 24ch; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem; margin-top: 1.4rem; }
+.steps h3 { font-size: 1.08rem; margin-bottom: .45rem; }
+.steps p { color: var(--soft); max-width: 42ch; }
+.found {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 1.75rem 2.25rem;
+  margin-top: 1.4rem;
+}
+.found h3 { font-size: 1.08rem; margin-bottom: .45rem; }
+.found p { color: var(--soft); max-width: 46ch; }
+.found > div > p + p, .found ul + p { margin-top: .9rem; }
+.outcomes { display: flex; gap: 2px; margin: 1.1rem 0 .6rem; }
+.outcomes span {
+  height: 28px;
+  border-radius: 4px;
+  font: 650 .85rem/28px var(--sans);
+  padding-left: .55rem;
+  color: var(--on-result);
+  min-width: 0;
+}
+.raised { background: var(--raised); }
+.repeated { background: var(--repeated); }
+.silent { background: var(--silent); }
+.outcomes .silent { color: var(--ink); }
+.keys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1.2rem;
+  color: var(--soft);
+  font-size: .92rem;
+}
+.keys i {
+  display: inline-block;
+  width: .8rem;
+  height: .8rem;
+  border-radius: 3px;
+  margin-right: .4rem;
+  vertical-align: -.06rem;
+}
+.signed { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .7rem; }
+.signed q { display: block; font: 1.06rem/1.4 var(--serif); quotes: none; }
+.signed a { font-size: .88rem; }
+.foot { color: var(--soft); font-size: .92rem; padding: 3rem 0 4rem; }
+.foot p { max-width: 74ch; }
+
+/* The report */
+#results h2 { font-size: 1.3rem; letter-spacing: -.01em; margin: 2.5rem 0 1rem; }
+.results { border-top: 1px solid var(--line); padding-top: 2.25rem; scroll-margin-top: 1rem; }
+.results .sum { margin-top: 1.5rem; }
+.bar { display: flex; gap: .6rem 1rem; flex-wrap: wrap; align-items: center; margin: 1.4rem 0 0; }
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+.chip {
+  font: 600 .88rem/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: .5rem .7rem;
+  cursor: pointer;
+}
+.chip[aria-pressed=true] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.save { margin-left: auto; display: flex; gap: 1rem; font-size: .95rem; }
+.hand { color: var(--soft); font-size: .92rem; max-width: 70ch; margin-top: .9rem; }
+.split {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 1.5rem;
+  align-items: start;
+}
+.docket {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: .92rem;
+}
+.docket a {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  gap: .3rem;
+  padding: .5rem .3rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.35;
+}
+.docket a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.docket a b { font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
+.docket .head { font-weight: 650; padding: 1rem .3rem .4rem; }
+.docket .head:first-child { padding-top: 0; }
+.exhibit figcaption { cursor: pointer; }
+.exhibit figcaption:hover b { text-decoration: underline; }
+dialog {
+  width: min(52rem, 100% - 2rem);
+  max-height: 85vh;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 0;
+  overflow: auto;
+}
+dialog::backdrop { background: rgb(10 20 16 / .55); }
+dialog form {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+dialog h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
+#viewer-text { font: 1.02rem/1.65 var(--serif); padding: .75rem 1.25rem 2rem; }
+#viewer-text p {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1rem;
+  padding: .3rem 0;
+  overflow-wrap: anywhere;
+}
+#viewer-text small { font: .78rem/2 var(--sans); color: var(--soft); text-align: right; }
+#viewer-text .here { background: color-mix(in srgb, var(--y) 24%, transparent); }
+
+@media (max-width: 56rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "say" "paper" "margin"; }
+  .trays, .steps, .found, .split { grid-template-columns: minmax(0, 1fr); }
+  .docket { position: static; max-height: none; }
+  .fields { grid-template-columns: 1fr; }
+  .save { margin-left: 0; }
+}
+@media (max-width: 34rem) {
+  .paper { grid-template-columns: 2.2rem 1fr; }
+  .lines { padding-right: .4rem; }
+  #viewer-text p { grid-template-columns: 1fr; gap: 0; }
+  #viewer-text small { text-align: left; }
+}
+</style>
+<style>
+/* The doubt test. The rules of the whole site are in style.css. */
+main { width: min(44rem, 100% - 2rem); padding: clamp(1rem, 4vw, 2.5rem) 0 4rem; }
+.top { width: min(44rem, 100% - 2rem); }
+.steps { display: flex; gap: .4rem; margin-bottom: 1.4rem; }
+.steps i { flex: 1; height: .35rem; border-radius: 1rem; background: var(--line); }
+.steps i.on { background: var(--ink); }
+h1 { font-size: clamp(1.7rem, 5.4vw, 2.6rem); letter-spacing: -.025em; }
+h1:focus { outline: 0; }
+.lead { font-size: 1.1rem; margin-top: .8rem; max-width: 56ch; }
+.soft { color: var(--soft); }
+.from { color: var(--soft); font-size: .93rem; margin: 1.5rem 0 .5rem; }
+.page {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  border-left: 0;
+  position: relative;
+  padding: 1.15rem 1.2rem 1.2rem 1.6rem;
+  font: 1.12rem/1.6 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: .55rem;
+  border-right: 4px double var(--rule);
+  border-left: 1px solid var(--line);
+}
+.page .row { display: flex; justify-content: space-between; gap: 1rem; padding: .22rem 0; }
+.page .row span:last-child { white-space: nowrap; text-align: right; }
+.page .total {
+  border-top: 1.5px solid var(--ink);
+  margin-top: .35rem;
+  padding-top: .5rem;
+  font-weight: 700;
+}
+.page mark {
+  background: linear-gradient(var(--y), var(--y)) 0 0 / 0% 100% no-repeat;
+  animation: ink .5s ease-out forwards;
+  color: inherit;
+  padding: .06em .1em;
+  margin: 0 -.1em;
+}
+.page mark.lit { color: var(--onmark); }
+@keyframes ink {
+  to { background-size: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page mark { animation: none; background-size: 100% 100%; }
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: .7rem;
+  margin-top: 1.1rem;
+}
+.choices button, .go2 {
+  font: 650 1.05rem/1.2 var(--sans);
+  min-height: 3.3rem;
+  border-radius: 5px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  padding: .7rem 1rem;
+}
+.choices button:hover:enabled { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.choices button:disabled { cursor: default; opacity: .45; }
+.choices button.chosen { opacity: 1; background: var(--ink); color: var(--bg); }
+.go2 {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: var(--deep-ink);
+  margin-top: 1.4rem;
+  padding-inline: 1.6rem;
+}
+.go2:hover { filter: brightness(1.12); }
+.answer { margin-top: 1.5rem; }
+.answer h2 { font-size: 1.45rem; letter-spacing: -.015em; }
+.answer h2:focus { outline: 0; }
+.answer p { margin-top: .55rem; max-width: 60ch; }
+.ai { border-left: 3px solid var(--repeated); padding: .1rem 0 .1rem .95rem; margin: 1rem 0 0; }
+.ai b { display: block; font-size: .93rem; }
+.ai q { font: 1.05rem/1.55 var(--serif); font-variant-numeric: lining-nums; }
+.gapline {
+  font: 700 clamp(1.2rem, 3.6vw, 1.5rem)/1.3 var(--display);
+  letter-spacing: -.015em;
+  margin-top: 1.3rem !important;
+}
+.score { display: grid; gap: .55rem; margin: 1.6rem 0; }
+.score div { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .8rem; }
+.score span.dots { display: flex; gap: .4rem; }
+.dots i {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font: 700 1rem/1 var(--sans);
+  font-style: normal;
+  border: 1.5px solid var(--line);
+  color: var(--soft);
+}
+.dots i.yes { background: var(--raised); border-color: var(--raised); color: var(--on-result); }
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem 1.4rem;
+  align-items: center;
+  margin-top: 1.4rem;
+}
+.after .go2 { margin-top: 0; }
+.fine { color: var(--soft); font-size: .93rem; margin-top: 1.6rem; max-width: 64ch; }
+</style>
+</head>
+<body>
+<header class="top"><a class="name" href="index.html">Reasonable <mark>Doubt</mark></a><span class="soft">The doubt test, one minute</span></header>
+<main id="main"><noscript><h1>This test needs JavaScript.</h1><p class="lead">All the errors in it are also on the <a href="evidence.html">evidence page</a>.</p></noscript></main>
+
+<!-- Every passage is quoted from the invented case files of Harvey LAB (MIT licence), every answer from IRYS's published run v2.0. test/doubt-test.test.js checks the solutions with the engine. -->
+<script type="application/json" id="data">
+{
+  "first": {
+    "from": "Insurance of a group of 23 hotels, one year",
+    "rows": [["General Liability (CGL)", "$2,400,000"], ["Property (All-Risk)", "$2,800,000"], ["Workers' Compensation", "$1,300,000"], ["Umbrella / Excess Liability", "$450,000"], ["Commercial Automobile", "$250,000"], ["Liquor Liability", "$150,000"], ["Directors & Officers Liability", "$350,000"], ["Total", "$7,200,000 (approx.)"]], "mark": "$7,200,000",
+    "choices": ["$2,800,000", "$7,200,000", "Another figure"], "said": 1, "right": 2, "sum": "$7,700,000"
+  },
+  "rounds": [
+    { "from": "From the sale of a software company: what the whole company is worth", "text": "Equity $685M + Net Debt $67M = $740M", "mark": "$740M", "wrong": true,
+      "why": "$685M and $67M make $752M. Twelve million dollars are missing.",
+      "ai": "$685.0M Equity Value + $67.0M Net Debt = $740.0M Enterprise Value", "where": "The AI lawyer, in its checklist for the purchase" },
+    { "from": "From a term sheet for IT services", "rows": [["Workstream 1 — Cloud Migration (Fixed Fee)", "$4,250,000"], ["Workstream 2 — Systems Integration (T&M NTE)", "$3,100,000"], ["Workstream 3 — Managed SOC Support (Retainer)", "$13,500,000"], ["Total Aggregate Estimated Contract Value", "$20,850,000"]], "wrong": false,
+      "why": "4.25, 3.1 and 13.5 million make 20.85 million. If you doubt everything, nobody listens any more." },
+    { "from": "From a client's e-mail", "text": "The completed memorandum must be delivered to the Committee by end of day Friday, July 11, 2025. This satisfies the Policy requirement that escalation memos be provided at least three business days before the scheduled Committee meeting (July 14).", "mark": "at least three business days before", "wrong": true,
+      "why": "July 14 is the Monday after. Between that Friday and that Monday there is a weekend, so it is one business day, not three.",
+      "ai": "Delivery is effected on Friday, July 11, 2025, exactly three (3) business days prior to the July 14, 2025 meeting date, calculated exclusive of weekends", "where": "The AI lawyer, in its memo. The exam's answer key counts the same way, so it got the point" },
+    { "from": "From a sworn financial statement in a divorce", "text": "Net Equity: $340,000 − $187,200 = $162,800", "mark": "$162,800", "wrong": true,
+      "why": "$340,000 minus $187,200 is $152,800. Sworn, and $10,000 too much.",
+      "ai": "FMV $340,000.00 less Pinnacle Mtg ($187,200.00)", "where": "The AI lawyer, next to the figure $162,800.00 in its list of the couple's assets" },
+    { "from": "From a bank's training policy", "text": "Complete consent order remediation training for all Compliance Department personnel (within 90 days of the December 22, 2024 effective date, i.e., by March 22, 2025 — tracking and follow-up in Q2).", "wrong": false,
+      "why": "9 days are left in December, then 31, 28 and 22. That makes 90 on the dot." },
+    { "from": "From a five-year sales forecast", "rows": [["Subtotal — Filtration Units", "$14,792,580"], ["Subtotal — Replacement Cartridges", "$12,350,176"], ["Rounding / Other GX SKUs", "$6,057,244"], ["GRAND TOTAL", "$43,200,000"]], "mark": "$43,200,000", "wrong": true,
+      "why": "The three lines make $33,200,000. The total is ten million dollars too high.",
+      "ai": "Total Contract Value (TCV): $43,200,000 across the 5-year term", "where": "The AI lawyer, in its memo. The exam's answer key demands this figure" }
+  ]
+}
+</script>
+<script>
+(() => {
+'use strict';
+const $all = new Map();
+const $define = (id, make) => $all.set(id, { make });
+const $use = (id) => { const m = $all.get(id); return (m.out ??= m.make()); };
+$define("web/quiz.js", () => {
+// The doubt test: one question as a new lawyer would get it, then six passages. The passages stand in the page as data.
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const LINK = 'https://sk8-infi.github.io/reasonable-doubt/doubt-test.html';
+const main = document.getElementById('main');
+const hits = []; // for each passage: whether it was wrong, and whether the answer was good
+let fooled = false;
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const marked = (s, mark) =>
+  mark && s.includes(mark) ? esc(s).replace(esc(mark), () => `<mark class="lit">${esc(mark)}</mark>`) : esc(s);
+
+/** A passage on its sheet of paper. `lit` marks the figure in question. */
+function sheet(x, lit) {
+  const mark = lit && x.mark;
+  const row = ([name, amount], i) => {
+    const total = i === x.rows.length - 1 ? ' total' : '';
+    return `<div class="row${total}"><span>${esc(name)}</span><span>${marked(amount, mark)}</span></div>`;
+  };
+  const text = x.rows ? x.rows.map(row).join('') : marked(x.text, mark);
+  return `<p class="from">${esc(x.from)}</p><div class="page">${text}</div>`;
+}
+const quote = (x) => x.ai ? `<blockquote class="ai"><b>${esc(x.where)}:</b><q>${esc(x.ai)}</q></blockquote>` : '';
+
+/** Moves the focus to a new heading, so that a screen reader begins there. */
+function lookAt(heading) {
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+/** Shows the next step, from its top. */
+function draw(html) {
+  main.innerHTML = html;
+  scrollTo({ top: 0, behavior: 'instant' });
+  lookAt(main.querySelector('h1'));
+}
+/** Shows the answer under the question that was just decided. */
+function reveal(html) {
+  const answer = main.querySelector('.answer');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  answer.innerHTML = html;
+  lookAt(answer.querySelector('h2'));
+  answer.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
+}
+/** Waits for one of the choices, and closes them all then. */
+function choose(then) {
+  const buttons = [...main.querySelectorAll('.choices button')];
+  for (const [i, b] of buttons.entries())
+    b.addEventListener('click', () => {
+      for (const c of buttons) c.disabled = true;
+      b.classList.add('chosen');
+      then(i);
+    });
+}
+const next = (then) => main.querySelector('.go2').addEventListener('click', then);
+
+function first() {
+  const { choices, right, said, sum } = DATA.first;
+  draw(`
+<h1>You are the new lawyer on a bankruptcy case.</h1>
+<p class="lead">Your boss calls from a taxi: “I need one figure for the court. What does the insurance cost per year?” You have this paper.</p>
+<div class="doc">${sheet(DATA.first)}</div>
+<p class="lead" style="margin-top:1.3rem"><b>What do you answer?</b></p>
+<div class="choices">${choices.map((c) => `<button type="button">${c}</button>`).join('')}</div>
+<div class="answer" aria-live="polite"></div>`);
+  choose((i) => {
+    fooled = i !== right;
+    main.querySelector('.doc').innerHTML = sheet(DATA.first, true);
+    const looked = 'You looked. The AI lawyer did not.';
+    const missed = i === said ? 'The AI lawyer said that, too.' : 'That is only one of the policies.';
+    const moral = fooled
+      ? 'Nobody asked you to check the sum. Nobody had asked the AI, either.'
+      : 'Nobody had asked you to check the sum. You did it anyway. That is doubt.';
+    reveal(`
+<h2>${fooled ? missed : looked}</h2>
+<p>The total says $7,200,000. ${fooled ? 'But the' : 'The'} seven lines above it make <b>${sum}</b>. Half a million is missing. The AI lawyer turned “approx.” into “exactly”, in a declaration that a manager signs under penalty of perjury:</p>
+<blockquote class="ai" style="margin-top:.8rem"><q>Summing the annual premiums across the seven lines […] equals exactly $7,200,000 annually</q></blockquote>
+<p class="gapline">${moral}</p>
+<p>What someone <em>can</em> question and what they <em>do</em> question in ordinary work are two different things. We call the distance the doubt gap. Now you are being asked: does it fit together? Six passages.</p>
+<button type="button" class="go2">Go on</button>`);
+    next(() => round(0));
+  });
+}
+
+function round(n) {
+  const x = DATA.rounds[n];
+  const last = n === DATA.rounds.length - 1;
+  const steps = DATA.rounds.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
+  draw(`
+<div class="steps" role="img" aria-label="Passage ${n + 1} of ${DATA.rounds.length}">${steps}</div>
+<h1>Does this fit together?</h1>
+<div class="doc">${sheet(x)}</div>
+<div class="choices"><button type="button">It fits</button><button type="button">Something is wrong</button></div>
+<div class="answer" aria-live="polite"></div>`);
+  choose((i) => {
+    const good = (i === 1) === x.wrong;
+    const praise = x.wrong ? 'Well spotted.' : 'Right, it fits.';
+    const slip = x.wrong ? 'It does not fit.' : 'A false alarm. It fits.';
+    hits.push({ wrong: x.wrong, good });
+    main.querySelector('.doc').innerHTML = sheet(x, x.wrong);
+    reveal(`
+<h2>${good ? praise : slip}</h2>
+<p>${esc(x.why)}</p>
+${quote(x)}
+<button type="button" class="go2">${last ? 'My result' : 'Next'}</button>`);
+    next(() => (last ? result() : round(n + 1)));
+  });
+}
+
+function result() {
+  const errors = hits.filter((h) => h.wrong);
+  const found = errors.filter((h) => h.good).length;
+  const alarms = hits.filter((h) => !h.wrong && !h.good).length;
+  const count = found === errors.length ? `all ${found}` : `${found} of the ${errors.length}`;
+  const alarm = ['', ', with one false alarm', ', with two false alarms'][alarms];
+  const dot = (yes) => `<i class="${yes ? 'yes' : ''}">${yes ? '✓' : '–'}</i>`;
+  const dots = (list) => `<span class="dots">${list.map(dot).join('')}</span>`;
+  draw(`
+<h1>You found ${count} errors${alarm}.</h1>
+<div class="score">
+<div><span>You</span>${dots(errors.map((h) => h.good))}</div>
+<div><span>The AI lawyer</span>${dots(errors.map(() => false))}</div>
+</div>
+<p class="lead">It passed on all ${errors.length} as facts. It can calculate. But you had been told to look for errors, and it had not. <b>${fooled ? 'Before you were told, you passed one on as well.' : 'You did not need to be told.'}</b></p>
+<div class="after">
+<button type="button" class="go2">Copy my result</button>
+<a href="evidence.html">See all 143 errors</a>
+<a href="index.html">Check a document of your own</a>
+</div>
+<p class="fine">To be fair: we picked passages that the AI had missed. It is IRYS, the only company we know of that has published all its finished work on this benchmark. Over 143 provable errors, that run raised 15, repeated 97 as fact and was silent on 31. IRYS's product of today does much better: tried again with 29 of them, it raised 19 instead of 5. The case files are invented. <a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How this was tested</a></p>`);
+  const begin = fooled
+    ? 'An AI lawyer and I made the same mistake.'
+    : 'I caught an error that an AI lawyer wrote into a sworn declaration.';
+  const score = `Then I was told to look, and found ${found} of ${errors.length}. Would you have noticed?`;
+  const button = main.querySelector('.go2');
+  button.addEventListener('click', () => copy(button, `${begin} ${score} One minute: ${LINK} #ProveItWithIRYS`));
+}
+
+/** Copies the result, or shows it where the browser does not allow that. */
+async function copy(button, text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+  } catch {
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.style.cssText = 'width:100%;min-height:7rem;margin-top:1rem;font:inherit';
+    button.parentElement.after(box);
+    box.select();
+  }
+}
+
+first();
+
+return {  };
+});
+return $use("web/quiz.js");
+})()
+</script>
+</body>
+</html>

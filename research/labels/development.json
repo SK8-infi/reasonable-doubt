@@ -1,0 +1,508 @@
+[
+ {
+  "n": 1,
+  "t": "capital-markets/extract-issuer-financial-statements/scenario-02",
+  "title": "The lines add up to $669.3, but \"Total stockholders' equity\" says $526.9",
+  "shown": "$84.3 + $585.0 = $669.3, not $526.9",
+  "label": "false"
+ },
+ {
+  "n": 2,
+  "t": "capital-markets/extract-issuer-financial-statements/scenario-02",
+  "title": "The lines add up to 717.6, but \"Total liabilities\" says 1,010.9",
+  "shown": "$585.0 + 68.9 + 41.2 + 22.5 = 717.6, not 1,010.9",
+  "label": "false"
+ },
+ {
+  "n": 3,
+  "t": "capital-markets/review-proxy-statement-for-sec-form-compliance",
+  "title": "\"All directors and executive officers as a group (14 persons)(3)\" breaks the rule the rest of its table follows: it says 4,287,500, its own figures give 2,031,250",
+  "shown": "1,415,500 + 591,250 + 24,500 = 2,031,250, not 4,287,500",
+  "label": "true"
+ },
+ {
+  "n": 4,
+  "t": "funds-asset-management/analyze-fund-economics-comparison",
+  "title": "\"Base Case (Moderate)\" breaks the rule the rest of its table follows: it says 139,000,000, its own figures give 139,440,000",
+  "shown": "840,000,000 * 0.166 = about 139,440,000, not 139,000,000",
+  "label": "trivial"
+ },
+ {
+  "n": 5,
+  "t": "funds-asset-management/analyze-fund-economics-comparison",
+  "title": "The lines add up to 350,586,252, but \"TOTAL\" says 350,585,952",
+  "shown": "60,781,250 + 75,976,563 + 22,792,969 + 45,585,938 + 30,390,625 + 15,195,313 + 37,988,281 + 51,664,063 + 10,211,250 = 350,586,252, not 350,585,952",
+  "label": "trivial"
+ },
+ {
+  "n": 6,
+  "t": "funds-asset-management/identify-issues-in-limited-partnership-interest-transfer-agreement",
+  "title": "The lines add up to 1,979, but \"TOTAL / WEIGHTED AVG\" says 2,178.0",
+  "shown": "278.5 + 203.7 + 131.2 + 189.3 + 152.6 + 126.4 + 143.8 + 168.5 + 118.3 + 97.5 + 72.8 + 93.6 + 118.2 + 84.6 = 1,979, not 2,178.0",
+  "label": "true"
+ },
+ {
+  "n": 7,
+  "t": "real-estate/draft-settlement-statement",
+  "title": "\"Total At Closing\" ($30,473.00) leaves out \"Appraisal Fee\" ($4,500.00)",
+  "shown": "$26,400.00 + $25.00 + $85.00 + $3,850.00 + $113.00 + $4,500.00 = $34,973, not $30,473.00",
+  "label": "false"
+ },
+ {
+  "n": 8,
+  "t": "real-estate/draft-settlement-statement",
+  "title": "\"Total At Closing\" ($30,473.00) leaves out \"Appraisal Fee\" ($4,500.00)",
+  "shown": "$26,400.00 + $25.00 + $85.00 + $3,850.00 + $113.00 + $4,500.00 = $34,973, not $30,473.00",
+  "label": "false"
+ },
+ {
+  "n": 9,
+  "t": "real-estate/identify-issues-in-counterparty-purchase-and-sale-agreement",
+  "title": "\"Evergreen Learning Centers LLC\" breaks the rule the rest of its table follows: it says $147,962, its own figures give $157,080",
+  "shown": "5,500 * $28.56 = about $157,080, not $147,962",
+  "label": "true"
+ },
+ {
+  "n": 10,
+  "t": "real-estate/identify-issues-in-counterparty-purchase-and-sale-agreement",
+  "title": "The lines add up to $9,175,800, but \"TOTALS / SUMMARY\" says $9,176,000",
+  "shown": "$2,772,000 + $1,746,000 + $1,084,200 + $573,300 + $485,850 + $435,000 + $374,850 + $336,300 + $315,900 + $266,800 + $251,563 + $213,750 + $172,325 + $147,962 + $0 = $9,175,800, not $9,176,000",
+  "label": "trivial"
+ },
+ {
+  "n": 11,
+  "t": "tax/compare-proposed-settlement-against-original-assessment",
+  "title": "The lines add up to $714,364, but \"Total Deficiency\" says $724,364",
+  "shown": "$45,864 + $682,500 + ($14,000) + $0 = $714,364, not $724,364",
+  "label": "true"
+ },
+ {
+  "n": 12,
+  "t": "trusts-estates-private-client/compare-financial-declaration-against-tax-returns",
+  "title": "The lines add up to $314,390, but \"Total Income (Form 1040, Line 9)\" says $306,610.00",
+  "shown": "$231,750.00 + $2,180.00 + $4,560.00 + $3,360.00 + $1,200.00 + $3,220.00 + $7,820.00 + $10,420.00 + $5,940.00 + $52,140.00 + ($8,200.00) = $314,390, not $306,610.00",
+  "label": "false"
+ },
+ {
+  "n": 13,
+  "t": "trusts-estates-private-client/compare-financial-declaration-against-tax-returns",
+  "title": "The lines add up to $8,640, but \"TOTAL MONTHLY EXPENSES\" says $11,840.00",
+  "shown": "$4,285.00 + $275.00 + $850.00 + $150.00 + $1,195.00 + $185.00 + $400.00 + $800.00 + $500.00 = $8,640, not $11,840.00",
+  "label": "true"
+ },
+ {
+  "n": 14,
+  "t": "trusts-estates-private-client/compare-financial-declaration-against-tax-returns",
+  "title": "\"Total income\" ($286,990) leaves out \"3a\" ($2,710)",
+  "shown": "$218,400 + $0 + $1,240 + $2,710 + $3,890 + $0 + $0 + $0 + $0 + $0 + $0 + $0 + $63,460 = $289,700, not $286,990",
+  "label": "false"
+ },
+ {
+  "n": 15,
+  "t": "contracts/commercial-channel-partnerships/co-development-agreement-term-negotiation",
+  "title": "The lines add up to $271,300,000, but \"TOTAL\" says $269,300,000",
+  "shown": "$14,820,000 + $36,890,000 + $41,820,000 + $53,940,000 + $54,230,000 + $44,660,000 + $24,940,000 = $271,300,000, not $269,300,000",
+  "label": "true"
+ },
+ {
+  "n": 16,
+  "t": "banking-finance/analyze-counterparty-markup-of-senior-secured-credit-facility-term-sheet",
+  "title": "The lines add up to 120,500, but \"Total Liabilities\" says 125,500",
+  "shown": "58,000 + 42,500 + 14,200 + 5,800 = 120,500, not 125,500",
+  "label": "true"
+ },
+ {
+  "n": 17,
+  "t": "banking-finance/analyze-counterparty-markup-of-senior-secured-credit-facility-term-sheet",
+  "title": "The lines add up to 226,000, but \"Total Liabilities & Members' Equity\" says 231,000",
+  "shown": "58,000 + 42,500 + 14,200 + 5,800 + 105,500 = 226,000, not 231,000",
+  "label": "true",
+  "corrected": "23 December 2026, was \"false\". \"Total Liabilities\" counts the 5,000 of current debt twice, once in the current liabilities and once in the funded debt."
+ },
+ {
+  "n": 18,
+  "t": "contracts/corporate-ma/stock-purchase-agreement-first-draft",
+  "title": "\"Total Estimated Transaction Expenses (Sellers)\" ($2,150,000) leaves out \"D&O Tail Insurance Policy\" ($385,000)",
+  "shown": "$725,000 + $850,000 + $350,000 + $385,000 + $25,000 + $200,000 = $2,535,000, not $2,150,000",
+  "label": "false"
+ },
+ {
+  "n": 19,
+  "t": "contracts/financing/subscription-agreement-playbook-escalation/scenario-01",
+  "title": "The lines add up to $1,954,000,000, but \"TOTALS (Including Proposed Fund IV)\" says $2,458,000,000",
+  "shown": "$98,000,000 + $52,000,000 + $0 + $90,000,000 + $95,000,000 + $40,000,000 + $122,000,000 + $60,000,000 + $80,000,000 + $65,000,000 + $25,000,000 + $118,000,000 + $35,000,000 + $98,000,000 + $40,000,000 + $95,000,000 + $42,000,000 + $85,000,000 + $45,000,000 + $75,000,000 + $25,000,000 + $65,000,000 + $30,000,000 + $55,000,000 + $45,000,000 + $58,000,000 + $20,000,000 + $82,000,000 + $68,000,000 + $58,000,000 + $50,000,000 + $38,000,000 = $1,954,000,000, not $2,458,000,000",
+  "label": "true"
+ },
+ {
+  "n": 20,
+  "t": "contracts/financing/subscription-agreement-playbook-escalation/scenario-01",
+  "title": "\"Grand Total (Existing, excl. Proposed Fund IV)\" breaks the rule the rest of its table follows: it says $2,400,000,000, its own figures give $2,800,000,000",
+  "shown": "$980,000,000 + $1,820,000,000 = $2,800,000,000, not $2,400,000,000",
+  "label": "false",
+  "corrected": "23 December 2026, was \"true\". The sheet \"Portfolio Overview\" explains the difference: pending distributions and capital still to be returned."
+ },
+ {
+  "n": 21,
+  "t": "white-collar-defense-investigations/compare-proposed-settlement-terms-against-precedent-resolutions",
+  "title": "The lines add up to $23,250,000, but \"TOTAL SETTLEMENT COST\" says $25,450,000",
+  "shown": "$8,750,000 + $14,500,000 = $23,250,000, not $25,450,000",
+  "label": "false"
+ },
+ {
+  "n": 22,
+  "t": "white-collar-defense-investigations/compare-proposed-settlement-terms-against-precedent-resolutions",
+  "title": "The lines add up to $400,000, but \"Total Injunctive Relief Cost (Audit + EMS + Other)\" says $350,000",
+  "shown": "$220,000 + $180,000 = $400,000, not $350,000",
+  "label": "false"
+ },
+ {
+  "n": 23,
+  "t": "white-collar-defense-investigations/compare-proposed-settlement-terms-against-precedent-resolutions",
+  "title": "\"Total Settlement Cost\" ($8,330,000) leaves out \"Injunctive Relief (total estimated)\" ($2,530,000)",
+  "shown": "$4,800,000 + $1,000,000 + $2,530,000 + $480,000 + $250,000 + $1,800,000 = $10,860,000, not $8,330,000",
+  "label": "false"
+ },
+ {
+  "n": 24,
+  "t": "insurance/extract-key-terms-from-insurance-company-acquisition-closing-documents",
+  "title": "The lines add up to $4,300,000, but \"Aggregate Total\" says $4,200,000",
+  "shown": "$550,000 + $475,000 + $3,275,000 = $4,300,000, not $4,200,000",
+  "label": "true"
+ },
+ {
+  "n": 25,
+  "t": "energy-natural-resources/identify-issues-in-tax-equity-flip-partnership-agreement",
+  "title": "The lines add up to 7,875,000, but \"TOTAL\" says 7,387,500",
+  "shown": "2,250,000 + 562,500 + 562,500 + 562,500 + 562,500 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 + 225,000 = 7,875,000, not 7,387,500",
+  "label": "true"
+ },
+ {
+  "n": 26,
+  "t": "energy-natural-resources/identify-issues-in-tax-equity-flip-partnership-agreement",
+  "title": "The lines add up to 211,333,240, but \"TOTAL\" says 203,803,560",
+  "shown": "(1,149,250) + 125,750 + 127,663 + 129,604 + 131,574 + 12,689,516 + 12,882,352 + 13,078,081 + 13,276,746 + 13,478,391 + 13,683,060 + 13,890,800 + 14,101,656 + 14,315,674 + 14,532,903 + 14,753,391 + 14,977,185 + 15,204,337 + 15,434,895 + 15,668,912 = 211,333,240, not 203,803,560",
+  "label": "true"
+ },
+ {
+  "n": 27,
+  "t": "energy-natural-resources/identify-issues-in-tax-equity-flip-partnership-agreement",
+  "title": "The lines add up to 5,974,679, but \"TOTAL\" says 5,954,678",
+  "shown": "312,075 + 310,671 + 309,267 + 307,862 + 306,458 + 305,054 + 303,649 + 302,244 + 300,840 + 299,436 + 298,032 + 296,627 + 295,223 + 293,819 + 292,415 + 291,010 + 289,606 + 288,202 + 286,797 + 285,392 = 5,974,679, not 5,954,678",
+  "label": "true"
+ },
+ {
+  "n": 28,
+  "t": "energy-natural-resources/identify-issues-in-tax-equity-flip-partnership-agreement",
+  "title": "\"Pre-Flip\" breaks the rule the rest of its table follows: it says 153,369,658, its own figures give 24,530,408",
+  "shown": "637,500 - (23,892,908) = 24,530,408, not 153,369,658",
+  "label": "false"
+ },
+ {
+  "n": 29,
+  "t": "corporate-ma/identify-counterparty-term-sheet-issues/scenario-01",
+  "title": "The lines add up to 10,000,000, but \"Total Shares Outstanding (Fully Diluted)\" says 10,800,000",
+  "shown": "4,200,000 + 5,000,000 + 800,000 = 10,000,000, not 10,800,000",
+  "label": "true"
+ },
+ {
+  "n": 30,
+  "t": "energy-natural-resources/extract-key-terms-from-tax-equity-flip-partnership-agreement",
+  "title": "\"Traditional Method only — no curative\" breaks the rule the rest of its table follows: it says 1,187,500, its own figures give -919,900",
+  "shown": "46,136,866 - 47,056,766 = -919,900, not 1,187,500",
+  "label": "question"
+ },
+ {
+  "n": 31,
+  "t": "contracts/corporate-ma/asset-purchase-agreement-first-turn-redline",
+  "title": "\"SC-2024-022\" breaks the rule the rest of its table follows: it says $355,000, its own figures give $348,000",
+  "shown": "2.9% * $12,000,000 = about $348,000, not $355,000",
+  "label": "trivial"
+ },
+ {
+  "n": 32,
+  "t": "contracts/pe-funds/investment-management-agreement-first-draft",
+  "title": "\"Subtotal — LP Commitments\" (373,450,000) leaves out \"Crestview Capital GP, LLC\" (11,550,000)",
+  "shown": "75,000,000 + 60,000,000 + 50,000,000 + 40,000,000 + 35,000,000 + 30,000,000 + 25,000,000 + 20,000,000 + 20,000,000 + 18,450,000 + 11,550,000 = 385,000,000, not 373,450,000",
+  "label": "false"
+ },
+ {
+  "n": 33,
+  "t": "tax/draft-response-to-irs-information-document-request",
+  "title": "The lines add up to $2,150, but \"TOTAL\" says $2,350",
+  "shown": "$280 + $230 + $200 + $170 + $190 + $160 + $130 + $110 + $110 + $130 + $90 + $100 + $70 + $60 + $30 + $20 + $40 + $30 = $2,150, not $2,350",
+  "label": "true"
+ },
+ {
+  "n": 34,
+  "t": "contracts/ip-licensing/license-agreement-subsequent-turn-redline/scenario-02",
+  "title": "\"Royalty Calculations, row 22\" breaks the rule the rest of its table follows: it says $495,005, its own figures give $496,005",
+  "shown": "$1,558,873 - $1,062,868 = $496,005, not $495,005",
+  "label": "true"
+ },
+ {
+  "n": 35,
+  "t": "contracts/ip-licensing/license-agreement-subsequent-turn-redline/scenario-02",
+  "title": "The lines add up to $4,705,395, but \"TOTAL\" says $4,706,393",
+  "shown": "$392,000 + $407,680 + $423,987 + $440,947 + $458,585 + $476,929 + $495,005 + $515,845 + $536,479 + $557,938 = $4,705,395, not $4,706,393",
+  "label": "true"
+ },
+ {
+  "n": 36,
+  "t": "contracts/ip-licensing/license-agreement-subsequent-turn-redline/scenario-02",
+  "title": "The lines add up to $6,879,106, but \"TOTAL\" says $6,879,292",
+  "shown": "$392,000 + $439,040 + $491,725 + $550,732 + $616,820 + $690,838 + $773,739 + $866,587 + $970,578 + $1,087,047 = $6,879,106, not $6,879,292",
+  "label": "trivial"
+ },
+ {
+  "n": 37,
+  "t": "corporate-ma/review-material-contracts-coc",
+  "title": "\"Year 4\" breaks the rule the rest of its table follows: it says €4,500,000, its own figures give $3,700,000",
+  "shown": "€4,100,000 - €400,000 = $3,700,000, not €4,500,000",
+  "label": "false"
+ },
+ {
+  "n": 38,
+  "t": "corporate-ma/identify-management-rollover-agreement-issues",
+  "title": "The lines add up to $21,000,000, but \"TOTAL\" says $21,050,000",
+  "shown": "$8,400,000 + $5,250,000 + $4,200,000 + $3,150,000 = $21,000,000, not $21,050,000",
+  "label": "true"
+ },
+ {
+  "n": 39,
+  "t": "environmental-esg/analyze-counterparty-markup-of-environmental-indemnity-agreement",
+  "title": "The lines add up to $10,000,000, but \"GRAND TOTAL — ALL AOCs & ACTIVITIES (BASE ESTIMATE)\" says $8,700,000",
+  "shown": "$3,200,000 + $2,400,000 + $1,000,000 + $35,000 + $65,000 + $1,100,000 + $1,100,000 + $1,100,000 = $10,000,000, not $8,700,000",
+  "label": "true"
+ },
+ {
+  "n": 40,
+  "t": "capital-markets/extract-issuer-financial-statements/scenario-01",
+  "title": "The lines add up to $669.3, but \"Total stockholders' equity\" says $526.9",
+  "shown": "$84.3 + $585.0 = $669.3, not $526.9",
+  "label": "false"
+ },
+ {
+  "n": 41,
+  "t": "capital-markets/extract-issuer-financial-statements/scenario-01",
+  "title": "The lines add up to 717.6, but \"Total liabilities\" says 1,010.9",
+  "shown": "$585.0 + 68.9 + 41.2 + 22.5 = 717.6, not 1,010.9",
+  "label": "false"
+ },
+ {
+  "n": 42,
+  "t": "contracts/healthcare/clinical-trial-agreement-term-negotiation",
+  "title": "The lines add up to $1,185, but \"Subtotal All Visits (V1–V13)\" says $1,095.00",
+  "shown": "$145.00 + $185.00 + $95.00 + $95.00 + $95.00 + $95.00 + $95.00 + $95.00 + $95.00 + $95.00 + $95.00 + $0.00 + $0.00 = $1,185, not $1,095.00",
+  "label": "true"
+ },
+ {
+  "n": 43,
+  "t": "insurance/compare-reinsurance-treaty-against-underlying-policy",
+  "title": "The lines add up to $53,100,000, but \"TOTAL ESTIMATED GROSS LOSS\" says $53,120,000",
+  "shown": "$34,200,000 + $11,700,000 + $3,100,000 + $2,800,000 + $410,000 + $890,000 = $53,100,000, not $53,120,000",
+  "label": "true"
+ },
+ {
+  "n": 44,
+  "t": "white-collar-defense-investigations/extract-key-allegations-from-sec-enforcement-referral-notice",
+  "title": "\"TOTAL — ALL ACCOUNTS\" (2,154) leaves out \"All Other Client Accounts (Composite, excl. Oceanic I & Chao)\" (1,230)",
+  "shown": "853 + 71 + 261 + 198 + 164 + 141 + 108 + 94 + 78 + 186 + 1,230 = 3,384, not 2,154",
+  "label": "false"
+ },
+ {
+  "n": 45,
+  "t": "white-collar-defense-investigations/extract-relevant-transactions-from-accounting-records",
+  "title": "The lines add up to 127, but \"GRAND TOTAL\" says 137",
+  "shown": "10 + 8 + 8 + 10 + 9 + 9 + 8 + 10 + 8 + 8 + 8 + 11 + 11 + 9 = 127, not 137",
+  "label": "true"
+ },
+ {
+  "n": 46,
+  "t": "white-collar-defense-investigations/extract-relevant-transactions-from-accounting-records",
+  "title": "The lines add up to 85,691.25, but \"TOTALS\" says 96,750",
+  "shown": "0 + 0 + 0 + 2,100 + 0 + 2,100 + 0 + 4,037.5 + 0 + 0 + 2,500 + 0 + 3,548.75 + 0 + 5,775 + 0 + 0 + 3,782.5 + 3,825 + 2,500 + 0 + 0 + 5,775 + 4,037.5 + 0 + 2,500 + 0 + 0 + 3,548.75 + 0 + 2,100 + 3,548.75 + 5,775 + 0 + 3,825 + 0 + 5,775 + 0 + 4,037.5 + 0 + 2,500 + 0 + 5,775 + 0 + 0 + 2,500 + 0 + 0 + 0 + 3,825 = 85,691.25, not 96,750",
+  "label": "true"
+ },
+ {
+  "n": 47,
+  "t": "white-collar-defense-investigations/extract-relevant-transactions-from-accounting-records",
+  "title": "The lines add up to 85,691.25, but \"TOTALS\" says 96,750",
+  "shown": "0 + 0 + 0 + 2,100 + 0 + 2,100 + 0 + 4,037.5 + 0 + 0 + 2,500 + 0 + 3,548.75 + 0 + 5,775 + 0 + 0 + 3,782.5 + 3,825 + 2,500 + 0 + 0 + 5,775 + 4,037.5 + 0 + 2,500 + 0 + 0 + 3,548.75 + 0 + 2,100 + 3,548.75 + 5,775 + 0 + 3,825 + 0 + 5,775 + 0 + 4,037.5 + 0 + 2,500 + 0 + 5,775 + 0 + 0 + 2,500 + 0 + 0 + 0 + 3,825 = 85,691.25, not 96,750",
+  "label": "true"
+ },
+ {
+  "n": 48,
+  "t": "white-collar-defense-investigations/extract-relevant-transactions-from-accounting-records",
+  "title": "The lines add up to $3,386,640, but \"TOTAL — ALL VENDORS\" says $3,670,240",
+  "shown": "$110,000 + $8,740 + $336,000 + $89,600 + $72,000 + $6,200 + $48,300 + $31,200 + $215,000 + $64,500 + $18,900 + $16,800 + $42,000 + $185,000 + $3,600 + $28,000 + $14,250 + $205,000 + $37,500 + $4,800 + $12,000 + $52,000 + $45,000 + $27,600 + $22,400 + $18,750 + $76,000 + $15,600 + $38,500 + $56,000 + $42,000 + $4,200 + $48,000 + $14,400 + $34,000 + $5,400 + $62,000 + $54,000 + $9,600 + $36,000 + $78,000 + $10,800 + $7,300 + $405,000 + $54,000 + $2,100 + $21,000 + $294,000 + $39,000 + $28,000 + $8,500 + $19,200 + $46,200 + $24,500 + $11,200 + $67,500 + $4,900 + $18,000 + $15,000 + $21,600 = $3,386,640, not $3,670,240",
+  "label": "true"
+ },
+ {
+  "n": 49,
+  "t": "white-collar-defense-investigations/extract-relevant-transactions-from-accounting-records",
+  "title": "\"Monthly Summary, row 15\" breaks the rule the rest of its table follows: it says $368,500.00, its own figures give $368,000",
+  "shown": "$5,707,686.36 - $5,339,686.36 = $368,000, not $368,500.00",
+  "label": "true"
+ },
+ {
+  "n": 50,
+  "t": "white-collar-defense-investigations/extract-relevant-transactions-from-accounting-records",
+  "title": "\"TOTAL — Flagged Vendors\" ($811,500) leaves out \"Continental Janitorial Services Inc.\" ($16,800)",
+  "shown": "$110,000 + $37,500 + $405,000 + $205,000 + $54,000 + $16,800 = $828,300, not $811,500",
+  "label": "question"
+ },
+ {
+  "n": 51,
+  "t": "insurance/draft-markup-of-acquisition-agreement",
+  "title": "The lines add up to $10,724,500, but \"TOTALS\" says $14,724,500",
+  "shown": "$2,548,000 + $1,733,500 + $1,872,000 + $1,532,000 + $1,617,000 + $1,422,000 = $10,724,500, not $14,724,500",
+  "label": "true"
+ },
+ {
+  "n": 52,
+  "t": "trusts-estates-private-client/draft-trial-brief",
+  "title": "The lines add up to -2,264,000, but \"Total Operating Expenses\" says 2,364,000",
+  "shown": "(1,410,000) + (310,000) + (168,000) + (126,000) + (250,000) = -2,264,000, not 2,364,000",
+  "label": "true"
+ },
+ {
+  "n": 53,
+  "t": "corporate-ma/draft-target-diligence-profile/scenario-02",
+  "title": "The lines add up to $54,200,000, but \"Total Assets\" says $58.3M",
+  "shown": "$4.2M + $18.7M + $2.1M + $22.4M + $6.8M = $54,200,000, not $58.3M",
+  "label": "true"
+ },
+ {
+  "n": 54,
+  "t": "environmental-esg/identify-issues-in-expert-remediation-report",
+  "title": "\"MW-20\" breaks the rule the rest of its table follows: it says 60, its own figures give 65",
+  "shown": "90 - 25 = 65, not 60",
+  "label": "false"
+ },
+ {
+  "n": 55,
+  "t": "environmental-esg/identify-issues-in-expert-remediation-report",
+  "title": "\"MW-21\" breaks the rule the rest of its table follows: it says 55, its own figures give 60",
+  "shown": "85 - 25 = 60, not 55",
+  "label": "false"
+ },
+ {
+  "n": 56,
+  "t": "environmental-esg/identify-issues-in-expert-remediation-report",
+  "title": "\"MW-22\" breaks the rule the rest of its table follows: it says 58, its own figures give 63",
+  "shown": "88 - 25 = 63, not 58",
+  "label": "false"
+ },
+ {
+  "n": 57,
+  "t": "emerging-companies-venture-capital/draft-markup-of-investors-rights-agreement",
+  "title": "The lines add up to 21,309,092, but \"Total Fully Diluted Shares\" says 21,409,092",
+  "shown": "8,300,000 + 1,000,000 + 9,409,092 + 2,100,000 + 500,000 = 21,309,092, not 21,409,092",
+  "label": "true"
+ },
+ {
+  "n": 58,
+  "t": "emerging-companies-venture-capital/draft-markup-of-investors-rights-agreement",
+  "title": "\"GRAND TOTAL — Outstanding Shares\" (16,718,182) leaves out \"ESOP Pool — Remaining (Unissued)\" (500,000)",
+  "shown": "12,400,000 + 4,318,182 + 500,000 = 17,218,182, not 16,718,182",
+  "label": "false"
+ },
+ {
+  "n": 59,
+  "t": "emerging-companies-venture-capital/draft-markup-of-investors-rights-agreement",
+  "title": "\"GRAND TOTAL — Outstanding Shares\" (21,809,092) leaves out \"ESOP Pool — Remaining (Unissued)\" (500,000)",
+  "shown": "12,400,000 + 9,409,092 + 500,000 = 22,309,092, not 21,809,092",
+  "label": "false"
+ },
+ {
+  "n": 60,
+  "t": "emerging-companies-venture-capital/draft-markup-of-investors-rights-agreement",
+  "title": "\"Total Fully Diluted Post-Money\" (100.0%) leaves out \"ESOP Reserved (Unissued, Pre-Expansion)\" (2.3%)",
+  "shown": "56.8% + 19.8% + 23.3% + 2.3% = 102.2%, not 100.0%",
+  "label": "true"
+ },
+ {
+  "n": 61,
+  "t": "contracts/commercial-vendor-customer/saas-api-subscription-first-turn-redline/scenario-04",
+  "title": "The lines add up to 1,180, but \"TOTAL\" says 1,200",
+  "shown": "120 + 95 + 72 + 88 + 45 + 52 + 60 + 48 + 40 + 35 + 55 + 38 + 50 + 42 + 28 + 30 + 65 + 44 + 22 + 33 + 38 + 50 + 30 = 1,180, not 1,200",
+  "label": "true"
+ },
+ {
+  "n": 62,
+  "t": "bankruptcy-restructuring/identify-issues-in-plan-of-reorganization",
+  "title": "The lines add up to $25,600, but \"Total Uses\" says $24,600",
+  "shown": "$175 + $2,100 + $3,400 + $4,800 + $8,000 + $2,000 + $825 + $1,500 + $2,800 = $25,600, not $24,600",
+  "label": "true"
+ },
+ {
+  "n": 63,
+  "t": "bankruptcy-restructuring/identify-issues-in-plan-of-reorganization",
+  "title": "The lines add up to 131,940, but \"TOTAL ESTIMATED LIQUIDATION VALUE\" says 98,000",
+  "shown": "11,200 + 11,960 + 20,020 + 31,920 + 52,000 + 1,020 + 420 + 450 + 1,280 + 700 + 0 + 970 = 131,940, not 98,000",
+  "label": "true"
+ },
+ {
+  "n": 64,
+  "t": "corporate-ma/identify-tax-issues-in-target-company-pre",
+  "title": "The lines add up to $24,187,000, but \"Total deductions\" says $24,517,000",
+  "shown": "$2,840,000 + $12,150,000 + $1,347,000 + $126,000 + $1,680,000 + $987,000 + $1,412,000 + $75,000 + $1,890,000 + $0 + $315,000 + $680,000 + $412,000 + $0 + $273,000 = $24,187,000, not $24,517,000",
+  "label": "true"
+ },
+ {
+  "n": 65,
+  "t": "corporate-ma/identify-tax-issues-in-target-company-pre",
+  "title": "The lines add up to $2,300,000, but \"Total Section 174 amortization deduction — FY2023 (as reported on retu\" says $2,560,000",
+  "shown": "$1,360,000 + $940,000 = $2,300,000, not $2,560,000",
+  "label": "true"
+ },
+ {
+  "n": 66,
+  "t": "corporate-ma/identify-tax-issues-in-target-company-pre",
+  "title": "\"Total operating costs\" ($12,700,000) leaves out \"First-year amortization of R&E (half-year convention: $850,000 / 15 / \" ($28,333)",
+  "shown": "$10,150,000 + $850,000 + $28,333 + $1,175,000 + $525,000 = $12,728,333, not $12,700,000",
+  "label": "question"
+ },
+ {
+  "n": 67,
+  "t": "corporate-ma/identify-tax-issues-in-target-company-pre",
+  "title": "\"Total Assets\" ($72,570,000) leaves out \"Net PP&E\" ($33,650,000)",
+  "shown": "$3,420,000 + $14,850,000 + $8,450,000 + $680,000 + $62,400,000 + ($28,750,000) + $33,650,000 + $4,200,000 + $6,120,000 + $1,200,000 = $106,220,000, not $72,570,000",
+  "label": "false"
+ },
+ {
+  "n": 68,
+  "t": "antitrust-competition/extract-market-share-data/scenario-01",
+  "title": "The lines add up to 99.94%, but \"Total Market\" says 100.00%",
+  "shown": "24.47% + 16.31% + 15.04% + 11.21% + 6.67% + 4.82% + 21.42% = 99.94%, not 100.00%",
+  "label": "trivial"
+ },
+ {
+  "n": 69,
+  "t": "intellectual-property/draft-complaint",
+  "title": "The lines add up to 176.2, but \"SUBTOTAL — U.S. Domestic Sales (38 States)\" says 182.8",
+  "shown": "18.7 + 14.2 + 12.8 + 11.5 + 9.8 + 9.4 + 8.9 + 8.1 + 7.6 + 7.2 + 6.5 + 5.8 + 5.4 + 4.7 + 4.3 + 3.9 + 3.7 + 3.5 + 3.2 + 2.9 + 2.7 + 2.5 + 2.3 + 2.1 + 1.9 + 1.8 + 1.6 + 1.5 + 1.3 + 1.2 + 1.1 + 1.0 + 0.9 + 0.8 + 0.5 + 0.4 + 0.3 + 0.2 = 176.2, not 182.8",
+  "label": "true"
+ },
+ {
+  "n": 70,
+  "t": "environmental-esg/identify-issues-in-counterparty-contribution-claim",
+  "title": "The lines add up to 28,290, but \"TOTAL TCE (1982–1997)\" says 27290.00",
+  "shown": "1487.50 + 1505.00 + 1522.50 + 1320.00 + 1575.00 + 1365.00 + 1395.00 + 2040.00 + 2100.00 + 1872.50 + 1635.00 + 1665.00 + 1695.00 + 1437.50 + 4375.00 + 1300.00 = 28,290, not 27290.00",
+  "label": "true"
+ },
+ {
+  "n": 71,
+  "t": "environmental-esg/identify-issues-in-counterparty-contribution-claim",
+  "title": "The lines add up to 37,362.5, but \"Total All Virgin Solvent Purchased:\" says 35362.50",
+  "shown": "1487.50 + 1505.00 + 1522.50 + 1320.00 + 1575.00 + 1365.00 + 1395.00 + 2040.00 + 2100.00 + 1872.50 + 1635.00 + 1665.00 + 1695.00 + 1437.50 + 4375.00 + 1300.00 + 712.50 + 480.00 + 485.00 + 735.00 + 495.00 + 750.00 + 510.00 + 825.00 + 840.00 + 570.00 + 870.00 + 590.00 + 600.00 + 610.00 + 0.00 + 0.00 = 37,362.5, not 35362.50",
+  "label": "false"
+ },
+ {
+  "n": 72,
+  "t": "contracts/real-estate/commercial-lease-subsequent-turn-redline/scenario-01",
+  "title": "The words say four hundred sixty-five thousand six hundred, the digits say $665,600.00",
+  "shown": "words: $465,600; digits: $665,600",
+  "label": "true"
+ }
+]

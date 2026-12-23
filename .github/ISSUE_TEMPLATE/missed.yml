@@ -1,0 +1,20 @@
+name: Missed contradiction
+description: A document contradicts itself, and the tool says nothing
+title: "Missed: "
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Take out names and anything confidential, but keep the figures, the dates and the layout.
+  - type: textarea
+    id: passage
+    attributes:
+      label: The passages that do not fit together
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: How to prove it
+      description: The sum, the calendar or the search that shows it.
+    validations:
+      required: true

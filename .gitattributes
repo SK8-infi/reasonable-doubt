@@ -1,0 +1,7 @@
+# The same bytes on every computer: the seal in research/frozen-v4 and the patch for Stateful Swarms depend on it.
+* text=auto eol=lf
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.pdf binary
+*.png binary

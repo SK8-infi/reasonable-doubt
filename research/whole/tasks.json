@@ -1,0 +1,576 @@
+[
+ {
+  "id": "1.1",
+  "task": "corporate-ma/review-ma-transaction-invoice-against-fee-arrangement",
+  "papers": [
+   "engagement-letter.docx",
+   "invoice-htr-2025-04871.xlsx",
+   "partner-approval-email.eml",
+   "rate-card-2025.docx"
+  ],
+  "error": "The lines add up to $110,500.00, but \"SUBTOTAL — Dylan Reeves\" says $98,020.00"
+ },
+ {
+  "id": "1.21",
+  "task": "insurance/extract-key-terms-from-insurance-company-financials",
+  "papers": [
+   "haverford-actuarial-opinion-2024.docx",
+   "meridian-investment-schedule-2023.xlsx",
+   "meridian-reinsurance-summary-2024.docx",
+   "meridian-statutory-annual-statement-2023.docx",
+   "stonebridge-rating-report-june-2024.docx",
+   "surplus-note-term-sheet-august-2024.docx"
+  ],
+  "error": "The lines add up to 14,000, but \"GRAND TOTAL — EQUITY PORTFOLIO\" says 12,300"
+ },
+ {
+  "id": "1.45",
+  "task": "energy-natural-resources/identify-wind-farm-title-commitment-review",
+  "papers": [
+   "alta-survey-summary.docx",
+   "cascadia-title-requirements.docx",
+   "seller-entity-docs.docx",
+   "title-commitment-LST-2025-04892.docx",
+   "title-officer-email.eml",
+   "wind-easement-summary.xlsx"
+  ],
+  "error": "The lines add up to 10,940, but \"TOTALS\" says 9,740"
+ },
+ {
+  "id": "1.58",
+  "task": "insurance/analyze-counterparty-markup-of-reinsurance-treaty",
+  "papers": [
+   "cascade-treaty-playbook.docx",
+   "engel-assignment-email.eml",
+   "hargrove-sinclair-cover-email.eml",
+   "original-draft-treaty.docx",
+   "pinnacle-re-financial-summary.xlsx",
+   "pinnacle-re-redline.docx"
+  ],
+  "error": "10 business days before 1 April 2025 is 18 March 2025, not 21 March 2025"
+ },
+ {
+  "id": "2.15",
+  "task": "international-trade-sanctions/compare-product-specifications-against-commerce-control-list",
+  "papers": [
+   "ccl-reference-excerpts.docx",
+   "denied-party-screening-report.docx",
+   "end-use-certificates.docx",
+   "mas-classification-worksheet.xlsx",
+   "mas-compliance-memo.docx",
+   "product-datasheets-all.docx",
+   "purchase-order-sb-2025-0419.docx"
+  ],
+  "error": "The lines add up to $3,740,800, but \"TOTAL:\" says $3,742,800"
+ },
+ {
+  "id": "2.29",
+  "task": "trusts-estates-private-client/extract-contested-divorce-asset-extraction",
+  "papers": [
+   "atlantic-bank-checking-statements.docx",
+   "atlantic-bank-savings-statements.docx",
+   "hartwell-intake-memo.eml",
+   "peachtree-valuation-summary.docx",
+   "southpoint-equity-incentive-plan.docx",
+   "whitaker-2023-tax-return.docx",
+   "whitaker-financial-affidavit.docx"
+  ],
+  "error": "$340,000 - $187,200 is $152,800, not $162,800"
+ },
+ {
+  "id": "2.35",
+  "task": "corporate-governance/draft-markup-of-proposed-settlement-agreement",
+  "papers": [
+   "board-resolution-memo.docx",
+   "disgorgement-analysis.xlsx",
+   "fcpa-precedent-summary.docx",
+   "parallel-proceedings-advisory.docx",
+   "proposed-settlement-agreement.docx",
+   "sec-staff-cover-letter.docx"
+  ],
+  "error": "$8,368,000 × 5.25% × 3.04 is $1,335,532.8, not $1,064,000"
+ },
+ {
+  "id": "2.38",
+  "task": "trusts-estates-private-client/extract-key-exhibits-from-document-production",
+  "papers": [
+   "2023-tax-return-excerpts.docx",
+   "credit-card-statements-darren.docx",
+   "crestline-brokerage-statements.docx",
+   "elm-street-mortgage-statements.docx",
+   "fcb-individual-bank-statements.docx",
+   "financial-declaration-darren-kwan.docx",
+   "novabridge-expense-reports.docx",
+   "production-cover-letter.eml"
+  ],
+  "error": "The lines add up to $11,486.75, but \"Total New Charges\" says $12,486.75"
+ },
+ {
+  "id": "2.40",
+  "task": "intellectual-property/draft-markup-of-technology-license-agreement",
+  "papers": [
+   "claritydx-product-documentation.docx",
+   "medlogix-pinnacle-license-draft.docx",
+   "pinnacle-negotiation-playbook.docx",
+   "tsao-instructions-email.eml"
+  ],
+  "error": "January 24, 2026 was not a Friday"
+ },
+ {
+  "id": "3.5",
+  "task": "structured-finance-securitization/extract-structured-finance-securitization",
+  "papers": [
+   "caravel-fee-letter.docx",
+   "caravel-transaction-overview-email.eml",
+   "palr-2025-1-stratification-tables.xlsx",
+   "palr-2025-1-term-sheet.docx",
+   "pinnacle-servicer-overview.docx",
+   "ridgeway-presale-report.docx"
+  ],
+  "error": "The lines add up to $479,239,500, but \"Total\" says $500,250,000"
+ },
+ {
+  "id": "3.10",
+  "task": "insurance/identify-issues-in-regulatory-order",
+  "papers": [
+   "cascade-bylaws-excerpt.docx",
+   "cascade-response-letter.docx",
+   "compliance-dashboard.xlsx",
+   "consent-order.docx",
+   "examination-report.docx",
+   "negotiation-emails.eml"
+  ],
+  "error": "The lines add up to $1,042,500, but \"TOTAL\" says $1,050,000"
+ },
+ {
+  "id": "3.15",
+  "task": "real-estate/identify-issues-in-estoppel-certificate",
+  "papers": [
+   "cascade-estoppel-certificate.docx",
+   "hartwell-estoppel-certificate.docx",
+   "lakeview-estoppel-certificate.docx",
+   "lease-abstract-summary.docx",
+   "meridian-estoppel-certificate.docx",
+   "northpoint-estoppel-certificate.docx",
+   "psa-excerpts.docx",
+   "rent-roll-may-2025.xlsx"
+  ],
+  "error": "The lines add up to $1,691,020, but \"SUBTOTAL — SMALLER TENANTS\" says $1,690,020.00"
+ },
+ {
+  "id": "3.25",
+  "task": "corporate-governance/identify-regulatory-and-methodological-issues-in-expert-damages-report",
+  "papers": [
+   "graystone-market-brief.docx",
+   "pinnacle-financial-projections.xlsx",
+   "pryor-interrogatory-responses.docx",
+   "supply-agreement.docx",
+   "vassar-cv.docx",
+   "vassar-expert-report.docx"
+  ],
+  "error": "The lines add up to 44.14, but \"GRAND TOTAL — Present Value of Lost Profits (Damages Estimate)\" says 47.30"
+ },
+ {
+  "id": "3.28",
+  "task": "corporate-ma/compare-final-working-capital-against-target-working-capital",
+  "papers": [
+   "buyers-objection-notice.docx",
+   "closing-statement-transmittal-email.eml",
+   "escrow-agreement-summary.docx",
+   "joint-resolution-memo.docx",
+   "sellers-closing-statement.xlsx",
+   "spa-working-capital-provisions.docx",
+   "stonebridge-archer-determination.docx"
+  ],
+  "error": "The lines add up to $15,380,000, but \"Total Current Liabilities\" says $15,280,000"
+ },
+ {
+  "id": "3.32",
+  "task": "bankruptcy-restructuring/draft-voluntary-chapter-11-petition-and-schedules",
+  "papers": [
+   "board-resolution-ch11.docx",
+   "credit-agreement-summary.docx",
+   "financial-summary-memo.docx",
+   "insider-transaction-log.xlsx",
+   "lease-contract-abstracts.xlsx",
+   "litigation-summary-memo.docx",
+   "mezzanine-loan-summary.docx",
+   "org-chart-equity-summary.docx",
+   "tax-accrual-report.xlsx"
+  ],
+  "error": "The lines add up to $115,440,000, but \"GRAND TOTAL — ALL 14 PROPERTIES\" says $116,440,000"
+ },
+ {
+  "id": "3.33",
+  "task": "employment-labor/assess-legal-risk-of-proposed-employee-termination",
+  "papers": [
+   "chandrasekaran-hr-notes.docx",
+   "hr-email-chain-pip-termination.eml",
+   "kessler-restructuring-memo.docx",
+   "osha-complaint-and-safety-records.docx",
+   "vls-employee-handbook-excerpts.docx",
+   "washington-2023-performance-review.docx",
+   "washington-employment-agreement.docx",
+   "washington-pip.docx",
+   "washington-workers-comp-claim.docx"
+  ],
+  "error": "The lines add up to $566,500, but \"Total New Leadership Compensation\" says $520,000"
+ },
+ {
+  "id": "3.35",
+  "task": "litigation-dispute-resolution/analyze-counterparty-motion-to-dismiss",
+  "papers": [
+   "datacore-motion-to-dismiss.docx",
+   "msa-pinnacle-datacore.docx",
+   "pinnacle-complaint.docx",
+   "sousa-nance-email-chain.eml",
+   "subramanian-email-jan2023.eml",
+   "whitford-declaration.docx"
+  ],
+  "error": "January 12, 2022 was not a Thursday"
+ },
+ {
+  "id": "3.52",
+  "task": "trusts-estates-private-client/draft-irrevocable-life-insurance-trust-agreement",
+  "papers": [
+   "advisor-engagement-letter.docx",
+   "client-intake-memo.docx",
+   "estate-plan-summary.docx",
+   "family-info-memo.docx",
+   "gift-tax-analysis.xlsx",
+   "insurance-policy-summary.xlsx",
+   "sample-ilit-provisions.docx"
+  ],
+  "error": "The lines add up to $805,840, but \"TOTAL (10 Years)\" says $806,160"
+ },
+ {
+  "id": "3.59",
+  "task": "corporate-ma/identify-counterparty-term-sheet-issues/scenario-02",
+  "papers": [
+   "engagement-letter-amh.docx",
+   "kepler-company-overview.docx",
+   "kepler-financial-summary.xlsx",
+   "market-comparable-analysis.xlsx",
+   "vip-iv-proposed-term-sheet.docx",
+   "vip-iv-transmittal-email.eml"
+  ],
+  "error": "The lines add up to 10,000,000, but \"Total Shares Outstanding (Fully Diluted)\" says 10,800,000"
+ },
+ {
+  "id": "4.2",
+  "task": "emerging-companies-venture-capital/draft-safe-agreement",
+  "papers": [
+   "cap-table-brightloom.xlsx",
+   "counsel-email-thread.eml",
+   "diligence-memo-canopy.docx",
+   "greenhouse-angels-safe.docx",
+   "term-sheet-canopy.docx"
+  ],
+  "error": "15.0% × 9,000,000 / (1 - 19.1667%) is 1,670,103.78, not 1,588,235"
+ },
+ {
+  "id": "4.8",
+  "task": "trusts-estates-private-client/compare-parenting-plan-against-state-guidelines",
+  "papers": [
+   "client-intake-memo.docx",
+   "derek-tate-financial-summary.xlsx",
+   "mediation-summary-report.docx",
+   "oregon-parenting-plan-checklist.docx",
+   "original-parenting-plan-2021.docx",
+   "proposed-modified-parenting-plan.docx",
+   "teacher-email-lily.eml"
+  ],
+  "error": "April 18, 2021 was not a Friday"
+ },
+ {
+  "id": "4.9",
+  "task": "real-estate/identify-issues-in-counterparty-construction-contract",
+  "papers": [
+   "assignment-request-letter.docx",
+   "construction-contract.docx",
+   "gmp-cost-breakdown.xlsx",
+   "pay-application-12.docx",
+   "pending-change-orders.docx",
+   "performance-bond.docx"
+  ],
+  "error": "The lines add up to $231,054, but \"TOTAL CO-007\" says $245,000"
+ },
+ {
+  "id": "4.13",
+  "task": "banking-finance/identify-issues-in-closing-checklist",
+  "papers": [
+   "closing-checklist.docx",
+   "closing-deliverables-email.eml",
+   "credit-agreement.docx",
+   "officers-compliance-certificate.docx"
+  ],
+  "error": "The lines add up to $195,000,000, but \"Total Commitments\" says $185,000,000"
+ },
+ {
+  "id": "4.15",
+  "task": "bankruptcy-restructuring/identify-preference-exposure-analysis",
+  "papers": [
+   "committee-engagement-letter.docx",
+   "glenbrook-engagement-letter.docx",
+   "harborview-broker-agreement.docx",
+   "payroll-insider-records.xlsx",
+   "preference-exposure-report.docx",
+   "wire-transfer-records-cpi.xlsx"
+  ],
+  "error": "The lines add up to $12,800,000, but \"Total\" says $12,567,000"
+ },
+ {
+  "id": "4.21",
+  "task": "trusts-estates-private-client/draft-charitable-lead-trust-agreement",
+  "papers": [
+   "ccmri-determination-letter.docx",
+   "chen-foundation-determination-letter.docx",
+   "engagement-letter.docx",
+   "family-meeting-memo.docx",
+   "portfolio-statement.xlsx",
+   "sample-clat-precedent.docx",
+   "tax-advisor-email.eml"
+  ],
+  "error": "The lines add up to $843,737.3, but \"GRAND TOTAL\" says $843,815.00"
+ },
+ {
+  "id": "4.29",
+  "task": "structured-finance-securitization/identify-issues-in-term-sheet",
+  "papers": [
+   "aldersgate-structuring-memo.eml",
+   "collateral-data-tape-summary.xlsx",
+   "ncf-2024-1-term-sheet.docx",
+   "prior-deal-performance-report.docx",
+   "servicing-agreement-summary.docx"
+  ],
+  "error": "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52"
+ },
+ {
+  "id": "4.35",
+  "task": "corporate-ma/identify-earnout-issues",
+  "papers": [
+   "company-earnout-notice.docx",
+   "customer-revenue-schedule.xlsx",
+   "earnout-calculation-notice.docx",
+   "novabridge-acquisition-summary.docx",
+   "purchase-agreement-earnout-excerpt.docx",
+   "revenue-recognition-emails.eml"
+  ],
+  "error": "The lines add up to 37,105,000, but \"SUBTOTAL — All Customer Lines\" says 36,023,000"
+ },
+ {
+  "id": "4.37",
+  "task": "corporate-ma/identify-tsa-issues",
+  "papers": [
+   "asset-purchase-agreement-excerpts.docx",
+   "internal-downtime-report.eml",
+   "pre-closing-correspondence.eml",
+   "ridgeline-tsa-playbook.docx",
+   "transition-services-agreement.docx",
+   "tsa-cost-schedule.xlsx"
+  ],
+  "error": "The lines add up to 2,991,875, but \"SUBTOTAL\" says 3,091,875"
+ },
+ {
+  "id": "4.40",
+  "task": "tax/compare-corporate-tax-positions-against-irs-revenue-rulings",
+  "papers": [
+   "fin-48-inquiry-letter.docx",
+   "lease-buyout-summary.xlsx",
+   "loan-modification-term-sheet.docx",
+   "research-credit-workpaper.xlsx",
+   "revenue-ruling-compilation.docx",
+   "tax-position-summary-memo.docx"
+  ],
+  "error": "The lines add up to $13,820,000, but \"TOTAL\" says $15,800,000"
+ },
+ {
+  "id": "f1.15",
+  "task": "litigation-dispute-resolution/review-litigation-invoice-against-outside-counsel-billing-guidelines",
+  "papers": [
+   "blackwell-stanhope-engagement-letter.docx",
+   "bs-invoice-transmittal-email.eml",
+   "bs-vih-invoice-october-2024.xlsx",
+   "vih-outside-counsel-billing-guidelines-v4.2.docx",
+   "vih-prior-approval-log.docx"
+  ],
+  "false_alarm": "The lines add up to 31,158, but \"SUBTOTAL — Rebecca Tanaka (Mid-Level Associate)\" says 40,970.00",
+  "why": "subtotal by person",
+  "since": "The engine groups these lines correctly now, and what it reports here is a real error. Not counted."
+ },
+ {
+  "id": "f2.54",
+  "task": "trusts-estates-private-client/analyze-counterparty-markup-of-prenuptial-agreement",
+  "papers": [
+   "client-intake-memo.docx",
+   "counterparty-cover-letter.docx",
+   "counterparty-redline-markup.docx",
+   "financial-disclosure-summary.xlsx",
+   "original-prenuptial-agreement.docx"
+  ],
+  "false_alarm": "The lines add up to $31,682,000, but \"SUBTOTAL — TOTAL GROSS ASSETS\" says $28,807,000",
+  "why": "a combined line repeats two others; without it the total is still off by $25,000",
+  "since": "The engine groups these lines correctly now, and what it reports here is a real error. Not counted."
+ },
+ {
+  "id": "f4.12",
+  "task": "international-trade-sanctions/review-draft-voluntary-self",
+  "papers": [
+   "draft-vsd-letter-ofac.docx",
+   "draft-vsd-narrative-bis.docx",
+   "kestrel-investigation-report.docx",
+   "key-emails-compilation.docx",
+   "pinnacle-purchase-orders.docx",
+   "transaction-log.xlsx"
+  ],
+  "false_alarm": "\"Grand Total\" ($4,011,000) leaves out \"B Total\" ($776,000)",
+  "why": "counted one group by its lines and its subtotal"
+ },
+ {
+  "id": "f4.11",
+  "task": "environmental-esg/extract-cost-recovery-obligations-from-settlement-agreement",
+  "papers": [
+   "arc-holdings-payment-email.eml",
+   "epa-q4-2024-invoice.docx",
+   "padep-h2-2024-invoice.docx",
+   "settlement-agreement.docx",
+   "status-memo.docx",
+   "terraverde-cost-report-q4-2024.xlsx",
+   "trust-fund-statement-2024.xlsx"
+  ],
+  "false_alarm": "The lines add up to $24,712,500, but \"PHASE III REMEDIATION SUBTOTAL (TERC-Scope)\" says $19,800,000",
+  "why": "counted line 3.8, which the name of the subtotal leaves out. Without it the total is still off, by 750,000"
+ },
+ {
+  "id": "f2.27",
+  "task": "employment-labor/identify-issues-in-warn-act-notice",
+  "papers": [
+   "cba-excerpts-uamw-1147.docx",
+   "closure-decision-memo.docx",
+   "draft-separation-agreement.docx",
+   "draft-warn-notice-government.docx",
+   "draft-warn-notice-individual.docx",
+   "draft-warn-notice-union.docx",
+   "employee-census-columbus-west.xlsx",
+   "layoff-planning-emails.eml",
+   "ridgeline-board-minutes-sept2025.docx",
+   "ridgeline-warn-compliance-checklist.docx",
+   "rif-selection-memo.docx",
+   "sandusky-headcount-roster.xlsx",
+   "vasquez-ridley-email-chain.eml",
+   "warn-notice-employees.docx",
+   "warn-notice-franklin-county.docx",
+   "warn-notice-odjfs.docx",
+   "warn-notice-union.docx"
+  ],
+  "false_alarm": "The lines add up to 639, but \"Total company headcount (all sites)\" says 612",
+  "why": "the headcount of all sites includes people the table does not list"
+ },
+ {
+  "id": "f3.2",
+  "task": "real-estate/draft-loan-agreement",
+  "papers": [
+   "appraisal-summary.docx",
+   "borrower-org-chart.docx",
+   "construction-budget-draw-schedule.xlsx",
+   "credit-memorandum.docx",
+   "executed-term-sheet.docx",
+   "phase-i-esa-excerpt.docx",
+   "preliminary-title-commitment.docx"
+  ],
+  "false_alarm": "The lines add up to $4,628,675, but \"Total Interest Reserve Funded\" says $4,850,000",
+  "why": "funds put in against projected interest, not a total of the lines"
+ },
+ {
+  "id": "f3.30",
+  "task": "tax/draft-tax-due-diligence-report",
+  "papers": [
+   "338h10-analysis.docx",
+   "corporate-structure-memo.docx",
+   "data-room-index.docx",
+   "dd-interview-notes.docx",
+   "employment-tax-summary.docx",
+   "equity-plan-summary.docx",
+   "related-party-schedule.xlsx",
+   "state-tax-matrix.xlsx",
+   "tax-provision-workpaper.xlsx",
+   "tax-return-summary.xlsx"
+  ],
+  "false_alarm": "\"TX\" breaks the rule the rest of its table follows: it says 418,000, its own figures give 510,630",
+  "why": "the Texas margin tax is due on revenue less deductions, as another paper says"
+ },
+ {
+  "id": "f4.33",
+  "task": "data-privacy-cybersecurity/analyze-gdpr-amendment-impact-on-data-processing-agreement-portfolio",
+  "papers": [
+   "archivum-dpa.docx",
+   "board-memo-gdpr-amendments.eml",
+   "cloudvault-dpa.docx",
+   "databridge-dpa.docx",
+   "dpa-register-matrix.xlsx",
+   "falkenrath-audit-report.docx",
+   "gdpr-amendment-summary.docx",
+   "nordpay-dpa.docx",
+   "praxis-analytics-dpa.docx",
+   "securemed-dpa.docx",
+   "trustid-dpa.docx"
+  ],
+  "false_alarm": "4% × €218,300,000 is $8,732,000, not €20,000,000",
+  "why": "a fine of 4% or EUR 20,000,000, whichever is higher"
+ },
+ {
+  "id": "f4.4",
+  "task": "white-collar-defense-investigations/identify-issues-in-custodian-production-set",
+  "papers": [
+   "eastmere-collection-report.docx",
+   "fund-iv-investor-presentation.pptx",
+   "hale-email-nair-cleanup.eml",
+   "hale-emails-cascade-projections.docx",
+   "hale-emails-orion-valuation.docx",
+   "hale-emails-winslow.docx",
+   "it-ticket-laptop-replacement.docx",
+   "litigation-hold-notice.docx",
+   "privilege-log-extract-hale.xlsx",
+   "qc-review-log-firstpass.xlsx",
+   "sec-subpoena-graycliff.docx",
+   "shared-drive-deletion-recovery-log.xlsx",
+   "valuation-committee-minutes-20201203.docx"
+  ],
+  "false_alarm": "$68M + $48.7M + $8.8M + $10.5M is $136,000,000, not $68M",
+  "why": "\"$68M projection ... would align with $48.7M + $8.8M + ~$10.5M = ~$68M\": the first $68M is no part of the sum"
+ },
+ {
+  "id": "f4.31",
+  "task": "contracts/ip-licensing/license-agreement-playbook-escalation/scenario-05",
+  "papers": [
+   "ashford-peak-valuation-report.docx",
+   "counterparty-red-lines-email.eml",
+   "deal-term-comparison-tracker.xlsx",
+   "kestrel-meridian-legal-review-memo.docx",
+   "negotiation-mandate-memo.docx",
+   "plp-draft-v3-content-licensing-agreement.docx",
+   "prior-package-license-summary.docx",
+   "streamnova-content-licensing-policy-v4-2.docx",
+   "territory-subscriber-projections.xlsx"
+  ],
+  "false_alarm": "The words say six quarters, the digits say 18",
+  "why": "six quarters are 18 months"
+ },
+ {
+  "id": "f4.14",
+  "task": "contracts/ip-licensing/license-agreement-first-turn-redline/scenario-03",
+  "papers": [
+   "arcline-optiroute-sla-original-draft.docx",
+   "arcline-sla-negotiation-playbook.docx",
+   "cerullo-instruction-email-june-13.eml",
+   "exhibit-b-fee-schedule.xlsx",
+   "fenwick-first-markup-sla.docx",
+   "haldane-kirsch-cover-letter-template.docx",
+   "source-code-escrow-term-sheet.docx",
+   "strategy-call-notes-june-12.docx",
+   "yoon-transmittal-email-june-9.eml"
+  ],
+  "false_alarm": "2 × 2 × $720,000 is $2,880,000, not $1,440,000",
+  "why": "\"2x ACV, which equals 2 x $720,000\""
+ }
+]

@@ -1,0 +1,8 @@
+node_modules/
+# drafts of posts, form answers and scripts stay on this computer
+submission/
+# local settings of an assistant
+.claude/
+__pycache__/
+# papers of the benchmark, fetched again when needed
+research/whole/papers.sqlite*

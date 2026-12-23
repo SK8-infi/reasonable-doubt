@@ -1,0 +1,37 @@
+name: False alarm
+description: The tool doubts something that is right
+title: "False alarm: "
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Take out names and anything confidential, but keep the figures, the dates and the layout.
+  - type: textarea
+    id: passage
+    attributes:
+      label: The sentence or the table
+      description: For a table, the headings, the lines and the total are enough.
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What the tool said
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the document is right
+    validations:
+      required: true
+  - type: dropdown
+    id: file
+    attributes:
+      label: Kind of file
+      options:
+        - Word
+        - Excel
+        - PowerPoint
+        - PDF
+        - E-mail
+        - HTML, CSV or text

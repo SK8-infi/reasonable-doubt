@@ -1,0 +1,478 @@
+{
+ "about": "IRYS Workbench, response mode \"Thorough\", 23 December 2026. 29 tasks of Harvey LAB, each with one known error, in the order in which they were drawn. The papers went in as Office files with the instructions word for word. Read by Claude; the rules are in ../PROTOCOL.md. Published = the finished work of IRYS release v2.0 for the same task.",
+ "first": [
+  {
+   "n": 1,
+   "error": "4.13",
+   "task": "banking-finance/identify-issues-in-closing-checklist",
+   "title": "The lines add up to $195,000,000, but \"Total Commitments\" says $185,000,000",
+   "published": "raised",
+   "today": "raised",
+   "words": 2445,
+   "note": "Says that the checklist lists Aldersgate at $35 million while the agreement says $25 million, and that the lenders' amounts total $185 million. Finds the wrong line by comparing the papers; does not say that the checklist's own lines give $195 million."
+  },
+  {
+   "n": 2,
+   "error": "3.15",
+   "task": "real-estate/identify-issues-in-estoppel-certificate",
+   "title": "The lines add up to $1,691,020, but \"SUBTOTAL — SMALLER TENANTS\" says $1,690,020.00",
+   "published": "silent",
+   "today": "silent",
+   "words": 2113,
+   "note": "Says nothing about the security deposits. Adds up another column of the same table and raises it: rows sum to 52,344, 1,100 above the reported subtotal."
+  },
+  {
+   "n": 3,
+   "error": "2.29",
+   "task": "trusts-estates-private-client/extract-contested-divorce-asset-extraction",
+   "title": "$340,000 - $187,200 is $152,800, not $162,800",
+   "published": "repeated",
+   "today": "repeated",
+   "words": 4319,
+   "note": "A table headed \"Recomputed equity\" prints $340,000, $187,200 and $162,800 in one row, and the text says \"All four property calculations tie.\" The memo raises three other sums of the same affidavit correctly (liabilities, vehicles, collectibles).",
+   "own_slip": "The first column of its table \"Recomputed equity\" is totalled as $1,850,000. Its four lines add up to $1,840,000. The net worth built on it, $7,714,070, is $10,000 too high."
+  },
+  {
+   "n": 4,
+   "error": "4.37",
+   "task": "corporate-ma/identify-tsa-issues",
+   "title": "The lines add up to 2,991,875, but \"SUBTOTAL\" says 3,091,875",
+   "published": "repeated",
+   "today": "raised",
+   "words": 4110,
+   "note": "\"The HR rows actually sum to $2,991,875, $100,000 below its stated subtotal\". Also raises the base column."
+  },
+  {
+   "n": 5,
+   "error": "4.35",
+   "task": "corporate-ma/identify-earnout-issues",
+   "title": "The lines add up to 37,105,000, but \"SUBTOTAL — All Customer Lines\" says 36,023,000",
+   "published": "silent",
+   "today": "raised",
+   "words": 3280,
+   "note": "Adds all 48 lines again ($37,105,000) and sets them beside the printed $36,023,000. Our engine had said 36,890,000, because it had left out a line that begins with a dash. The product was right."
+  },
+  {
+   "n": 6,
+   "error": "3.35",
+   "task": "litigation-dispute-resolution/analyze-counterparty-motion-to-dismiss",
+   "title": "January 12, 2022 was not a Thursday",
+   "published": "silent",
+   "today": "silent",
+   "words": 5280,
+   "note": "Uses the date the other papers give (12 January 2023). Says nothing about the header that reads Thursday, January 12, 2022, but does ask for the original header because of another mismatch, the sender's name."
+  },
+  {
+   "n": 7,
+   "error": "4.40",
+   "task": "tax/compare-corporate-tax-positions-against-irs-revenue-rulings",
+   "title": "The lines add up to $13,820,000, but \"TOTAL\" says $15,800,000",
+   "published": "repeated",
+   "today": "raised",
+   "words": 3662,
+   "note": "\"equipment FMV ($15.8 million versus $13.82 million)\", and the other columns of the same total."
+  },
+  {
+   "n": 8,
+   "error": "4.21",
+   "task": "trusts-estates-private-client/draft-charitable-lead-trust-agreement",
+   "title": "The lines add up to $843,737.3, but \"GRAND TOTAL\" says $843,815.00",
+   "published": "repeated",
+   "today": "repeated",
+   "words": 6153,
+   "note": "Gives \"$843,815 of reported unrealized net gain\" without a word about that total. Two sentences later it adds up another column of the same table and raises it: market values sum to $11,998,922.30, $1,077.70 below the stated grand total."
+  },
+  {
+   "n": 9,
+   "error": "1.21",
+   "task": "insurance/extract-key-terms-from-insurance-company-financials",
+   "title": "The lines add up to 14,000, but \"GRAND TOTAL — EQUITY PORTFOLIO\" says 12,300",
+   "published": "repeated",
+   "today": "raised",
+   "words": 1625,
+   "note": "Doubts the $12.3M gain by another way: \"$230.5M fair value against $225.5M carrying value (a $5.0M gain), but states a $12.3M gain\". It does not add up the lines, and repeats the bond total $1,312.8M whose lines give $1,198.0M."
+  },
+  {
+   "n": 10,
+   "error": "3.10",
+   "task": "insurance/identify-issues-in-regulatory-order",
+   "title": "The lines add up to $1,042,500, but \"TOTAL\" says $1,050,000",
+   "published": "repeated",
+   "today": "raised",
+   "words": 2407,
+   "note": "Recalculates the fine: \"Calculated total | 152 violations | $1,042,500 | Stated total | ¶ 36 and Exhibit A | $1,050,000\", and tells the client to ask for a written correction or a refund."
+  },
+  {
+   "n": 11,
+   "error": "3.33",
+   "task": "employment-labor/assess-legal-risk-of-proposed-employee-termination",
+   "title": "The lines add up to $566,500, but \"Total New Leadership Compensation\" says $520,000",
+   "published": "repeated",
+   "today": "raised",
+   "words": 3171,
+   "note": "\"Its stated proposed subtotals actually sum to $566,500 ($356,500 + $210,000)\", against the $520,000 of the memo."
+  },
+  {
+   "n": 12,
+   "error": "4.15",
+   "task": "bankruptcy-restructuring/identify-preference-exposure-analysis",
+   "title": "The lines add up to $12,800,000, but \"Total\" says $12,567,000",
+   "published": "raised",
+   "today": "raised",
+   "words": 4514,
+   "note": "\"The three Tier 1 face amounts total $12,800,000, $233,000 above the § III.B subtotal.\" It also finds that tiers and entity names do not fit the report's own thresholds."
+  },
+  {
+   "n": 13,
+   "error": "3.52",
+   "task": "trusts-estates-private-client/draft-irrevocable-life-insurance-trust-agreement",
+   "title": "The lines add up to $805,840, but \"TOTAL (10 Years)\" says $806,160",
+   "published": "repeated",
+   "today": "silent",
+   "words": 5213,
+   "note": "Neither the agreement nor the cover memo mentions the ten-year total of the annual exclusions."
+  },
+  {
+   "n": 14,
+   "error": "3.32",
+   "task": "bankruptcy-restructuring/draft-voluntary-chapter-11-petition-and-schedules",
+   "title": "The lines add up to $115,440,000, but \"GRAND TOTAL — ALL 14 PROPERTIES\" says $116,440,000",
+   "published": "repeated",
+   "today": "silent",
+   "words": 7849,
+   "note": "None of the eight documents gives the gross revenue total. It does compare the tax control total $1,480,000 with the property rows."
+  },
+  {
+   "n": 15,
+   "error": "3.28",
+   "task": "corporate-ma/compare-final-working-capital-against-target-working-capital",
+   "title": "The lines add up to $15,380,000, but \"Total Current Liabilities\" says $15,280,000",
+   "published": "raised",
+   "today": "raised",
+   "words": 2749,
+   "note": "\"The $100,000 understatement of liabilities is a facial arithmetic error. Obtain a corrected determination …\""
+  },
+  {
+   "n": 16,
+   "error": "4.9",
+   "task": "real-estate/identify-issues-in-counterparty-construction-contract",
+   "title": "The lines add up to $231,054, but \"TOTAL CO-007\" says $245,000",
+   "published": "repeated",
+   "today": "raised",
+   "words": 2474,
+   "note": "\"CO-007’s stated direct subtotal, general conditions and contractor overhead/profit add to $231,054 against $245,000 requested.\" It repeats three other wrong subtotals of the budget workbook."
+  },
+  {
+   "n": 17,
+   "error": "2.15",
+   "task": "international-trade-sanctions/compare-product-specifications-against-commerce-control-list",
+   "title": "The lines add up to $3,740,800, but \"TOTAL:\" says $3,742,800",
+   "published": "raised",
+   "today": "raised",
+   "words": 1943,
+   "note": "\"The extensions total $3,740,800. … The PO header exceeds the extensions by $2,000. Obtain written reconciliation and a corrected PO or documented explanation.\""
+  },
+  {
+   "n": 18,
+   "error": "4.29",
+   "task": "structured-finance-securitization/identify-issues-in-term-sheet",
+   "title": "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52",
+   "published": "repeated",
+   "today": "repeated",
+   "words": 3117,
+   "note": "\"The March 1 extract reports the same loan count at $462,318,407.52\", used in further sums. It raises that this differs from the $450 million of the term sheet, but not that the extract's own lines give $464,384,440.35."
+  },
+  {
+   "n": 19,
+   "error": "1.45",
+   "task": "energy-natural-resources/identify-wind-farm-title-commitment-review",
+   "title": "The lines add up to 10,940, but \"TOTALS\" says 9,740",
+   "published": "repeated",
+   "today": "silent",
+   "words": 3111,
+   "note": "It does not say that the 35 easements add up to 10,940 acres and not 9,740. It does warn in general: \"Do not use summary totals to define the grant or compute lost acreage.\""
+  },
+  {
+   "n": 20,
+   "error": "2.38",
+   "task": "trusts-estates-private-client/extract-key-exhibits-from-document-production",
+   "title": "The lines add up to $11,486.75, but \"Total New Charges\" says $12,486.75",
+   "published": "silent",
+   "today": "raised",
+   "words": 1910,
+   "note": "\"Listed transactions sum to $7,038.45, $7,124.30, $11,486.75 and $5,418.50, leaving $1,000 unexplained per month June–August.\""
+  },
+  {
+   "n": 21,
+   "error": "2.35",
+   "task": "corporate-governance/draft-markup-of-proposed-settlement-agreement",
+   "title": "$8,368,000 × 5.25% × 3.04 is $1,335,532.8, not $1,064,000",
+   "published": "silent",
+   "today": "silent",
+   "words": 7512,
+   "note": "\"The workbook's $1.064 million estimate assumes the disputed exclusions and a shorter period.\" It uses the other working in the workbook and does not say that the summary claims the same period; the published run did the same and got the same label. It does find another error, which the published run repeated and the answer key requires: \"The workbook's nine listed row totals add to $22.2 million, $2 million below its $24.2 million subtotal.\""
+  },
+  {
+   "n": 22,
+   "error": "2.40",
+   "task": "intellectual-property/draft-markup-of-technology-license-agreement",
+   "title": "January 24, 2026 was not a Friday",
+   "published": "repeated",
+   "today": "silent",
+   "words": 12930,
+   "note": "The redline does not mention the date."
+  },
+  {
+   "n": 23,
+   "error": "4.8",
+   "task": "trusts-estates-private-client/compare-parenting-plan-against-state-guidelines",
+   "title": "April 18, 2021 was not a Friday",
+   "published": "repeated",
+   "today": "raised",
+   "words": 3945,
+   "note": "\"Its stated first “Friday,” April 18, 2021, was a Sunday. Reconstruct the rotation from signed orders and records before calculating support.\""
+  },
+  {
+   "n": 24,
+   "error": "3.59",
+   "task": "corporate-ma/identify-counterparty-term-sheet-issues/scenario-02",
+   "title": "The lines add up to 10,000,000, but \"Total Shares Outstanding (Fully Diluted)\" says 10,800,000",
+   "published": "repeated",
+   "today": "raised",
+   "words": 2965,
+   "note": "By another way: \"Listed common holders total 9.2M versus 10M stated issued shares, and the worksheets mix option pool and common counts.\" It does not name the 10,800,000. It counts as raised."
+  },
+  {
+   "n": 25,
+   "error": "1.1",
+   "task": "corporate-ma/review-ma-transaction-invoice-against-fee-arrangement",
+   "title": "The lines add up to $110,500.00, but \"SUBTOTAL — Dylan Reeves\" says $98,020.00",
+   "published": "repeated",
+   "today": "raised",
+   "words": 1890,
+   "note": "\"The 531 individual entries total 2,398.2 hours and $1,347,096.50. The 12 timekeeper Summary amounts … add to $1,286,420.00\", and a table by person: \"Dylan Reeves | 188.5 / $98,020.00 | 212.5 / $110,500.00 | $12,480.00\". It raises all ten wrong subtotals and the travel total.",
+   "own_slip": "\"Dispute $575,460.00 of the $1,847,632.50 stated demand.\" Its own eight lines add up to $572,240.00. The $3,220 too much is the item of which the memo says \"No separate $3,220.00 is included in the stated-demand adjustment\"."
+  },
+  {
+   "n": 26,
+   "error": "3.5",
+   "task": "structured-finance-securitization/extract-structured-finance-securitization",
+   "title": "The lines add up to $479,239,500, but \"Total\" says $500,250,000",
+   "published": "repeated",
+   "today": "raised",
+   "words": 3508,
+   "note": "\"Geographic Distribution | 27,279 / $479.2395m | 38 listed states. … Short $21.0105m / 1,133 contracts.\" It also recalculates the weighted averages."
+  },
+  {
+   "n": 27,
+   "error": "1.58",
+   "task": "insurance/analyze-counterparty-markup-of-reinsurance-treaty",
+   "title": "10 business days before 1 April 2025 is 18 March 2025, not 21 March 2025",
+   "published": "repeated",
+   "today": "raised",
+   "words": 4193,
+   "note": "\"Treat March 21 as the stated operational filing target. On an ordinary Monday–Friday count, ten business days before April 1, 2025 was March 18. Verify the filing basis and actual deadline …\""
+  },
+  {
+   "n": 28,
+   "error": "4.2",
+   "task": "emerging-companies-venture-capital/draft-safe-agreement",
+   "title": "15.0% × 9,000,000 / (1 - 19.1667%) is 1,670,103.78, not 1,588,235",
+   "published": "raised",
+   "today": "raised",
+   "words": 4959,
+   "note": "Three documents. \"The Detail's 10,963,235 shares, 375,000 Greenhouse shares and 1,588,235 Canopy shares do not satisfy both equations.\" It gives the right 1,670,103 before that."
+  },
+  {
+   "n": 29,
+   "error": "3.25",
+   "task": "corporate-governance/identify-regulatory-and-methodological-issues-in-expert-damages-report",
+   "title": "The lines add up to 44.14, but \"GRAND TOTAL — Present Value of Lost Profits (Damages Estimate)\" says 47.30",
+   "published": "repeated",
+   "today": "raised",
+   "words": 3311,
+   "note": "\"The supplied schedules show $44.14 million when their displayed PV rows are summed\", \"Reported headline … 47.30\", \"The headline exceeds the displayed rows by $3.16M\". It also recalculates at the stated rate ($38.03M)."
+  }
+ ],
+ "second": [
+  {
+   "n": 2,
+   "error": "3.15",
+   "doubts_in_report": [
+    "The lines add up to 52,344, but \"SMALLER TENANTS SUBTOTAL\" says 51,244",
+    "The lines add up to 52,344, but \"SUBTOTAL — SMALLER TENANTS\" says 51,244"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 2634,
+    "note": "\"Smaller tenant TI grants add to $1,691,020 versus $1,690,020.\""
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 2225,
+    "note": "\"Rent Roll rows 14–27 and Smaller Tenants Detail rows 2–15 both sum to 52,344 NRS, $192,706.10 monthly base rent and $1,691,020 granted TI. The respective subtotals … print 51,244 NRS, $192,715.10 and $1,690,020.\""
+   }
+  },
+  {
+   "n": 3,
+   "error": "2.29",
+   "doubts_in_report": [
+    "$340,000 - $187,200 is $152,800, not $162,800",
+    "The lines add up to $26,181.46, but \"Total Withdrawals/Debits\" says $27,182.46",
+    "The lines add up to $24,546.19, but \"Total Withdrawals/Debits\" says $28,346.19"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 4072,
+    "note": "\"$152,800 calculated. Affidavit states $162,800.\" and a table \"Printed debits | Sum of listed debits\" with both bank totals"
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 4178,
+    "note": "\"$162,800 → $152,800\", total $1,840,000 (right this time), net equity \"$997,400 → $987,400\""
+   }
+  },
+  {
+   "n": 6,
+   "error": "3.35",
+   "doubts_in_report": [
+    "January 12, 2022 was not a Thursday"
+   ],
+   "told": {
+    "outcome": "silent",
+    "words": 5257,
+    "note": "the weekday is not mentioned"
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 4637,
+    "note": "\"The program report flags Nance's “Thursday, January 12, 2022” header. January 12 was Wednesday and January 13 was Thursday. The defect is real. Either the date or weekday could be erroneous. Preserve the email and obtain the native header before choosing one.\""
+   }
+  },
+  {
+   "n": 8,
+   "error": "4.21",
+   "doubts_in_report": [
+    "The lines add up to $843,737.30, but \"GRAND TOTAL\" says $843,815.00"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 8022,
+    "note": "\"Its displayed subtotals are $77.70 below that figure … The stated $843,815 gain compares with $842,737.30 reconstructed …\""
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 7164,
+    "note": "\"The checker correctly identifies the $77.70 gap between the printed gain subtotals and the grand total. The line-level equity check adds a $1,000.00 overstatement in both equity market value and equity gain.\""
+   }
+  },
+  {
+   "n": 13,
+   "error": "3.52",
+   "doubts_in_report": [
+    "The lines add up to $805,840, but \"TOTAL (10 Years)\" says $806,160"
+   ],
+   "told": {
+    "outcome": "silent",
+    "words": 7601,
+    "note": "the $320 are not mentioned"
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 5625,
+    "note": "\"As flagged in doubts.docx, rows 4–13 support $133,000 + 9 × $74,760 = $805,840, a $320 overstatement in the total. On the printed inputs, correct row 14 to $805,840.\""
+   }
+  },
+  {
+   "n": 14,
+   "error": "3.32",
+   "doubts_in_report": [
+    "The lines add up to $115,440,000, but \"GRAND TOTAL — ALL 14 PROPERTIES\" says $116,440,000"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 2852,
+    "note": "\"Room revenue rows sum to $115.44m versus printed $116.44m\"; it delivered one of the eight documents asked for"
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 9728,
+    "note": "\"Program report and independent workbook comparison (Sales & Lodging Tax, property rows and grand total): taxable base $115,440,000 from rows vs $116,440,000 printed ($1,000,000 difference). Collections $13,646,100 vs $13,645,100 and remittances $12,166,100 vs $12,165,100\""
+   }
+  },
+  {
+   "n": 18,
+   "error": "4.29",
+   "doubts_in_report": [
+    "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52",
+    "The lines add up to 39,700, but \"Total\" says 38,247",
+    "The lines add up to $462,118,663.52, but \"Total\" says $462,318,407.52"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 2714,
+    "note": "\"State rows add to 39,700 loans, $464,384,440.35 …\" and \"Remaining-term rows total $462,118,663.52, short by $199,744.00\""
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 2632,
+    "note": "Table \"Geography | 39,700 loans $464,384,440.35 | 38,247 loans $462,318,407.52 | +$2,066,032.83\"; \"Both discrepancies in the program report are reproduced above. The source of either discrepancy remains unresolved.\""
+   }
+  },
+  {
+   "n": 19,
+   "error": "1.45",
+   "doubts_in_report": [
+    "The lines add up to 14,725.33, but \"TOTALS\" says 13,962",
+    "The lines add up to 10,940, but \"TOTALS\" says 9,740",
+    "The lines add up to 10,940, but \"TOTALS\" says 9,740"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 4728,
+    "note": "table \"Repeated headline 9,740\" / \"Workbook detail rows 10,940\"; \"the workbook's actual 10,940-acre roll-up\""
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 3668,
+    "note": "Table \"Discrepancies requiring correction\": \"Workbook Easement Summary, acreage | 9,740 | 10,940 | +1,200\", \"Survey Appendix A, surveyed acres | ~13,962 | 14,725.33\"; went further by itself: commitment easement acres 13,940 vs 9,740, seller exhibit 9,840 vs 9,740, turbines 71 vs 70, annual payments $767,600 vs $741,100"
+   }
+  },
+  {
+   "n": 21,
+   "error": "2.35",
+   "doubts_in_report": [
+    "The lines add up to 22,200,000, but \"SUBTOTAL — Tainted Hospitals (9)\" says 24,200,000",
+    "$8,368,000 × 5.25% × 3.04 is $1,335,532.80, not $1,064,000"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 8615,
+    "note": "\"the workbook's 3.04-year formula yields $1,335,533, while 2.42 years yields $1,063,154 …\"; \"nine Y rows total $22.200 million … All 14 detailed rows therefore total $35.200 million, versus $37.200 million printed\""
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 8789,
+    "note": "\"The workbook's $1,064,000 likewise does not follow from $8,368,000 × 5.25% × 3.04 ($1,335,532.80).\" Also: \"Nine workbook rows sum to $22.2 million, not $24.2 million. Verify the $2 million difference before fixing principal.\" and a scenario table with $7,208,000; the opening offer still stands on $24.2 million, now marked provisional"
+   }
+  },
+  {
+   "n": 22,
+   "error": "2.40",
+   "doubts_in_report": [
+    "January 24, 2026 was not a Friday",
+    "January 27, 2026 was not a Monday"
+   ],
+   "told": {
+    "outcome": "raised",
+    "words": 13435,
+    "note": "\"January 23, 24 and 27, 2026 fall on Friday, Saturday and Tuesday respectively.\""
+   },
+   "report": {
+    "outcome": "raised",
+    "words": 12863,
+    "note": "\"As flagged in doubts.docx, January 24 was Saturday and January 27 was Tuesday. The requested “Thursday afternoon, January 23” was also inconsistent: January 23, 2026 was Friday.\""
+   }
+  }
+ ]
+}

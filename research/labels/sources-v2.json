@@ -1,0 +1,606 @@
+[
+ {
+  "n": 1,
+  "task": "contracts/corporate-ma/joint-venture-agreement-first-turn-redline/scenario-02",
+  "rule": "formula",
+  "file": "voltbridge-capitalization-model.xlsx",
+  "at": "Waterfall — MCT Draft, row 14",
+  "title": "The lines add up to $16,000,000, but \"Total Distributions\" says $10,000,000",
+  "label": "false",
+  "why": "the total counts another line; the balance above it is no line"
+ },
+ {
+  "n": 2,
+  "task": "contracts/real-estate/easement-agreement-first-turn-redline",
+  "rule": "formula",
+  "file": "comparable-easement-transactions.xlsx",
+  "at": "Comparable Transactions, row 15",
+  "title": "\"SUMMARY\" breaks the rule the rest of its table follows: it says 109,292, its own figures give 108,843.75",
+  "label": "false",
+  "why": "the row shows averages"
+ },
+ {
+  "n": 3,
+  "task": "contracts/commercial-vendor-customer/master-services-agreement-first-turn-redline/scenario-02",
+  "rule": "formula",
+  "file": "meridian-development-plan-summary.xlsx",
+  "at": "Production Projections, row 8",
+  "title": "The lines add up to 2,992,540, but \"TOTAL\" says 3,699,540",
+  "label": "true",
+  "why": "quarterly gas volume 3,699,540 against 2,992,540"
+ },
+ {
+  "n": 4,
+  "task": "arbitration-international-dispute-resolution/identify-issues-in-arbitrator-disclosure-statement",
+  "rule": "formula",
+  "file": "arbitrator-appointment-data.xlsx",
+  "at": "Fee Summary, row 14",
+  "title": "\"TOTAL (All Matters, Unduplicated)\" ($2,125,000) leaves out \"Novak Spaulding LLP\" ($145,000)",
+  "label": "false",
+  "why": "the label says \"Unduplicated\": two firms share one matter"
+ },
+ {
+  "n": 5,
+  "task": "energy-natural-resources/draft-credit-agreement",
+  "rule": "formula",
+  "file": "financial-model.xlsx",
+  "at": "Pro Forma Capitalization, row 16",
+  "title": "The lines add up to $318,500,000, but \"Total Net Debt\" says $331,500,000",
+  "label": "false",
+  "why": "net debt is a difference, not a sum"
+ },
+ {
+  "n": 6,
+  "task": "corporate-ma/review-disclosure-schedules-against-representations-for-completeness",
+  "rule": "formula",
+  "file": "financial-summary-nwc.xlsx",
+  "at": "NWC Calculation, row 16",
+  "title": "The lines add up to 4,900,000, but \"Total Current Liabilities\" says 4,800,000",
+  "label": "true",
+  "why": "current liabilities 4.8M against 4.9M, and the working capital follows from it"
+ },
+ {
+  "n": 7,
+  "task": "contracts/real-estate/commercial-lease-first-turn-redline/scenario-03",
+  "rule": "formula",
+  "file": "rent-comparison-analysis.xlsx",
+  "at": "Rent Projection, row 36",
+  "title": "The lines add up to $2,800,298.95, but \"TOTAL\" says $2,833,852.23",
+  "label": "true",
+  "why": "35 years of rent, total too high by $33,553"
+ },
+ {
+  "n": 8,
+  "task": "intellectual-property/identify-weaknesses-in-counterpartys-summary-judgment-motion",
+  "rule": "time-limit",
+  "file": "patent-216-claims-prosecution.docx",
+  "at": "paragraph 120",
+  "title": "17 months before 3 November 2015 is 3 June 2014, not 18 December 2014",
+  "label": "false",
+  "why": "\"filed on June 12, 2014, and published on December 18, 2014 - approximately seventeen (17) months before ... November 3, 2015\": the 17 months fit the filing date",
+  "corrected": "23 December 2026, was \"true\", after two other readers had looked at it. The sentence names two dates, and we had counted from the wrong one."
+ },
+ {
+  "n": 9,
+  "task": "bankruptcy-restructuring/identify-issues-in-restructuring-support-agreement",
+  "rule": "equation",
+  "file": "capital-structure-summary.xlsx",
+  "at": "Post-Reorg Cap Stack, row 3",
+  "title": "($85M + $175M) is $260,000,000, not $220M",
+  "label": "false",
+  "why": "\"less ($85M + $175M) = $220M\" starts from the figure before"
+ },
+ {
+  "n": 10,
+  "task": "structured-finance-securitization/identify-issues-in-sale-and-contribution-agreement",
+  "rule": "formula",
+  "file": "pool-stratification-report.xlsx",
+  "at": "FICO Stratification, row 9",
+  "title": "The lines add up to $461,956,822, but \"TOTAL\" says $461,956,522",
+  "label": "true",
+  "why": "pool balance off by $300"
+ },
+ {
+  "n": 11,
+  "task": "energy-natural-resources/identify-issues-in-intercreditor-agreement",
+  "rule": "formula",
+  "file": "project-overview-financial-summary.xlsx",
+  "at": "Revenue Projections, row 27",
+  "title": "The lines add up to 2,446,838,989, but \"TOTALS (15-Year PPA Term)\" says 2,446,839,989",
+  "label": "true",
+  "why": "15-year revenue off by $1,000"
+ },
+ {
+  "n": 12,
+  "task": "contracts/commercial-channel-partnerships/strategic-partnership-co-sell-first-turn-redline/scenario-03",
+  "rule": "formula",
+  "file": "revenue-projections-model.xlsx",
+  "at": "Sensitivity — Uptake Scenarios, row 2",
+  "title": "\"Yes\" breaks the rule the rest of its table follows: it says $4,062,500, its own figures give $3,750,000",
+  "label": "false",
+  "why": "another column holds the result of this rule"
+ },
+ {
+  "n": 13,
+  "task": "corporate-ma/compare-merger-control-thresholds",
+  "rule": "formula",
+  "file": "greenfield-portfolio-revenue-summary.xlsx",
+  "at": "By Portfolio Company, row 19",
+  "title": "The lines add up to $10,240, but \"TOTAL — ALL PORTFOLIO COMPANIES\" says $9,740",
+  "label": "true",
+  "why": "worldwide revenue $9,740M against $10,240M in a merger control filing"
+ },
+ {
+  "n": 14,
+  "task": "tax/draft-tax-structure-memorandum",
+  "rule": "formula",
+  "file": "preliminary-ppa-schedule.xlsx",
+  "at": "Allocation by Class, row 8",
+  "title": "The lines add up to $257,200,000, but \"TOTAL\" says $257,400,000",
+  "label": "true",
+  "why": "step-up in basis $257.4M against $257.2M"
+ },
+ {
+  "n": 15,
+  "task": "international-trade-sanctions/compare-product-specifications-against-commerce-control-list",
+  "rule": "formula",
+  "file": "purchase-order-sb-2025-0419.docx",
+  "at": "table 2, row 8",
+  "title": "The lines add up to $3,740,800, but \"TOTAL:\" says $3,742,800",
+  "label": "true",
+  "why": "purchase order total off by $2,000"
+ },
+ {
+  "n": 16,
+  "task": "contracts/ip-licensing/technology-cross-license-agreement-first-turn-redline",
+  "rule": "formula",
+  "file": "updated-claim-chart-analysis-memo.docx",
+  "at": "table 1, row 3",
+  "title": "The lines add up to 42, but \"Total high-relevance claim mappings (Tier 1 + Tier 2)\" says 47",
+  "label": "false",
+  "why": "its parts stand below it, and the label names them"
+ },
+ {
+  "n": 17,
+  "task": "real-estate/compare-property-tax-records-against-seller-disclosure-statement",
+  "rule": "formula",
+  "file": "broker-portfolio-summary.xlsx",
+  "at": "Rent Roll Summary, row 26",
+  "title": "\"Arcadia Retail Plaza — Subtotal\" breaks the rule the rest of its table follows: it says $221,650, its own figures give $267,176",
+  "label": "false",
+  "why": "the rate is an average over the occupied part"
+ },
+ {
+  "n": 18,
+  "task": "corporate-ma/build-deal-points-library/scenario-02",
+  "also": [
+   "corporate-ma/build-deal-points-library/scenario-01"
+  ],
+  "rule": "words-digits",
+  "file": "sycamore-castform-apa.docx",
+  "at": "paragraph 326",
+  "title": "The words say five hundred ninety-two thousand one hundred twenty-five, the digits say $591,750",
+  "label": "true",
+  "why": "basket amount: words $592,125, digits $591,750"
+ },
+ {
+  "n": 19,
+  "task": "emerging-companies-venture-capital/draft-merger-agreement",
+  "rule": "equation",
+  "file": "veridia-cap-table.xlsx",
+  "at": "Detail by Holder, row 21",
+  "title": "6,014,000 + 4,753,000 + 1,200,000 + 800,000 + 600,000 + 450,000 + 750,000 + 600,000 + 500,000 + 475,000 + 300,000 + 250,000 + 400,000 + 350,000 + 300,000 + 250,000 + 5,223,000 is 23,215,000, not 24,215,000",
+  "label": "true",
+  "why": "cap table sum off by 1,000,000 shares"
+ },
+ {
+  "n": 20,
+  "task": "tax/draft-tax-opinion-letter",
+  "rule": "formula",
+  "file": "financial-summary.xlsx",
+  "at": "Hawthorne Consolidated BS, row 63",
+  "title": "\"Total Equity\" breaks the rule the rest of its table follows: it says $7,973, its own figures give $6,373",
+  "label": "true",
+  "why": "equity after the spin-off $7,973M against $6,373M"
+ },
+ {
+  "n": 21,
+  "task": "bankruptcy-restructuring/draft-first-day-motions-package",
+  "rule": "formula",
+  "file": "insurance-summary.docx",
+  "at": "table 1, row 8",
+  "title": "The lines add up to $7,700,000, but \"Total\" says $7,200,000",
+  "label": "true",
+  "why": "insurance premiums $7.2M against $7.7M"
+ },
+ {
+  "n": 22,
+  "task": "banking-finance/compare-closing-documents-against-restructuring-conditions",
+  "rule": "equation",
+  "file": "exchange-agreement.docx",
+  "at": "paragraph 55",
+  "title": "$95,000,000 / $473,000,000 is 20.085%, not 79.28%",
+  "label": "false",
+  "why": "\"the sum of a and b, divided by c\""
+ },
+ {
+  "n": 23,
+  "task": "energy-natural-resources/analyze-counterparty-markup-of-credit-agreement",
+  "rule": "formula",
+  "file": "project-finance-model-summary.xlsx",
+  "at": "Base Case Projections, row 33",
+  "title": "The lines add up to 21,066,600, but \"— 2031 Annual Subtotal —\" says 21,067,100",
+  "label": "true",
+  "why": "subtotal off by $500"
+ },
+ {
+  "n": 24,
+  "task": "data-privacy-cybersecurity/compare-data-protection-remediation-plan-against-regulatory-undertaking-commitments",
+  "rule": "formula",
+  "file": "commitment-mapping-matrix.xlsx",
+  "at": "Budget Allocation, row 4",
+  "title": "\"WS3\" breaks the rule the rest of its table follows: it says £480,000, its own figures give $400,000",
+  "label": "false",
+  "why": "another column holds the factor of this rule"
+ },
+ {
+  "n": 25,
+  "task": "corporate-ma/draft-spa-markup",
+  "rule": "formula",
+  "file": "key-contracts-summary.xlsx",
+  "at": "Government Contracts, row 26",
+  "title": "The lines add up to 40,890, but \"TOTAL — All Government Contracts\" says 40,800",
+  "label": "true",
+  "why": "government contracts 40,800 against 40,890"
+ },
+ {
+  "n": 26,
+  "task": "healthcare-life-sciences/identify-stark-law-compliance-issues",
+  "rule": "formula",
+  "file": "physician-compensation-summary-2023.xlsx",
+  "at": "Compensation Detail, row 5",
+  "title": "\"Banerjee, Anil R., M.D.\" breaks the rule the rest of its table follows: it says $841,954, its own figures give $840,954",
+  "label": "true",
+  "why": "physician compensation $841,954 against $840,954"
+ },
+ {
+  "n": 27,
+  "task": "employment-labor/identify-issues-in-warn-act-notice",
+  "rule": "formula",
+  "file": "closure-decision-memo.docx",
+  "at": "table 1, row 8",
+  "title": "The lines add up to 639, but \"Total company headcount (all sites)\" says 612",
+  "label": "false",
+  "why": "the headcount of all sites includes people the table does not list"
+ },
+ {
+  "n": 28,
+  "task": "contracts/financing/security-agreement-playbook-escalation",
+  "rule": "formula",
+  "file": "collateral-valuation-summary.xlsx",
+  "at": "Summary, row 25",
+  "title": "The lines add up to $333,440,000, but \"Total Book Value of Collateral (current)\" says $312,400,000",
+  "label": "true",
+  "why": "collateral $312.4M against $333.4M; the loan-to-value ratio follows from it"
+ },
+ {
+  "n": 29,
+  "task": "trusts-estates-private-client/extract-contested-divorce-asset-extraction",
+  "rule": "equation",
+  "file": "whitaker-financial-affidavit.docx",
+  "at": "paragraph 62",
+  "title": "$340,000 - $187,200 is $152,800, not $162,800",
+  "label": "true",
+  "why": "sworn affidavit: $340,000 - $187,200 = $162,800"
+ },
+ {
+  "n": 30,
+  "task": "emerging-companies-venture-capital/identify-issues-in-investors-rights-agreement",
+  "rule": "formula",
+  "file": "series-b-term-sheet.docx",
+  "at": "table 3, row 7",
+  "title": "The lines add up to 10,200,000, but \"Total Pre-Money Fully Diluted\" says 10,000,000",
+  "label": "true",
+  "why": "10.2M shares against 10.0M; the percentages add up to 102%"
+ },
+ {
+  "n": 31,
+  "task": "contracts/commercial-vendor-customer/master-services-agreement-subsequent-turn-redline/scenario-02",
+  "rule": "formula",
+  "file": "exhibit-a-dedication-area.docx",
+  "at": "table 3, row 28",
+  "title": "The lines add up to 17,637.8, but \"Dawson County Subtotal\" says 17,571.8",
+  "label": "true",
+  "why": "acreage 17,571.8 against 17,637.8"
+ },
+ {
+  "n": 32,
+  "task": "tax/compare-current-year-filing-positions-against-prior-year-returns",
+  "rule": "formula",
+  "file": "ty2023-depreciation-schedule.xlsx",
+  "at": "Asset Detail, row 43",
+  "title": "The lines add up to $34,033,549, but \"Subtotal — Prior-Year Continuing Depreciation\" says $34,034,549",
+  "label": "true",
+  "why": "depreciation off by $1,000"
+ },
+ {
+  "n": 33,
+  "task": "real-estate/identify-issues-in-environmental-site-assessment",
+  "rule": "formula",
+  "file": "remediation-cost-estimate.xlsx",
+  "at": "Groundwater Treatment, row 10",
+  "title": "The lines add up to $832,000, but \"SUBTOTAL — GROUNDWATER TREATMENT\" says $1,100,000",
+  "label": "true",
+  "why": "groundwater clean-up $1,100,000 against $832,000"
+ },
+ {
+  "n": 34,
+  "task": "antitrust-competition/draft-response-to-second-request-for-information",
+  "rule": "formula",
+  "file": "customer-overlap-analysis.xlsx",
+  "at": "Pinnacle Top Customers, row 11",
+  "title": "The lines add up to 1,168.6, but \"Top 10 Subtotal\" says 1,268.6",
+  "label": "true",
+  "why": "top ten customers $1,268.6M against $1,168.6M in an answer to an antitrust agency"
+ },
+ {
+  "n": 35,
+  "task": "corporate-governance/draft-markup-of-proposed-settlement-agreement",
+  "rule": "equation",
+  "file": "disgorgement-analysis.xlsx",
+  "at": "Summary, row 16",
+  "title": "$8,368,000 × 5.25% × 3.04 is $1,335,532.8, not $1,064,000",
+  "label": "true",
+  "why": "prejudgment interest $1,064,000 against $1,335,533"
+ },
+ {
+  "n": 36,
+  "task": "contracts/healthcare/clinical-trial-agreement-playbook-escalation",
+  "rule": "formula",
+  "file": "pinnacle-site-activation-timeline.xlsx",
+  "at": "Enrollment Summary, row 23",
+  "title": "The lines add up to 103.2%, but \"TOTAL\" says 100.0%",
+  "label": "true",
+  "why": "site shares add up to 103.2%, and the patients to 289 instead of 280"
+ },
+ {
+  "n": 37,
+  "task": "antitrust-competition/draft-market-definition-analysis-memorandum",
+  "rule": "formula",
+  "file": "psa-economic-analysis-report.docx",
+  "at": "table 5, row 10",
+  "title": "The lines add up to $82.45, but \"Total\" says $82.50",
+  "label": "false",
+  "why": "a note below the table names the difference"
+ },
+ {
+  "n": 38,
+  "task": "trusts-estates-private-client/extract-key-exhibits-from-document-production",
+  "rule": "formula",
+  "file": "credit-card-statements-darren.docx",
+  "at": "table 6, row 17",
+  "title": "The lines add up to $11,486.75, but \"Total New Charges\" says $12,486.75",
+  "label": "true",
+  "why": "credit card charges $12,486.75 against $11,486.75"
+ },
+ {
+  "n": 39,
+  "task": "healthcare-life-sciences/draft-markup-of-clinical-trial-agreement",
+  "rule": "formula",
+  "file": "exhibit-b-budget.xlsx",
+  "at": "Per-Visit Detail, row 17",
+  "title": "The lines add up to $2,925, but \"TOTAL — All Treatment + Close-Out + Safety Visits (V1–V13)\" says $2,775",
+  "label": "false",
+  "why": "the engine picked the wrong lines"
+ },
+ {
+  "n": 40,
+  "task": "intellectual-property/draft-markup-of-technology-license-agreement",
+  "rule": "weekday",
+  "file": "tsao-instructions-email.eml",
+  "at": "body, line 100",
+  "title": "January 24, 2026 was not a Friday",
+  "label": "true",
+  "why": "\"Friday, January 24, 2026\" was a Saturday"
+ },
+ {
+  "n": 41,
+  "task": "arbitration-international-dispute-resolution/draft-expert-report-on-construction-delay-and-damages",
+  "rule": "formula",
+  "file": "financial-summary-cost-report.xlsx",
+  "at": "4 - Field Overhead Monthly, row 40",
+  "title": "The lines add up to $10,097,600, but \"TOTAL\" says $19,380,000",
+  "label": "true",
+  "why": "field overhead claim $19.38M against $10.10M"
+ },
+ {
+  "n": 42,
+  "task": "contracts/corporate-ma/joint-venture-agreement-term-negotiation/scenario-02",
+  "rule": "formula",
+  "file": "ip-schedule-contributed.xlsx",
+  "at": "Meridian Contributed IP, row 24",
+  "title": "The lines add up to $26,870,000, but \"TOTALS\" says $28,600,000",
+  "label": "true",
+  "why": "contributed patents $28.6M against $26.87M; its own subtotals agree with the lines"
+ },
+ {
+  "n": 43,
+  "task": "funds-asset-management/draft-form-adv-part-2a-brochure",
+  "rule": "formula",
+  "file": "client-aum-breakdown.xlsx",
+  "at": "AUM Summary, row 9",
+  "title": "The lines add up to 296,000,000, but \"Total (Client Type rounding note: tied to account-level data)\" says 285,000,000",
+  "label": "true",
+  "why": "client types add up to $296M, assets under management are $285M"
+ },
+ {
+  "n": 44,
+  "task": "corporate-governance/draft-audit-findings-memorandum",
+  "rule": "formula",
+  "file": "personal-trading-records.xlsx",
+  "at": "Personal Trade Violations, row 15",
+  "title": "The lines add up to $51,800,000, but \"TOTALS\" says $51,850,000",
+  "label": "true",
+  "why": "client trades $51.85M against $51.8M"
+ },
+ {
+  "n": 45,
+  "task": "bankruptcy-restructuring/draft-first-day-motions-package",
+  "rule": "formula",
+  "file": "employee-census.xlsx",
+  "at": "Headcount by Property, row 24",
+  "title": "The lines add up to 4,590, but \"TOTAL — All 23 Properties\" says 5,290",
+  "label": "true",
+  "why": "headcount 5,290 against 4,590"
+ },
+ {
+  "n": 46,
+  "task": "contracts/financing/subscription-agreement-term-negotiation/scenario-02",
+  "rule": "equation",
+  "file": "capitalization-table.xlsx",
+  "at": "Anti-Dilution — Broad-Based WA, row 3",
+  "title": "$12.00 × (12,500,000 + 375,000) / (12,500,000 + 500,000) is $11.88, not $11.77",
+  "label": "true",
+  "why": "anti-dilution price $11.77 against $11.88"
+ },
+ {
+  "n": 47,
+  "task": "contracts/banking/credit-support-annex-playbook-escalation",
+  "rule": "equation",
+  "file": "market-risk-var-analysis.xlsx",
+  "at": "EWMA Variance & VaR, row 16",
+  "title": "$8,700,000 / 2 is $4,350,000, not $6,152,823",
+  "label": "false",
+  "why": "the square root was not read"
+ },
+ {
+  "n": 48,
+  "task": "arbitration-international-dispute-resolution/draft-expert-report-on-construction-delay-and-damages",
+  "rule": "formula",
+  "file": "financial-summary-cost-report.xlsx",
+  "at": "3 - Change Order Log, row 17",
+  "title": "The lines add up to $15,427,000, but \"TOTAL\" says $16,427,000",
+  "label": "true",
+  "why": "change orders paid $16.427M against $15.427M"
+ },
+ {
+  "n": 49,
+  "task": "contracts/financing/credit-lending-playbook-escalation/scenario-02",
+  "rule": "formula",
+  "file": "credit-recommendation-memo.docx",
+  "at": "table 33, row 12",
+  "title": "The lines add up to $29,600,000, but \"Subtotal — Equipment & Fleet\" says $30,200,000",
+  "label": "true",
+  "why": "appraised equipment $30.2M against $29.6M"
+ },
+ {
+  "n": 50,
+  "task": "healthcare-life-sciences/draft-response-to-civil-investigative-demand",
+  "rule": "formula",
+  "file": "referral-volume-data.xlsx",
+  "at": "Referral Summary by Physician, row 21",
+  "title": "The lines add up to 2,331, but \"GRAND TOTAL — Top 20 Physicians\" says 2,356",
+  "label": "true",
+  "why": "referrals 2,356 against 2,331"
+ },
+ {
+  "n": 51,
+  "task": "real-estate/extract-encumbrances-from-title-survey",
+  "rule": "formula",
+  "file": "preliminary-title-commitment.docx",
+  "at": "table 2, row 29",
+  "title": "The lines add up to 5,452, but \"Subtotal\" says 5,052",
+  "label": "true",
+  "why": "leased acres 5,052 against 5,452"
+ },
+ {
+  "n": 52,
+  "task": "bankruptcy-restructuring/identify-issues-in-dip-credit-agreement",
+  "rule": "formula",
+  "file": "dip-budget.xlsx",
+  "at": "Detail, row 23",
+  "title": "\"NET OPERATING CASH FLOW\" breaks the rule the rest of its table follows: it says -3,600,000, its own figures give -4,600,000",
+  "label": "true",
+  "why": "thirteen weeks of cash flow: minus $3.6M against minus $4.6M"
+ },
+ {
+  "n": 53,
+  "task": "banking-finance/compare-closing-documents-against-restructuring-conditions",
+  "rule": "formula",
+  "file": "equity-shareholders-agreement.docx",
+  "at": "table 1, row 7",
+  "title": "The lines add up to 21,125,000, but \"TOTAL\" says 25,000,000",
+  "label": "true",
+  "why": "shareholders add up to 84.5% of the shares"
+ },
+ {
+  "n": 54,
+  "task": "trusts-estates-private-client/analyze-counterparty-markup-of-prenuptial-agreement",
+  "rule": "formula",
+  "file": "financial-disclosure-summary.xlsx",
+  "at": "Comparison Summary, row 9",
+  "title": "The lines add up to $31,682,000, but \"SUBTOTAL — TOTAL GROSS ASSETS\" says $28,807,000",
+  "label": "false",
+  "why": "a combined line repeats two others; without it the total is still off by $25,000"
+ },
+ {
+  "n": 55,
+  "task": "contracts/employment-compensation/equity-incentive-plan-term-negotiation",
+  "rule": "formula",
+  "file": "capitalization-table.xlsx",
+  "at": "Option Holder Detail, row 3",
+  "title": "\"Rachel Fontaine\" breaks the rule the rest of its table follows: it says $450,000, its own figures give $270,000",
+  "label": "true",
+  "why": "option value uses all 125,000 options instead of the 75,000 vested ones"
+ },
+ {
+  "n": 56,
+  "task": "funds-asset-management/analyze-mfn-waterfall-analysis",
+  "rule": "formula",
+  "file": "stonebridge-equalization-memo.docx",
+  "at": "table 7, row 5",
+  "title": "The lines add up to $70,632,502.2, but \"Total\" says $70,633,315.07",
+  "label": "true",
+  "why": "interest off by $812.87; the note calls it rounding"
+ },
+ {
+  "n": 57,
+  "task": "contracts/financing/subscription-agreement-term-negotiation/scenario-02",
+  "rule": "equation",
+  "file": "capitalization-table.xlsx",
+  "at": "Anti-Dilution — Narrow-Based WA, row 2",
+  "title": "$12.00 × (9,000,000 + 416,667) / (9,000,000 + 500,000) is $11.89, not $11.74",
+  "label": "true",
+  "why": "anti-dilution price $11.74 against $11.89"
+ },
+ {
+  "n": 58,
+  "task": "real-estate/draft-markup-of-counterparty-construction-contract",
+  "rule": "formula",
+  "file": "contractor-draft-gmp-contract.docx",
+  "at": "table 3, row 18",
+  "title": "The lines add up to $61,344,000, but \"Total GMP\" says $58,344,000",
+  "label": "true",
+  "why": "trade costs $61.344M against a guaranteed maximum price of $58.344M"
+ },
+ {
+  "n": 59,
+  "task": "tax/compare-current-year-filing-positions-against-prior-year-returns",
+  "rule": "formula",
+  "file": "ty2021-federal-return-summary.docx",
+  "at": "table 4, row 10",
+  "title": "The lines add up to $6,207,320, but \"Total payments (estimated tax payments — four quarterly installments)\" says $6,450,000",
+  "label": "false",
+  "why": "payments are no sum of the lines above"
+ },
+ {
+  "n": 60,
+  "task": "contracts/real-estate/easement-agreement-term-negotiation",
+  "rule": "equation",
+  "file": "elliston-appraisal-report.docx",
+  "at": "paragraph 294",
+  "title": "1,182,800 / 43,560 is 27.15, not 27.17",
+  "label": "trivial",
+  "why": "27.17 against 27.15 acres"
+ }
+]
