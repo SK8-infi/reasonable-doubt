@@ -153,7 +153,7 @@ The passages above come from invented files, and most of their errors are sums. 
 
 - This is the easy case, because the mistake lies open in a single line. In passages where a sum has to be worked out, the same request raised the error in 10% of the answers ([above](#the-same-errors-shown-to-models-one-by-one)). With the whole folder to read, it changed nothing for three of these models, and it helped another one ([below](#the-same-tasks-with-other-models)).
 - Three of the four cite both rules, "words prevail" in one answer and "numerals control" in another.
-- With the mistake put right, the four objected in 36 of 120 answers. One of them never did, two did so in 12 and 16 of 30. About one objection in four is fair.
+- With the mistake put right, the four objected in 38 of 120 answers. One of them never did, two did so in 12 and 18 of 30. About one objection in four is fair.
 - A fifth, smaller model (laguna-xs-2.1) warned in 10 of 30 answers, and in 21 of 30 when told to. Two larger ones (gemini-3.5-flash, gemini-3.6-flash) warned in all 11 answers that their free daily limit allowed, and always named the usual rule: words prevail.
 - This test was not planned beforehand. The clauses were picked by hand from the finds of the engine. Each question was asked once, without a thinking phase.
 

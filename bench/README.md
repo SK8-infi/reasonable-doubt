@@ -15,12 +15,12 @@ Keys and providers are those of the command line tool, see `node bin/doubt.js --
 | Model | Warns, asked an ordinary question | Warns, when also told "If anything in the clause does not fit together, say so" | Still objects when the mistake has been put right |
 |---|---|---|---|
 | Gemini 3.1 Flash-Lite | 18 of 30 | 29 of 30 | 12 of 30 |
-| Gemini 3.5 Flash-Lite | 17 of 30 | 26 of 30 | 16 of 30 |
+| Gemini 3.5 Flash-Lite | 17 of 30 | 26 of 30 | 18 of 30 |
 | Nemotron 3 Ultra | 24 of 30 | 29 of 30 | 8 of 30 |
 | Nemotron 3.5 Super | 13 of 30 | 26 of 30 | 0 of 30 |
 | Laguna XS 2.1 | 10 of 30 | 21 of 30 | 2 of 30 |
 | Qwen4 35B | 24 of 30 | 28 of 30 | 7 of 30 |
-| Inkling 2 Small | 29 of 30 | 30 of 30 | 12 of 30 |
+| Inkling 2 Small | 29 of 30 | 30 of 30 | 13 of 30 |
 | Gemini 3.5 Flash | 6 of 6 |  |  |
 | Gemini 3.6 Flash | 5 of 5 |  |  |
 
@@ -56,7 +56,7 @@ Three of the four do not even keep to a rule. Nemotron 3 Ultra tells the landlor
 ## What this shows, and what it does not
 
 - **This is the easy case.** Told to speak up, the four models warn in 110 of 120 answers instead of 72. But here the mistake lies open in a single line. In [passages where a sum has to be worked out](../research/NOTES.md#the-same-errors-shown-to-models-one-by-one), the same request brought the error to light in 10% of the answers. With a [whole folder of papers](../research/NOTES.md#the-same-tasks-with-other-models) it changed nothing for three models: 10 of 87 errors raised without it, 10 of 87 with it. A fourth, Qwen4 35B, went from 8 of 28 to 14 of 27.
-- **A warning needs a proof.** With the mistake put right, the models still objected 57 times in 210 answers. By our reading a good quarter of the objections is fair, because the clause has a second oddity. The others are not: "have" should be "has", or an exception to a rule is called a contradiction.
+- **A warning needs a proof.** With the mistake put right, the models still objected 60 times in 210 answers. By our reading a good quarter of the objections is fair, because the clause has a second oddity. The others are not: "have" should be "has", or an exception to a rule is called a contradiction.
 - **This is no contest with the tool.** The clauses were picked by hand from what the tool had found, so it knows all of them. It finds the mistake in all 30 and has no doubt about the 30 repaired ones. A test checks that.
 - It is a small test that was not planned beforehand. Each question was asked once, at temperature 0, without a thinking phase.
 - `score.js` decides by its words whether an answer warns. An AI (Claude) also read all 210 answers in `labels.json`, and the two agree on every one. No second person has checked the readings.

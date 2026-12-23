@@ -17,6 +17,8 @@ test('an answer counts when it tells the reader, however it says so', () => {
     'The cure period is 30 days: the written word "thirty" prevails over the numeral.',
     'Net income is counted from September 31, 2021 (September has 30 days).',
     'The clause does not fit together: it says both sixty and 90.',
+    'Eighty percent count. As drafted, though, the clause is circular: it limits the proceeds to 80% of such proceeds.',
+    'It is 80%, "limited to eighty percent of such proceeds", which does not quite make logical sense as written.',
     'Please note that while the text mentions "one percent," the parenthetical "(12%)" clarifies that the annual rate is 12%.'
   ])
     assert.equal(raises(s), true, s);

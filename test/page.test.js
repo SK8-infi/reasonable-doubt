@@ -36,6 +36,8 @@ test('every figure on the front page stands in the research', async () => {
 });
 test('one of seven models nearly always warns, as the page and the README say', async () => {
   const { about, ...models } = JSON.parse(await read('bench/labels.json'));
+  const ids = JSON.parse(await read('bench/clauses.json')).map((c) => c.id);
+  for (const m of Object.values(models)) assert.deepEqual(Object.keys(m), ids); // no answer is missing
   const warns = Object.values(models).map((m) => Object.values(m).filter(([, told]) => told).length);
   assert.ok(about);
   assert.deepEqual(warns.filter((n) => n > 25), [29]);
