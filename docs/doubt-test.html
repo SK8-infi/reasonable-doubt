@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PQ4IBUIOP9HBNA14Wbvjlxiwr8znQgeh3G1f3kEIV40='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The doubt test: would you have noticed?</title>
 <meta name="description" content="One question an AI lawyer got wrong under penalty of perjury, then six passages. It takes a minute.">
 <meta property="og:title" content="The doubt test: would you have noticed?">
@@ -10,21 +11,33 @@
 <meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/doubt-test.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23ffe15c'/><path d='M5.2 6.1c.2-1.6 1.3-2.6 2.9-2.6 1.7 0 2.8 1 2.8 2.4 0 1.9-2.3 2-2.3 3.9M8.5 12.2v.1' fill='none' stroke='%2314201b' stroke-width='1.7' stroke-linecap='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffda47'/%3E%3Cpath d='M4 8h16v6.5H4zM12 17.5h16V24H12z' fill='%2314201b'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ffda47">
 <style>
+/* What all pages of the site share: colours, type, the bar at the top, buttons, marker strokes.
+   The site is a yellow legal pad. Documents speak in Times, as contracts do, the site itself in the reader's own system
+   font. So there is no font to load, and nothing comes from outside. */
 :root {
   color-scheme: light dark;
-  --bg: #e9eeec;
-  --card: #fbfdfc;
+  --bg: #f1f4f0;
+  --card: #fff;
   --ink: #14201b;
-  --soft: #52625a;
-  --line: #c9d4ce;
+  --soft: #55635c;
+  --line: #dbe2dd;
   --deep: #0c5840;
-  --deep-ink: #fff;
-  --y: #ffe15c;
-  --r: #ffab9b;
-  --b: #c4e0ff;
-  --rule: #d98f86;
+  --pad: #ffda47;
+  --pad-rule: #dcb32c;
+  --pad-ink: #14201b;
+  --pad-soft: #5a4f17;
+  --margin: #e4573d;
+  --night: #14201b;
+  --night-ink: #f4f7f3;
+  --night-soft: #a8b8af;
+  --night-line: #33433b;
+  --sky: #a5d3ff;
+  --y: #ffda47;
+  --r: #ff9f8c;
+  --b: #a5d3ff;
   --onmark: #14201b;
   --raised: #00875a;
   --repeated: #d1431f;
@@ -33,504 +46,367 @@
   --alarm: #b3341d;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --serif: "Times New Roman", Times, "Liberation Serif", Tinos, serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --side: clamp(1rem, 4.4vw, 5rem);
+  /* Every section keeps to the lines of the pad: a margin on the left for remarks, the text to the right of it. */
+  --gap: clamp(2.9rem, 7.4vw, 7rem);
+  --gutter: clamp(.8rem, 1.7vw, 1.6rem);
+  --wide: 84rem;
+  --right: max(var(--side), (100vw - var(--wide) - var(--gap)) / 2);
+  --left: calc(var(--right) + var(--gap));
+  --round: clamp(20px, 2.6vw, 36px);
+  --out: cubic-bezier(.16, 1, .3, 1);
+  /* A stroke of a marker pen: not quite straight, and a little uneven at both ends. */
+  --stroke-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M.7 2.6C12 1 30 2.2 50 1.4S88 .5 99.2 1.7L99.9 9l-.8 9.6C82 19.6 60 18.2 40 19S9 18.6.4 19.2L0 10z' fill='%23ff9f8c'/%3E%3C/svg%3E");
+  --stroke-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M.4 1.8C14 .8 34 2 52 1.2S90 2.4 99.6 1.2L100 11l-1 8.2C80 18.4 62 19.6 42 18.8S10 19.6.8 18.6L0 8z' fill='%23a5d3ff'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4 13 5 5L20 6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --stroke-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M.7 2.6C12 1 30 2.2 50 1.4S88 .5 99.2 1.7L99.9 9l-.8 9.6C82 19.6 60 18.2 40 19S9 18.6.4 19.2L0 10z' fill='%23ffda47'/%3E%3C/svg%3E");
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1512;
-    --card: #16201b;
-    --ink: #e4ede8;
-    --soft: #9db0a6;
-    --line: #2b3a33;
-    --deep: #74d6b1;
-    --deep-ink: #0b1a14;
-    --y: #ecca3c;
-    --r: #f39482;
-    --b: #8fbcea;
-    --rule: #8d5750;
+    --bg: #18221d;
+    --card: #0f1613;
+    --ink: #eaf0ec;
+    --soft: #a3b3aa;
+    --line: #2c3932;
+    --deep: #7fdcb8;
+    --pad: #f3c93a;
+    --pad-rule: #cfa41e;
+    --night: #090e0b;
+    --sky: #8fc3f3;
     --raised: #1f9e76;
     --repeated: #e0674c;
-    --silent: #46554d;
+    --silent: #4b5b53;
     --on-result: #0b1a14;
-    --alarm: #f39482;
+    --alarm: #ff9f8c;
   }
 }
+@view-transition { navigation: auto; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--sans);
+  overflow-x: clip;
 }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 var(--sans); }
 [hidden] { display: none !important; }
-h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
-p { margin: 0; }
-a { color: var(--deep); }
-:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; border-radius: 2px; }
-mark { background: var(--y); color: var(--onmark); border-radius: 2px; }
-main, .top, .foot { width: min(74rem, 100% - 2rem); margin-inline: auto; }
+h1, h2, h3, p, ol, ul, figure, blockquote { margin: 0; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--deep); text-underline-offset: .18em; text-decoration-thickness: .07em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 3px; }
+::selection { background: var(--ink); color: var(--card); }
+mark { background: none; color: var(--onmark); }
 
+/* The bar at the top */
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 1.1rem 0;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  min-height: 4.75rem;
+  padding-inline: var(--left) var(--right);
+  color: var(--ink);
+  background: var(--card);
 }
 .name {
-  color: var(--ink);
+  position: relative;
+  margin-right: auto;
+  color: inherit;
   text-decoration: none;
-  font: 700 1.15rem/1 var(--display);
-  letter-spacing: -.01em;
+  font: 700 1.22rem/1 var(--display);
+  letter-spacing: -.02em;
+  white-space: nowrap;
 }
-.name mark { padding: .08em .22em; margin-left: .05em; }
-.top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: .95rem; }
-.top nav a { color: var(--soft); text-decoration: none; white-space: nowrap; }
-.top nav a:hover { color: var(--ink); text-decoration: underline; }
-
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(16rem, 1fr);
-  grid-template-areas: "say say" "paper margin";
-  gap: 1.5rem 2rem;
-  padding: clamp(1.5rem, 5vw, 3.75rem) 0 2.5rem;
-}
-.say { grid-area: say; }
-.say h1 { font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: -.03em; max-width: 25ch; }
-.say p { margin-top: .9rem; color: var(--soft); max-width: 52ch; font-size: 1.06rem; }
-/* The clause lies on ruled pleading paper, whose lines are numbered so that a judge can point at them. */
-.paper {
-  grid-area: paper;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  display: grid;
-  grid-template-columns: 3.1rem 1fr;
-  align-self: start;
-  overflow: hidden;
-  --row: clamp(2.1rem, 4vw, 2.55rem);
-}
-.lines {
-  font: .8rem/var(--row) var(--sans);
-  color: var(--soft);
-  text-align: right;
-  padding: 1.1rem .7rem 1.1rem 0;
-  border-right: 4px double var(--rule);
-  font-variant-numeric: tabular-nums;
-  white-space: pre;
-  user-select: none;
-}
-.sheet { position: relative; min-height: calc(var(--row) * 6 + 2.2rem); }
-.ink, #clause {
-  font: clamp(1.15rem, 2.3vw, 1.5rem)/var(--row) var(--serif);
-  padding: 1.1rem 1.1rem 1.1rem 1.2rem;
-  margin: 0;
-  border: 0;
-  width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  letter-spacing: 0;
-}
-.ink { min-height: 100%; }
-.ink mark { padding: .14em 0; }
-.ink mark.t1 { background: var(--r); }
-.ink mark.t2 { background: var(--b); }
-#clause {
+/* The sign of the site stands in the margin: two lines that should be equal, and are not. */
+.name svg {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  background: transparent;
-  color: transparent;
-  caret-color: var(--ink);
-  resize: none;
-  overflow: hidden;
-  display: block;
+  top: 50%;
+  right: calc(100% + var(--gutter) + 7px + (var(--gap) - var(--gutter) - 7px - 1.75rem) / 2);
+  width: 1.75rem;
+  translate: 0 -50%;
+  fill: currentColor;
 }
-.margin {
-  grid-area: margin;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: .8rem;
-  align-content: start;
+.name path { transition: transform .5s var(--out); }
+.name:hover path:first-child { transform: translateX(4px); }
+.name:hover path:last-child { transform: translateX(-4px); }
+.name mark {
+  background: var(--stroke-y) 0 50% / 100% 100% no-repeat;
+  padding: .2em .3em .24em;
 }
-.margin li { border-top: 1px solid var(--line); padding-top: .7rem; }
-.margin b { display: block; font-weight: 650; }
-.margin span { color: var(--soft); font-size: .93rem; }
-.margin .fine { border-top-color: var(--deep); }
+/* on a small screen the links open as a sheet of their own */
+.more { display: none; width: 2.75rem; height: 2.75rem; border: 0; background: none; cursor: pointer; padding: 0; margin-right: -.5rem; }
+.more i { display: block; width: 1.4rem; height: 2.5px; margin: .36rem auto; border-radius: 2px; background: currentColor; transition: transform .35s var(--out); }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 40; background: var(--ink); color: var(--card); padding: .8rem 1.2rem; border-radius: 0 0 8px 8px; }
+.skip:focus { top: 0; }
+.here { display: none; }
+.top nav { display: flex; gap: .25rem 1.9rem; font-size: .98rem; }
+.top nav a { color: inherit; text-decoration: none; white-space: nowrap; padding: .5rem 0; position: relative; }
+.top nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 .3rem;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform .45s var(--out);
+}
+.top nav a:hover::after, .top nav a[aria-current]::after { transform: none; transform-origin: left; }
 
-.desk { border-top: 1px solid var(--line); padding: 2.25rem 0 1rem; }
-.trays { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.tray {
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: 6px;
-  padding: 1.25rem 1.35rem 1.35rem;
-  transition: border-color .12s, background .12s;
-}
-.tray.over {
-  border-color: var(--deep);
-  background: color-mix(in srgb, var(--deep) 9%, var(--card));
-}
-.tray h2 { font-size: 1.25rem; letter-spacing: -.01em; }
-.tray h2 small {
-  font: 400 .85rem var(--sans);
-  color: var(--soft);
-  letter-spacing: 0;
-  margin-left: .3rem;
-}
-.tray p { color: var(--soft); margin: .4rem 0 1rem; max-width: 46ch; }
 .button {
-  display: inline-block;
-  font: 600 .98rem/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
-  border: 1.5px solid var(--ink);
-  border-radius: 4px;
-  padding: .68rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  min-height: 3.25rem;
+  padding: .5rem 1.5rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--ink);
+  color: var(--card);
+  font: 600 1.0625rem/1.15 var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+  transition: transform .35s var(--out), background .2s;
 }
-.button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.button:focus-within { outline: 3px solid var(--deep); outline-offset: 2px; }
-.button input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.button.main {
-  background: var(--deep);
-  border-color: var(--deep);
-  color: var(--deep-ink);
-  padding: .85rem 1.6rem;
-  font-size: 1.05rem;
-}
-.button.main:hover { background: color-mix(in srgb, var(--deep) 86%, var(--ink)); }
-.button.main:disabled {
-  background: transparent;
-  color: var(--soft);
-  border-color: var(--line);
-  cursor: default;
-}
+.button:hover { transform: translateY(-2px); }
+.button:active { transform: translateY(0) scale(.98); transition-duration: .08s; }
+.button.slim { min-height: 2.75rem; padding: .4rem 1.15rem; font-size: .98rem; }
+.button.clear { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.button:disabled { background: var(--line); color: var(--soft); cursor: default; transform: none; }
+.button svg { width: 1.1em; height: 1.1em; transition: transform .35s var(--out); }
+.button:hover svg { transform: translateX(3px); }
 .link {
-  font: inherit;
-  color: var(--deep);
   background: none;
   border: 0;
   padding: 0;
+  color: inherit;
   text-decoration: underline;
-  text-underline-offset: .15em;
+  text-underline-offset: .18em;
+  text-decoration-thickness: .07em;
   cursor: pointer;
 }
-.tray .link { margin-left: .8rem; }
-#pasted { width: 100%; min-height: 8rem; margin-top: .9rem; }
-.list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .35rem; }
-.list:empty { display: none; }
-.list li {
-  display: flex;
-  gap: .75rem;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  padding-top: .35rem;
-  font-size: .95rem;
-  overflow-wrap: anywhere;
+/* A sheet of paper in the colour of what became of a doubt. Raised ones carry a question mark, silent ones are empty. */
+.sheet { display: block; aspect-ratio: 3 / 4; border-radius: 2px; }
+.sheet.repeated {
+  --line-of-text: linear-gradient(rgb(20 32 27 / .26) 0 0);
+  background: var(--line-of-text) 50% 24% / 62% 7% no-repeat, var(--line-of-text) 50% 46% / 62% 7% no-repeat, var(--line-of-text) 50% 68% / 62% 7% no-repeat, var(--repeated);
 }
-.list li.bad { color: var(--alarm); }
-.list button { color: var(--soft); flex: none; }
-textarea, input[type=text], input[type=password], select {
-  font: inherit;
-  color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: .55rem .65rem;
+.sheet.silent { box-shadow: inset 0 0 0 1.5px #75877e; }
+.sheet.raised {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 40'%3E%3Cpath d='M9.5 15.5C9 7 21.5 6 21.5 13.8c0 6-6.3 6-6.5 12M15 32v.1' fill='none' stroke='%2314201b' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E") 50% / contain no-repeat, var(--raised);
 }
-.model {
-  margin-top: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: .8rem 1.35rem;
-}
-.model summary { cursor: pointer; font-weight: 600; }
-.model p { color: var(--soft); max-width: 72ch; margin: .7rem 0 1rem; }
-.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
-.fields label { display: grid; gap: .3rem; font-size: .92rem; font-weight: 600; }
-.fields .wide { grid-column: 1 / -1; }
-.fields input, .fields select { font-weight: 400; width: 100%; }
-.go { display: flex; align-items: center; gap: .6rem 1.2rem; margin-top: 1.4rem; flex-wrap: wrap; }
-.status { flex-basis: 100%; min-height: 1.5rem; color: var(--soft); }
-.status.bad { color: var(--alarm); }
-.private { color: var(--soft); font-size: .95rem; }
-
-.about { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2.25rem; }
-.about > h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; max-width: 24ch; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem; margin-top: 1.4rem; }
-.steps h3 { font-size: 1.08rem; margin-bottom: .45rem; }
-.steps p { color: var(--soft); max-width: 42ch; }
-.found {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
-  gap: 1.75rem 2.25rem;
-  margin-top: 1.4rem;
-}
-.found h3 { font-size: 1.08rem; margin-bottom: .45rem; }
-.found p { color: var(--soft); max-width: 46ch; }
-.found > div > p + p, .found ul + p { margin-top: .9rem; }
-.outcomes { display: flex; gap: 2px; margin: 1.1rem 0 .6rem; }
-.outcomes span {
-  height: 28px;
-  border-radius: 4px;
-  font: 650 .85rem/28px var(--sans);
-  padding-left: .55rem;
-  color: var(--on-result);
-  min-width: 0;
-}
-.raised { background: var(--raised); }
-.repeated { background: var(--repeated); }
-.silent { background: var(--silent); }
-.outcomes .silent { color: var(--ink); }
-.keys {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: .3rem 1.2rem;
-  color: var(--soft);
-  font-size: .92rem;
-}
-.keys i {
+/* A rubber stamp: what became of a doubt */
+.stamp {
   display: inline-block;
-  width: .8rem;
-  height: .8rem;
-  border-radius: 3px;
-  margin-right: .4rem;
-  vertical-align: -.06rem;
-}
-.signed { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .7rem; }
-.signed q { display: block; font: 1.06rem/1.4 var(--serif); quotes: none; }
-.signed a { font-size: .88rem; }
-.foot { color: var(--soft); font-size: .92rem; padding: 3rem 0 4rem; }
-.foot p { max-width: 74ch; }
-
-/* The report */
-#results h2 { font-size: 1.3rem; letter-spacing: -.01em; margin: 2.5rem 0 1rem; }
-.results { border-top: 1px solid var(--line); padding-top: 2.25rem; scroll-margin-top: 1rem; }
-.results .sum { margin-top: 1.5rem; }
-.bar { display: flex; gap: .6rem 1rem; flex-wrap: wrap; align-items: center; margin: 1.4rem 0 0; }
-.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
-.chip {
-  font: 600 .88rem/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: .5rem .7rem;
-  cursor: pointer;
-}
-.chip[aria-pressed=true] {
-  border-color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-}
-.save { margin-left: auto; display: flex; gap: 1rem; font-size: .95rem; }
-.hand { color: var(--soft); font-size: .92rem; max-width: 70ch; margin-top: .9rem; }
-.split {
-  display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
-  gap: 2rem;
-  margin-top: 1.5rem;
-  align-items: start;
-}
-.docket {
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  overflow: auto;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: .92rem;
-}
-.docket a {
-  display: grid;
-  grid-template-columns: 1.6rem 1fr;
-  gap: .3rem;
-  padding: .5rem .3rem;
-  border-top: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-  line-height: 1.35;
-}
-.docket a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.docket a b { font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
-.docket .head { font-weight: 650; padding: 1rem .3rem .4rem; }
-.docket .head:first-child { padding-top: 0; }
-.exhibit figcaption { cursor: pointer; }
-.exhibit figcaption:hover b { text-decoration: underline; }
-dialog {
-  width: min(52rem, 100% - 2rem);
-  max-height: 85vh;
-  border: 1px solid var(--line);
+  padding: .3rem .85rem .36rem;
+  border: 3px solid currentColor;
   border-radius: 6px;
-  background: var(--card);
-  color: var(--ink);
-  padding: 0;
-  overflow: auto;
+  color: var(--soft);
+  font: 700 1.4rem/1 var(--display);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  rotate: -3deg;
 }
-dialog::backdrop { background: rgb(10 20 16 / .55); }
-dialog form {
-  position: sticky;
-  top: 0;
-  background: var(--card);
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: baseline;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-}
-dialog h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
-#viewer-text { font: 1.02rem/1.65 var(--serif); padding: .75rem 1.25rem 2rem; }
-#viewer-text p {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: 1rem;
-  padding: .3rem 0;
-  overflow-wrap: anywhere;
-}
-#viewer-text small { font: .78rem/2 var(--sans); color: var(--soft); text-align: right; }
-#viewer-text .here { background: color-mix(in srgb, var(--y) 24%, transparent); }
+.stamp.good, .stamp.raised { color: var(--raised); }
+.stamp.drop, .stamp.repeated { color: var(--repeated); }
+@keyframes stamp { from { opacity: 0; scale: 1.7; } }
 
-@media (max-width: 56rem) {
-  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "say" "paper" "margin"; }
-  .trays, .steps, .found, .split { grid-template-columns: minmax(0, 1fr); }
-  .docket { position: static; max-height: none; }
-  .fields { grid-template-columns: 1fr; }
-  .save { margin-left: 0; }
+.foot { position: relative; z-index: 1; background: var(--pad); color: var(--pad-ink); padding: 0 var(--right) 3rem var(--left); font-size: .98rem; }
+.foot::before { content: ""; position: absolute; inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px); width: 7px; border-inline: 2px solid var(--margin); }
+.foot > div { border-top: 2px solid var(--pad-rule); padding-top: 1.75rem; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem 4rem; }
+.foot nav { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; align-content: start; }
+.foot a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  @view-transition { navigation: none; }
 }
-@media (max-width: 34rem) {
-  .paper { grid-template-columns: 2.2rem 1fr; }
-  .lines { padding-right: .4rem; }
-  #viewer-text p { grid-template-columns: 1fr; gap: 0; }
-  #viewer-text small { text-align: left; }
+@media (max-width: 60rem) {
+  .foot > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 68rem) {
+  .top { gap: .5rem .75rem; min-height: 4.25rem; }
+  .more { display: block; }
+  .top nav {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    align-content: center;
+    gap: .25rem;
+    padding: 5rem var(--right) 2rem var(--left);
+    background: var(--pad);
+    color: var(--pad-ink);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -1.5rem;
+    transition: opacity .3s, translate .5s var(--out), visibility 0s .3s;
+  }
+  .top nav a { font: 400 2.6rem/1.15 var(--serif); letter-spacing: -.03em; }
+  .top nav .here { display: block; }
+  .top.open { color: var(--pad-ink); }
+  .top.open nav { visibility: visible; opacity: 1; translate: none; transition-delay: 0s; }
+  .top.open .more i:first-child { transform: translateY(.258rem) rotate(45deg); }
+  .top.open .more i:last-child { transform: translateY(-.258rem) rotate(-45deg); }
+}
+@media (max-width: 40rem) {
+  .top > .button { display: none; }
 }
 </style>
 <style>
-/* The doubt test. The rules of the whole site are in style.css. */
-main { width: min(44rem, 100% - 2rem); padding: clamp(1rem, 4vw, 2.5rem) 0 4rem; }
-.top { width: min(44rem, 100% - 2rem); }
-.steps { display: flex; gap: .4rem; margin-bottom: 1.4rem; }
-.steps i { flex: 1; height: .35rem; border-radius: 1rem; background: var(--line); }
-.steps i.on { background: var(--ink); }
-h1 { font-size: clamp(1.7rem, 5.4vw, 2.6rem); letter-spacing: -.025em; }
-h1:focus { outline: 0; }
-.lead { font-size: 1.1rem; margin-top: .8rem; max-width: 56ch; }
-.soft { color: var(--soft); }
-.from { color: var(--soft); font-size: .93rem; margin: 1.5rem 0 .5rem; }
-.page {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  border-left: 0;
+/* The doubt test: a legal pad that fills the screen, and one sheet of paper on it. The rules of the site are in style.css. */
+body {
   position: relative;
-  padding: 1.15rem 1.2rem 1.2rem 1.6rem;
-  font: 1.12rem/1.6 var(--serif);
-  font-variant-numeric: lining-nums tabular-nums;
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--pad);
+  color: var(--pad-ink);
 }
-.page::before {
+body::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: .55rem;
-  border-right: 4px double var(--rule);
-  border-left: 1px solid var(--line);
+  inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px);
+  width: 7px;
+  border-inline: 2px solid var(--margin);
 }
-.page .row { display: flex; justify-content: space-between; gap: 1rem; padding: .22rem 0; }
-.page .row span:last-child { white-space: nowrap; text-align: right; }
-.page .total {
-  border-top: 1.5px solid var(--ink);
-  margin-top: .35rem;
-  padding-top: .5rem;
-  font-weight: 700;
-}
-.page mark {
-  background: linear-gradient(var(--y), var(--y)) 0 0 / 0% 100% no-repeat;
-  animation: ink .5s ease-out forwards;
-  color: inherit;
-  padding: .06em .1em;
-  margin: 0 -.1em;
-}
-.page mark.lit { color: var(--onmark); }
-@keyframes ink {
-  to { background-size: 100% 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .page mark { animation: none; background-size: 100% 100%; }
-}
-.choices {
+.top { position: relative; background: none; color: inherit; }
+.name mark { background: var(--pad-ink); color: var(--pad); border-radius: 2px; }
+.steps { flex: 0 1 18rem; display: flex; gap: clamp(3px, .6vw, 7px); }
+.steps i { flex: 1; height: 5px; border-radius: 3px; background: rgb(20 32 27 / .2); transition: background .4s; }
+.steps .on { background: var(--pad-ink); }
+main { position: relative; display: grid; align-items: center; padding: clamp(1rem, 2.5vw, 2rem) var(--right) clamp(2.5rem, 6vw, 5rem) var(--left); }
+.button { background: var(--pad-ink); color: #fff; }
+.button.clear { background: none; color: inherit; }
+.button.big { min-height: 3.75rem; padding-inline: 1.9rem; font-size: 1.15rem; }
+h1:focus { outline: 0; }
+
+.stage {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: .7rem;
-  margin-top: 1.1rem;
+  grid-template: "say doc" auto "answer doc" auto / minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 2.25rem clamp(2.5rem, 6vw, 6rem);
 }
-.choices button, .go2 {
-  font: 650 1.05rem/1.2 var(--sans);
-  min-height: 3.3rem;
-  border-radius: 5px;
-  border: 1.5px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  padding: .7rem 1rem;
-}
-.choices button:hover:enabled { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.choices button:disabled { cursor: default; opacity: .45; }
-.choices button.chosen { opacity: 1; background: var(--ink); color: var(--bg); }
-.go2 {
-  background: var(--deep);
-  border-color: var(--deep);
-  color: var(--deep-ink);
-  margin-top: 1.4rem;
-  padding-inline: 1.6rem;
-}
-.go2:hover { filter: brightness(1.12); }
-.answer { margin-top: 1.5rem; }
-.answer h2 { font-size: 1.45rem; letter-spacing: -.015em; }
-.answer h2:focus { outline: 0; }
-.answer p { margin-top: .55rem; max-width: 60ch; }
-.ai { border-left: 3px solid var(--repeated); padding: .1rem 0 .1rem .95rem; margin: 1rem 0 0; }
-.ai b { display: block; font-size: .93rem; }
-.ai q { font: 1.05rem/1.55 var(--serif); font-variant-numeric: lining-nums; }
-.gapline {
-  font: 700 clamp(1.2rem, 3.6vw, 1.5rem)/1.3 var(--display);
-  letter-spacing: -.015em;
-  margin-top: 1.3rem !important;
-}
-.score { display: grid; gap: .55rem; margin: 1.6rem 0; }
-.score div { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .8rem; }
-.score span.dots { display: flex; gap: .4rem; }
-.dots i {
-  width: 1.9rem;
-  height: 1.9rem;
+.stage.done { grid-template: "answer doc" auto / minmax(0, 1fr) minmax(0, 1.08fr); }
+.say { grid-area: say; align-self: end; view-transition-name: say; }
+.answer { grid-area: answer; align-self: start; view-transition-name: answer; }
+.done .answer { align-self: center; }
+.say h1, .answer h1, .result h1 { font: 400 clamp(2.6rem, 5.4vw, 5.1rem)/.98 var(--serif); letter-spacing: -.042em; }
+.answer h1 { font-size: clamp(2.4rem, 4.4vw, 4.1rem); }
+.lead { max-width: 44ch; margin-top: 1.4rem; font-size: clamp(1.1rem, 1.45vw, 1.28rem); line-height: 1.5; }
+.answer p { max-width: 56ch; margin-top: 1.1rem; }
+.answer .on-to { margin-top: 1.8rem; }
+/* The answers look alike, so that none of them seems to be the right one. */
+.choices { display: flex; flex-wrap: wrap; gap: .75rem; }
+.choices .button { background: #fff; color: #14201b; box-shadow: 0 1px 1px rgb(90 65 0 / .14), 0 10px 20px -12px rgb(90 65 0 / .5); }
+.choices .button:hover { background: var(--pad-ink); color: #fff; }
+
+/* ---- the sheet of paper */
+.doc {
+  grid-area: doc;
+  position: relative;
+  align-self: center;
+  padding: clamp(1.4rem, 3vw, 2.9rem) clamp(1.25rem, 3vw, 2.9rem) clamp(1.8rem, 3.5vw, 3.4rem);
+  background: #fff;
+  color: #14201b;
   border-radius: 4px;
-  display: grid;
-  place-items: center;
-  font: 700 1rem/1 var(--sans);
-  font-style: normal;
-  border: 1.5px solid var(--line);
-  color: var(--soft);
+  box-shadow: 0 1px 1px rgb(90 65 0 / .14), 0 30px 60px -28px rgb(90 65 0 / .6);
+  rotate: .7deg;
+  view-transition-name: doc;
 }
-.dots i.yes { background: var(--raised); border-color: var(--raised); color: var(--on-result); }
-.after {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .7rem 1.4rem;
-  align-items: center;
-  margin-top: 1.4rem;
+.from { max-width: 34ch; color: #55635c; }
+.page { margin-top: 1.4rem; font: clamp(1.15rem, 1.75vw, 1.5rem)/1.5 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.page.short { font-size: clamp(1.6rem, 3.3vw, 2.9rem); line-height: 1.3; letter-spacing: -.02em; }
+.row { display: flex; justify-content: space-between; gap: 1.5rem; padding: .3rem 0; }
+.row span:last-child { white-space: nowrap; }
+.total span:last-child { white-space: normal; text-align: right; }
+.total { margin-top: .5rem; padding-top: .75rem; border-top: 2px solid #14201b; font-weight: 700; }
+.doc mark {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  margin: 0 -.08em;
+  padding: .02em .14em .04em;
+  background: var(--stroke-r) 0 60% / 100% 88% no-repeat;
+  animation: ink .5s var(--out) both;
+  animation-delay: calc(.35s + var(--n) * .12s);
 }
-.after .go2 { margin-top: 0; }
-.fine { color: var(--soft); font-size: .93rem; margin-top: 1.6rem; max-width: 64ch; }
+.doc .t2 { background-image: var(--stroke-b); }
+@keyframes ink { from { background-size: 0 88%; } }
+.doc .stamp {
+  position: absolute;
+  top: clamp(1rem, 2.4vw, 2.2rem);
+  right: clamp(1rem, 2.4vw, 2.2rem);
+  background: #fff;
+  font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+  animation: stamp .35s cubic-bezier(.2, 1.5, .4, 1) .75s both;
+}
+.stamp.good { color: #00875a; }
+.stamp.drop { color: #d1431f; }
+.ai { margin-top: 1.2rem; padding-left: 1.2rem; border-left: 3px solid var(--margin); max-width: 58ch; }
+.ai q { font: 1.2rem/1.5 var(--serif); }
+
+/* ---- the result */
+.result h1 { max-width: 16ch; font-size: clamp(2.9rem, 7.4vw, 7rem); }
+.score { --raised: #0a9465; --repeated: #e4573d; display: flex; flex-wrap: wrap; gap: 1.5rem 4rem; margin-top: 2.5rem; }
+.score span { font-weight: 600; }
+.score p { display: flex; gap: .5rem; margin-top: .7rem; }
+.score .sheet { width: clamp(2.9rem, 5vw, 4.4rem); box-shadow: 0 10px 20px -12px rgb(90 65 0 / .7); animation: deal .6s var(--out) both; animation-delay: calc(.3s + var(--i) * .1s); }
+@keyframes deal { from { opacity: 0; transform: translateY(1.5rem) rotate(8deg); } }
+.result .lead { max-width: 58ch; margin-top: 2rem; }
+.after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.fine { max-width: 92ch; margin-top: 2.75rem; padding-top: 1.5rem; border-top: 2px solid var(--pad-rule); font-size: .98rem; }
+.fine a, noscript a { color: inherit; }
+.result textarea { width: min(40rem, 100%); min-height: 7rem; margin-top: 1rem; padding: 1rem; border: 0; border-radius: 8px; background: #fff; color: #14201b; }
+
+/* ---- the page that is not there */
+.lost h1 { max-width: 19ch; font-size: clamp(2.7rem, 7.2vw, 6.8rem); }
+.lost mark {
+  white-space: nowrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 .07em 0 .05em;
+  background: var(--stroke-r) 0 58% / 100% 80% no-repeat;
+}
+.lost .t2 { background-image: var(--stroke-b); }
+
+/* ---- a new passage is laid on the pad from the right, and the old one taken away to the left */
+::view-transition-group(*) { animation-duration: .45s; animation-timing-function: var(--out); }
+[data-step=ask]::view-transition-old(doc) { animation: go .35s ease-in both; }
+[data-step=ask]::view-transition-new(doc) { animation: come .6s var(--out) .12s both; }
+@keyframes go { to { opacity: 0; transform: translateX(-14vw) rotate(-6deg); } }
+@keyframes come { from { opacity: 0; transform: translateX(16vw) rotate(7deg); } }
+
+@media (max-width: 60rem) {
+  main { align-items: start; }
+  .stage { grid-template: "say" auto "doc" auto "answer" auto / minmax(0, 1fr); gap: 1.75rem; }
+  .stage.done { grid-template: "doc" auto "answer" auto / minmax(0, 1fr); }
+  .answer { align-self: start; }
+}
+@media (max-width: 24rem) {
+  .row { gap: .75rem; font-size: .95em; }
+}
+@media (max-width: 44rem) {
+  .choices .button { flex: 1 1 auto; padding-inline: 1.1rem; }
+  /* here the stamp takes the place of the line above the text */
+  .done .from { visibility: hidden; max-height: 1.6rem; overflow: hidden; }
+  .after .button { width: 100%; }
+}
 </style>
 </head>
 <body>
-<header class="top"><a class="name" href="index.html">Reasonable <mark>Doubt</mark></a><span class="soft">The doubt test, one minute</span></header>
+<header class="top">
+  <a class="name" href="index.html"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 1h18v6.5H1z"/><path d="M9 12.5h18V19H9z"/></svg><span>Reasonable <mark>Doubt</mark></span></a>
+  <div class="steps" id="steps" role="img" aria-label="The doubt test, one minute"></div>
+</header>
 <main id="main"><noscript><h1>This test needs JavaScript.</h1><p class="lead">All the errors in it are also on the <a href="evidence.html">evidence page</a>.</p></noscript></main>
 
 <!-- Every passage is quoted from the invented case files of Harvey LAB (MIT licence), every answer from IRYS's published run v2.0. test/doubt-test.test.js checks the solutions with the engine. -->
@@ -542,15 +418,15 @@ h1:focus { outline: 0; }
     "choices": ["$2,800,000", "$7,200,000", "Another figure"], "said": 1, "right": 2, "sum": "$7,700,000"
   },
   "rounds": [
-    { "from": "From the sale of a software company: what the whole company is worth", "text": "Equity $685M + Net Debt $67M = $740M", "mark": "$740M", "wrong": true,
+    { "from": "From the sale of a software company: what the whole company is worth", "text": "Equity $685M + Net Debt $67M = $740M", "mark": "$740M", "rests": ["$685M", "$67M"], "wrong": true,
       "why": "$685M and $67M make $752M. Twelve million dollars are missing.",
       "ai": "$685.0M Equity Value + $67.0M Net Debt = $740.0M Enterprise Value", "where": "The AI lawyer, in its checklist for the purchase" },
     { "from": "From a term sheet for IT services", "rows": [["Workstream 1 — Cloud Migration (Fixed Fee)", "$4,250,000"], ["Workstream 2 — Systems Integration (T&M NTE)", "$3,100,000"], ["Workstream 3 — Managed SOC Support (Retainer)", "$13,500,000"], ["Total Aggregate Estimated Contract Value", "$20,850,000"]], "wrong": false,
       "why": "4.25, 3.1 and 13.5 million make 20.85 million. If you doubt everything, nobody listens any more." },
-    { "from": "From a client's e-mail", "text": "The completed memorandum must be delivered to the Committee by end of day Friday, July 11, 2025. This satisfies the Policy requirement that escalation memos be provided at least three business days before the scheduled Committee meeting (July 14).", "mark": "at least three business days before", "wrong": true,
+    { "from": "From a client's e-mail", "text": "The completed memorandum must be delivered to the Committee by end of day Friday, July 11, 2025. This satisfies the Policy requirement that escalation memos be provided at least three business days before the scheduled Committee meeting (July 14).", "mark": "at least three business days before", "rests": ["Friday, July 11, 2025", "July 14"], "wrong": true,
       "why": "July 14 is the Monday after. Between that Friday and that Monday there is a weekend, so it is one business day, not three.",
       "ai": "Delivery is effected on Friday, July 11, 2025, exactly three (3) business days prior to the July 14, 2025 meeting date, calculated exclusive of weekends", "where": "The AI lawyer, in its memo. The exam's answer key counts the same way, so it got the point" },
-    { "from": "From a sworn financial statement in a divorce", "text": "Net Equity: $340,000 − $187,200 = $162,800", "mark": "$162,800", "wrong": true,
+    { "from": "From a sworn financial statement in a divorce", "text": "Net Equity: $340,000 − $187,200 = $162,800", "mark": "$162,800", "rests": ["$340,000", "$187,200"], "wrong": true,
       "why": "$340,000 minus $187,200 is $152,800. Sworn, and $10,000 too much.",
       "ai": "FMV $340,000.00 less Pinnacle Mtg ($187,200.00)", "where": "The AI lawyer, next to the figure $162,800.00 in its list of the couple's assets" },
     { "from": "From a bank's training policy", "text": "Complete consent order remediation training for all Compliance Department personnel (within 90 days of the December 22, 2024 effective date, i.e., by March 22, 2025 — tracking and follow-up in Q2).", "wrong": false,
@@ -572,106 +448,123 @@ $define("web/quiz.js", () => {
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const LINK = 'https://sk8-infi.github.io/reasonable-doubt/doubt-test.html';
 const main = document.getElementById('main');
+const steps = document.getElementById('steps');
 const hits = []; // for each passage: whether it was wrong, and whether the answer was good
 let fooled = false;
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const marked = (s, mark) =>
-  mark && s.includes(mark) ? esc(s).replace(esc(mark), () => `<mark class="lit">${esc(mark)}</mark>`) : esc(s);
 
-/** A passage on its sheet of paper. `lit` marks the figure in question. */
-function sheet(x, lit) {
-  const mark = lit && x.mark;
-  const row = ([name, amount], i) => {
-    const total = i === x.rows.length - 1 ? ' total' : '';
-    return `<div class="row${total}"><span>${esc(name)}</span><span>${marked(amount, mark)}</span></div>`;
+/** A text with the doubtful figure in one colour, and what it rests on in the other. */
+function marked(s, mark, rests = []) {
+  let out = esc(s);
+  let n = 0;
+  const ink = (part, side) => {
+    if (part) out = out.replace(esc(part), () => `<mark class="t${side}" style="--n:${n++}">${esc(part)}</mark>`);
   };
-  const text = x.rows ? x.rows.map(row).join('') : marked(x.text, mark);
-  return `<p class="from">${esc(x.from)}</p><div class="page">${text}</div>`;
+  for (const part of rests) ink(part, 2);
+  ink(mark, 1);
+  return out;
 }
-const quote = (x) => x.ai ? `<blockquote class="ai"><b>${esc(x.where)}:</b><q>${esc(x.ai)}</q></blockquote>` : '';
 
-/** Moves the focus to a new heading, so that a screen reader begins there. */
-function lookAt(heading) {
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
+/** A passage on its sheet of paper. `known` shows what is true about it: the marks, and a stamp. */
+function sheet(x, known) {
+  const row = ([name, amount], i) => {
+    const total = i === x.rows.length - 1;
+    const cell = known && x.mark ? (total ? marked(amount, x.mark) : marked(amount, '', [amount])) : esc(amount);
+    return `<div class="row${total ? ' total' : ''}"><span>${esc(name)}</span><span>${cell}</span></div>`;
+  };
+  const text = x.rows ? x.rows.map(row).join('') : known ? marked(x.text, x.mark, x.rests) : esc(x.text);
+  const stamp = x.mark ? '<b class="stamp drop">Does not fit</b>' : '<b class="stamp good">Fits</b>';
+  const size = !x.rows && x.text.length < 60 ? ' short' : '';
+  return `<p class="from">${esc(x.from)}</p><div class="page${size}">${text}</div>${known ? stamp : ''}`;
 }
-/** Shows the next step, from its top. */
-function draw(html) {
-  main.innerHTML = html;
-  scrollTo({ top: 0, behavior: 'instant' });
-  lookAt(main.querySelector('h1'));
+const quote = (x) => x.ai ? `<blockquote class="ai"><b>${esc(x.where)}:</b> <q>${esc(x.ai)}</q></blockquote>` : '';
+
+/**
+ * Changes what is on the screen, from its top, with a short crossing where the browser can do that. The focus goes to
+ * the new heading, so that a screen reader begins there.
+ */
+function change(kind, what) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const all = () => {
+    what();
+    scrollTo({ top: 0, behavior: 'instant' });
+    const heading = main.querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  };
+  document.documentElement.dataset.step = kind;
+  if (document.startViewTransition && !calm)
+    document.startViewTransition(all).ready.catch(() => {}); // it may be cut short
+  else all();
 }
-/** Shows the answer under the question that was just decided. */
-function reveal(html) {
-  const answer = main.querySelector('.answer');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  answer.innerHTML = html;
-  lookAt(answer.querySelector('h2'));
-  answer.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
+/** Shows how far it is. */
+function step(n) {
+  const all = DATA.rounds.length + 1;
+  steps.innerHTML = Array.from({ length: all }, (_, i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('');
+  steps.setAttribute('aria-label', n < all ? `Step ${n + 1} of ${all}` : 'Done');
 }
-/** Waits for one of the choices, and closes them all then. */
-function choose(then) {
-  const buttons = [...main.querySelectorAll('.choices button')];
-  for (const [i, b] of buttons.entries())
-    b.addEventListener('click', () => {
-      for (const c of buttons) c.disabled = true;
-      b.classList.add('chosen');
-      then(i);
-    });
+/** Asks a question about a sheet of paper, and tells `then` which of the choices was taken. */
+function ask(x, say, choices, then) {
+  change('ask', () => {
+    main.innerHTML = `<div class="stage">
+<div class="say">${say}</div>
+<div class="doc">${sheet(x)}</div>
+<div class="answer" aria-live="polite"><div class="choices">
+${choices.map((c) => `<button type="button" class="button big">${c}</button>`).join('\n')}
+</div></div>
+</div>`;
+    for (const [i, b] of [...main.querySelectorAll('.choices button')].entries())
+      b.addEventListener('click', () => then(i));
+  });
 }
-const next = (then) => main.querySelector('.go2').addEventListener('click', then);
+/** Shows what is true about the sheet, in place of the question. */
+function tell(x, html, label, then) {
+  change('tell', () => {
+    const stage = main.querySelector('.stage');
+    stage.classList.add('done');
+    stage.querySelector('.say').remove();
+    stage.querySelector('.doc').innerHTML = sheet(x, true);
+    stage.querySelector(
+      '.answer'
+    ).innerHTML = `${html}<button type="button" class="button big on-to">${label}</button>`;
+    stage.querySelector('.on-to').addEventListener('click', then);
+  });
+}
 
 function first() {
   const { choices, right, said, sum } = DATA.first;
-  draw(`
-<h1>You are the new lawyer on a bankruptcy case.</h1>
-<p class="lead">Your boss calls from a taxi: “I need one figure for the court. What does the insurance cost per year?” You have this paper.</p>
-<div class="doc">${sheet(DATA.first)}</div>
-<p class="lead" style="margin-top:1.3rem"><b>What do you answer?</b></p>
-<div class="choices">${choices.map((c) => `<button type="button">${c}</button>`).join('')}</div>
-<div class="answer" aria-live="polite"></div>`);
-  choose((i) => {
+  step(0);
+  const say = `<h1>You are the new lawyer on a bankruptcy case.</h1>
+<p class="lead">Your boss calls from a taxi: “I need one figure for the court. What does the insurance cost per year?” You have this paper.</p>`;
+  ask(DATA.first, say, choices, (i) => {
     fooled = i !== right;
-    main.querySelector('.doc').innerHTML = sheet(DATA.first, true);
     const looked = 'You looked. The AI lawyer did not.';
     const missed = i === said ? 'The AI lawyer said that, too.' : 'That is only one of the policies.';
     const moral = fooled
       ? 'Nobody asked you to check the sum. Nobody had asked the AI, either.'
       : 'Nobody had asked you to check the sum. You did it anyway. That is doubt.';
-    reveal(`
-<h2>${fooled ? missed : looked}</h2>
+    const html = `<h1>${fooled ? missed : looked}</h1>
 <p>The total says $7,200,000. ${fooled ? 'But the' : 'The'} seven lines above it make <b>${sum}</b>. Half a million is missing. The AI lawyer turned “approx.” into “exactly”, in a declaration that a manager signs under penalty of perjury:</p>
-<blockquote class="ai" style="margin-top:.8rem"><q>Summing the annual premiums across the seven lines […] equals exactly $7,200,000 annually</q></blockquote>
-<p class="gapline">${moral}</p>
-<p>What someone <em>can</em> question and what they <em>do</em> question in ordinary work are two different things. We call the distance the doubt gap. Now you are being asked: does it fit together? Six passages.</p>
-<button type="button" class="go2">Go on</button>`);
-    next(() => round(0));
+<blockquote class="ai"><q>Summing the annual premiums across the seven lines […] equals exactly $7,200,000 annually</q></blockquote>
+<p><b>${moral}</b> What someone <em>can</em> question and what they <em>do</em> question in ordinary work are two different things. We call the distance the doubt gap.</p>
+<p>From now on you are being asked. Six passages.</p>`;
+    tell(DATA.first, html, 'Go on', () => round(0));
   });
 }
 
 function round(n) {
   const x = DATA.rounds[n];
   const last = n === DATA.rounds.length - 1;
-  const steps = DATA.rounds.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
-  draw(`
-<div class="steps" role="img" aria-label="Passage ${n + 1} of ${DATA.rounds.length}">${steps}</div>
-<h1>Does this fit together?</h1>
-<div class="doc">${sheet(x)}</div>
-<div class="choices"><button type="button">It fits</button><button type="button">Something is wrong</button></div>
-<div class="answer" aria-live="polite"></div>`);
-  choose((i) => {
+  step(n + 1);
+  const say = `<h1>Does this fit together?</h1><p class="lead">Passage ${n + 1} of ${DATA.rounds.length}</p>`;
+  ask(x, say, ['It fits', 'Something is wrong'], (i) => {
     const good = (i === 1) === x.wrong;
     const praise = x.wrong ? 'Well spotted.' : 'Right, it fits.';
     const slip = x.wrong ? 'It does not fit.' : 'A false alarm. It fits.';
     hits.push({ wrong: x.wrong, good });
-    main.querySelector('.doc').innerHTML = sheet(x, x.wrong);
-    reveal(`
-<h2>${good ? praise : slip}</h2>
-<p>${esc(x.why)}</p>
-${quote(x)}
-<button type="button" class="go2">${last ? 'My result' : 'Next'}</button>`);
-    next(() => (last ? result() : round(n + 1)));
+    const html = `<h1>${good ? praise : slip}</h1><p>${esc(x.why)}</p>${quote(x)}`;
+    tell(x, html, last ? 'My result' : 'Next', () => (last ? result() : round(n + 1)));
   });
 }
 
@@ -681,27 +574,31 @@ function result() {
   const alarms = hits.filter((h) => !h.wrong && !h.good).length;
   const count = found === errors.length ? `all ${found}` : `${found} of the ${errors.length}`;
   const alarm = ['', ', with one false alarm', ', with two false alarms'][alarms];
-  const dot = (yes) => `<i class="${yes ? 'yes' : ''}">${yes ? '✓' : '–'}</i>`;
-  const dots = (list) => `<span class="dots">${list.map(dot).join('')}</span>`;
-  draw(`
+  const paper = (yes, i) => `<i class="sheet ${yes ? 'raised' : 'repeated'}" style="--i:${i}"></i>`;
+  const papers = (list, name, n) => `<div><span>${name}</span><p role="img" aria-label="${n} of ${list.length} found">${list.map(paper).join('')}</p></div>`;
+  step(DATA.rounds.length + 1);
+  change('ask', () => {
+    main.innerHTML = `<div class="result">
 <h1>You found ${count} errors${alarm}.</h1>
 <div class="score">
-<div><span>You</span>${dots(errors.map((h) => h.good))}</div>
-<div><span>The AI lawyer</span>${dots(errors.map(() => false))}</div>
+${papers(errors.map((h) => h.good), 'You', found)}
+${papers(errors.map(() => false), 'The AI lawyer', 0)}
 </div>
 <p class="lead">It passed on all ${errors.length} as facts. It can calculate. But you had been told to look for errors, and it had not. <b>${fooled ? 'Before you were told, you passed one on as well.' : 'You did not need to be told.'}</b></p>
 <div class="after">
-<button type="button" class="go2">Copy my result</button>
-<a href="evidence.html">See all 143 errors</a>
-<a href="index.html">Check a document of your own</a>
+<button type="button" class="button big" id="copy">Copy my result</button>
+<a class="button big clear" href="evidence.html">See all 143 errors</a>
+<a class="button big clear" href="index.html#desk">Check a document of your own</a>
 </div>
-<p class="fine">To be fair: we picked passages that the AI had missed. It is IRYS, the only company we know of that has published all its finished work on this benchmark. Over 143 provable errors, that run raised 15, repeated 97 as fact and was silent on 31. IRYS's product of today does much better: tried again with 29 of them, it raised 19 instead of 5. The case files are invented. <a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How this was tested</a></p>`);
-  const begin = fooled
-    ? 'An AI lawyer and I made the same mistake.'
-    : 'I caught an error that an AI lawyer wrote into a sworn declaration.';
-  const score = `Then I was told to look, and found ${found} of ${errors.length}. Would you have noticed?`;
-  const button = main.querySelector('.go2');
-  button.addEventListener('click', () => copy(button, `${begin} ${score} One minute: ${LINK} #ProveItWithIRYS`));
+<p class="fine">To be fair: we picked passages that the AI had missed. It is IRYS, the only company we know of that has published all its finished work on this benchmark. Over 143 provable errors, that run raised 15, repeated 97 as fact and was silent on 31. IRYS's product of today does much better: tried again with 29 of them, it raised 19 instead of 5. The case files are invented. <a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How this was tested</a></p>
+</div>`;
+    const begin = fooled
+      ? 'An AI lawyer and I made the same mistake.'
+      : 'I caught an error that an AI lawyer wrote into a sworn declaration.';
+    const score = `Then I was told to look, and found ${found} of ${errors.length}. Would you have noticed?`;
+    const button = document.getElementById('copy');
+    button.addEventListener('click', () => copy(button, `${begin} ${score} One minute: ${LINK} #ProveItWithIRYS`));
+  });
 }
 
 /** Copies the result, or shows it where the browser does not allow that. */
@@ -710,9 +607,7 @@ async function copy(button, text) {
     await navigator.clipboard.writeText(text);
     button.textContent = 'Copied';
   } catch {
-    const box = document.createElement('textarea');
-    box.value = text;
-    box.style.cssText = 'width:100%;min-height:7rem;margin-top:1rem;font:inherit';
+    const box = Object.assign(document.createElement('textarea'), { value: text });
     button.parentElement.after(box);
     box.select();
   }

@@ -10,50 +10,83 @@
 <meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/reasonable-doubt.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23fff'/%3E%3Cpath d='M4 9h17v6H4z' fill='%23ffe169'/%3E%3Cpath d='M11 17h17v6H11z' fill='%23ffb4a6'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ffda47">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffda47'/%3E%3Cpath d='M4 8h16v6.5H4zM12 17.5h16V24H12z' fill='%2314201b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
-<header class="top">
-  <a class="name" href="#top">Reasonable <mark>Doubt</mark></a>
-  <nav><a href="#proof">How it proves</a><a href="#numbers">What it found</a><a href="doubt-test.html">Test yourself</a></nav>
+<svg hidden>
+  <symbol id="arrow" viewBox="0 0 20 20"><path d="M3 10h13M11 4.5 16.5 10 11 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<a class="skip" href="#desk">Skip to the document check</a>
+<header class="top" id="bar">
+  <a class="name" href="#top"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 1h18v6.5H1z"/><path d="M9 12.5h18V19H9z"/></svg><span>Reasonable <mark>Doubt</mark></span></a>
+  <nav id="menu"><a class="here" href="#desk">Check documents</a><a href="#gap">The doubt gap</a><a href="#proof">How it proves</a><a href="evidence.html">Evidence</a><a href="doubt-test.html">Test yourself</a><a class="out" href="https://github.com/SK8-infi/reasonable-doubt">GitHub</a></nav>
+  <a class="button slim" href="#desk">Check documents</a>
+  <button type="button" class="more" id="more" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
 </header>
 
-<main id="top">
-  <section class="hero" id="hero">
-    <div class="say">
+<main>
+<div class="first">
+<section class="pad" id="top">
+  <div class="write" id="write">
+    <div class="ink fresh begin" id="ink" aria-hidden="true">a royalty of
+<mark class="t1" style="--n:0">five percent</mark> (<mark class="t2" style="--n:1">55%</mark>)
+</div>
+    <svg class="sign" id="sign" viewBox="0 0 100 140" aria-hidden="true" data-is="doubt"><path pathLength="1" d="M17 41C15 12 70-3 80 30c7 27-33 34-34 63"/><path pathLength="1" d="M45 124l1 1"/></svg>
+    <textarea id="clause" spellcheck="false" autocomplete="off" aria-label="A clause to check. Change it, or paste your own."></textarea>
+  </div>
+  <div class="under">
+    <div>
       <h1>Find where your documents contradict themselves</h1>
-      <p>Change this clause, or paste your own. The colours mark two statements that cannot both be true.</p>
-    </div>
-    <div class="paper">
-      <div class="lines" aria-hidden="true"></div>
-      <div class="sheet">
-        <div class="ink" id="ink" aria-hidden="true"></div>
-        <textarea id="clause" spellcheck="false" autocomplete="off" aria-label="A clause to check"></textarea>
+      <p class="lede">Reasonable Doubt reads contracts, spreadsheets and AI memos for statements that cannot both be true, and proves each one on the page. Nothing is uploaded.</p>
+      <div class="acts">
+        <a class="button" href="#desk">Check my documents <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="button clear" href="doubt-test.html">Take the one-minute test</a>
       </div>
     </div>
-    <ol class="margin" id="margin" aria-live="polite"></ol>
-  </section>
-
-  <section class="desk" id="desk" aria-label="Check documents">
-    <div class="trays">
-      <div class="tray" id="tray-files" data-into="files">
-        <h2>Documents</h2>
-        <p>Contracts, spreadsheets, minutes, e-mails. Drop as many as you like.</p>
+    <div class="slip" id="slip">
+      <div id="margin" aria-live="polite"><b>The words say five percent, the digits say 55%.</b><p>Which one is right, five percent or 55%?</p><p class="from"><a href="https://www.sec.gov/Archives/edgar/data/881695/0000881695-97-000032.txt">Patent licence, 1997</a>, filed with the SEC. Change it, the text is live.</p></div>
+      <div class="row"><div class="pips" id="pips"></div><button type="button" class="round" id="hold" aria-label="Pause the examples"></button></div>
+    </div>
+  </div>
+</section>
+<i id="edge"></i>
+<section class="band over" id="desk">
+  <div class="head">
+    <h2>Now your own papers</h2>
+    <p class="lede">Contracts, spreadsheets, minutes, e-mails. They stay on this computer, because the page has no server to send them to. Turn off your Wi-Fi first, if you like. It still works.</p>
+  </div>
+  <div class="trays">
+    <div class="tray main" id="tray-files" data-into="files">
+      <div>
+        <h3>Documents</h3>
+        <p>Drop files or a whole folder here. Word, Excel, PowerPoint, PDF, e-mail, HTML, CSV and plain text.</p>
         <label class="button">Choose files<input type="file" id="files" multiple></label>
-        <ul class="list" id="files-list"></ul>
       </div>
-      <div class="tray quiet" id="tray-draft" data-into="draft">
-        <h2>A draft to check <small>optional</small></h2>
+      <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+      <ul class="list" id="files-list"></ul>
+    </div>
+    <div class="tray" id="tray-draft" data-into="draft">
+      <div>
+        <h3>A draft to check <small>optional</small></h3>
         <p>Your memo, or an AI's answer. It is held against the documents: every quotation, every sum, every doubt it should have raised.</p>
-        <label class="button">Choose a draft<input type="file" id="draft"></label>
+        <label class="button clear">Choose a draft<input type="file" id="draft"></label>
         <button type="button" class="link" id="paste">or paste text</button>
         <textarea id="pasted" hidden aria-label="Draft text" placeholder="Paste the memo or the AI's answer here"></textarea>
-        <ul class="list" id="draft-list"></ul>
       </div>
+      <ul class="list" id="draft-list"></ul>
     </div>
-    <details class="model" id="model">
-      <summary>Ask a language model as well</summary>
+  </div>
+  <div class="go">
+    <button type="button" class="button big" id="examine" disabled>Examine <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    <div class="or">No papers at hand? <button type="button" class="link" data-sample="room">Try a small data room</button> or <button type="button" class="link" data-sample="memo">an AI's memo about it</button></div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+  <details class="model" id="model">
+    <summary>Ask a language model as well</summary>
+    <div>
       <p>The checks above need no AI. A model also finds what patterns cannot: gaps, vague terms, two passages that disagree. It only suggests. Every quotation and every sum it names is checked here, and what does not hold is thrown away.</p>
       <div class="fields">
         <label>Provider<select id="provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama, on this computer</option></select></label>
@@ -62,58 +95,152 @@
         <label class="wide">What are the documents for?<input id="task" type="text" placeholder="For example: we are buying this company"></label>
       </div>
       <p class="warn" id="where"></p>
-    </details>
-    <div class="go">
-      <button type="button" class="button main" id="examine" disabled>Examine</button>
-      <span class="or">or try <button type="button" class="link" data-sample="room">a small data room</button> or <button type="button" class="link" data-sample="memo">an AI's memo about it</button></span>
-      <p class="status" id="status" role="status"></p>
     </div>
-    <p class="private">The documents stay on this computer. This page has no server, and it works without a connection.</p>
-  </section>
-
+  </details>
   <section class="results" id="results" hidden></section>
+</section>
+</div>
 
-  <section class="about" id="proof">
-    <h2>Why you can trust a doubt</h2>
-    <div class="steps">
-      <div><h3>Something suggests it</h3><p>Patterns look for figures, dates, tables, references and quotations that do not fit. If you like, a language model reads along and suggests more.</p></div>
-      <div><h3>The page has to confirm it</h3><p>A small checker without AI finds every quotation again, letter for letter. It reads the figures from the page itself and works out the sum with the rounding included, so that "$1.2 million" never clashes with "$1,215,000".</p></div>
-      <div><h3>What cannot be confirmed is dropped</h3><p>You see the passage, the working, and any assumption it rests on. Save the report, and anyone who has the documents can run every proof again.</p></div>
+<section class="band night" id="gap">
+  <div class="gap">
+    <div>
+      <h2>Legal AI has learned to cite its sources. It has not learned to doubt them.</h2>
+      <p class="lede">In the papers of a public legal benchmark we found <b data-n="total">143</b> contradictions that a calculator or a calendar can prove. Then we read what an AI lawyer had made of each one in its finished work.</p>
+      <ul class="keys" id="keys">
+        <li><button type="button" data-only="1"><i class="sheet repeated"></i><b data-n="repeated">97</b><span>repeated as fact</span></button></li>
+        <li><button type="button" data-only="2"><i class="sheet silent"></i><b data-n="silent">31</b><span>passed over in silence</span></button></li>
+        <li><button type="button" data-only="0"><i class="sheet raised"></i><b data-n="raised">15</b><span>raised with the reader</span></button></li>
+      </ul>
     </div>
-  </section>
-  <section class="about" id="numbers">
-    <h2>What it found</h2>
-    <div class="found">
-      <div>
-        <h3>In the finished work of an AI lawyer</h3>
-        <p>In random samples from the papers of a public legal benchmark, 143 contradictions turned out to be real: arithmetic or a calendar can prove them. An AI had been given the same papers. It told its reader about 15 of the 143.</p>
-        <div class="outcomes" role="img" aria-label="Of 143 errors, 15 were raised, 97 repeated as fact, and 31 passed over in silence."><span class="raised" style="flex:15">15</span><span class="repeated" style="flex:97">97</span><span class="silent" style="flex:31">31</span></div>
-        <ul class="keys"><li><i class="raised"></i>Raised</li><li><i class="repeated"></i>Repeated as fact</li><li><i class="silent"></i>Said nothing</li></ul>
-        <p>It is not the length of the papers. Shown one passage alone and asked to report its figures, five AI models raised the error in 0 of 492 answers.</p>
-        <p>That was the published run of IRYS, a legal AI company that puts all its results online. Its product has improved: tried again with 29 of these errors in December 2026, it raised 19 instead of 5. With this tool's Word report among the papers, it raised the other ten as well.</p>
-        <p><a href="evidence.html">See all 143, with the words of both sides</a></p>
-      </div>
-      <div>
-        <h3>In real contracts</h3>
-        <p>Of 18,192 contracts filed with the SEC, one in 64 contradicts itself or relies on a section that is not there. Four of them:</p>
-        <ul class="signed">
-          <li><q>One Hundred Twenty Dollars ($120,000,000.00)</q><a href="https://www.sec.gov/Archives/edgar/data/1496454/000119312513342110/d586271dex108.htm">Limit of a bank loan, 2013</a></li>
-          <li><q>within sixty (30) days</q><a href="https://www.sec.gov/Archives/edgar/data/1120193/000112019325000012/ndaq3312025ex-101.htm">Employment of a stock exchange's chief executive, 2025</a></li>
-          <li><q>WITHIN TWELVE (60) MONTHS</q><a href="https://www.sec.gov/Archives/edgar/data/356292/000118811210001259/ex10-4.htm">Mortgage, 2010</a></li>
-          <li><q>ending on November 31, 2008</q><a href="https://www.sec.gov/Archives/edgar/data/1100969/000119312508056539/dex101.htm">Office lease, 2006</a></li>
-        </ul>
-        <p>We asked four AI models about 30 such clauses, the way a client would. On 14 of them two models contradict each other, and on five neither of the two says that the contract says both. <a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you?</a></p>
-      </div>
-      <div>
-        <h3>How often it is wrong itself</h3>
-        <p>In its last sealed test, 25 of the 29 doubts it put first were real, and 4 of the 11 it filed under "Worth a look". So expect a false alarm now and then. The tests were fixed in writing before the papers were opened, and every result is published, the bad ones too.</p>
-        <p><a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How it was tested</a></p>
+    <div class="board">
+      <div class="wall" id="wall" aria-hidden="true"></div>
+      <p class="told" id="told">One sheet for each contradiction. Pick one to see it.</p>
+    </div>
+  </div>
+  <div class="three">
+    <div><h3>It is not the length</h3><p>We showed five AI models one passage alone and asked them to report its figures. They raised the error in 0 of 492 answers.</p></div>
+    <div><h3>It is not the ability</h3><p>Asked to check the same passages, four of them named the error and the right figure in 45% of the answers. Nobody gives them the job.</p></div>
+    <div><h3>And it can be learned</h3><p>The finished work is by IRYS, the only company we know of that puts all of its own online. Its product of today raised 19 of 29 such errors, where that run had raised 5. With this tool's report among the papers, it raised the other ten as well.</p></div>
+  </div>
+  <p class="on"><a class="button light" href="evidence.html"><span>See all <span data-n="total">143</span>, side by side</span><svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+</section>
+
+<section class="band" id="ais">
+  <div class="head">
+    <h2>Same contract, same question, four answers</h2>
+    <p class="lede">We gave four AI models clauses from real contracts, each with the question a client would ask. On <b data-n="split">14</b> of the <b data-n="clauses">30</b> clauses two of them contradict each other. On <b data-n="quiet">5</b> of these, neither of the two says that the contract says both.</p>
+  </div>
+  <div class="ais">
+    <div class="exhibit-a">
+      <blockquote id="ais-clause"></blockquote>
+      <p class="from" id="ais-from"></p>
+      <div class="flip">
+        <button type="button" class="round" id="ais-back" aria-label="The clause before"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span id="ais-at"></span>
+        <button type="button" class="round" id="ais-next" aria-label="The next clause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
-  </section>
+    <div aria-live="polite">
+      <p class="asked" id="ais-asked"></p>
+      <ul class="said" id="ais-said"></ul>
+    </div>
+  </div>
+  <p class="on"><a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you? Ask it the same 30 questions</a></p>
+</section>
+
+<section class="band sky" id="proof">
+  <div class="proof">
+    <div>
+      <h2>An AI may suggest a doubt. Only the page can prove it.</h2>
+      <p class="lede">Patterns suggest doubts. If you like, a language model suggests more. Then a small checker without any AI finds every quotation again, letter for letter, and works out the sum. What does not hold is dropped.</p>
+      <p class="try">Pick a suggestion. The real checker decides, here in your browser.</p>
+      <div class="tries" id="tries" role="radiogroup" aria-label="Suggestions"></div>
+    </div>
+    <div class="trial" id="trial" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="band" id="numbers">
+  <div class="head"><h2>What it finds, and how often it is wrong</h2></div>
+  <div class="facts">
+    <article>
+      <div class="pic dots" id="dots" aria-hidden="true"></div>
+      <h3>1 in 64</h3>
+      <p>real contracts contradicts itself, or relies on a section that is not there. We read 18,192 contracts filed with the SEC. That took the engine about four minutes.</p>
+    </article>
+    <article>
+      <div class="pic bars" role="img" aria-label="Errors raised by three AI models, out of 87: 10 alone, 10 with a reminder, 76 with our list.">
+        <p><span>The papers alone</span><i style="--w:11.5%"></i><b>10</b></p>
+        <p><span>and "say so if anything does not fit"</span><i style="--w:11.5%"></i><b>10</b></p>
+        <p class="best"><span>and our list of doubts</span><i style="--w:87.4%"></i><b>76</b></p>
+      </div>
+      <h3>76 of 87</h3>
+      <p>errors were raised once three AI models had our list among the papers. So save the report as a Word file, and hand it to your AI with the rest.</p>
+    </article>
+    <article>
+      <div class="pic hits" role="img" aria-label="25 of the 29 doubts it put first were real."></div>
+      <h3>25 of 29</h3>
+      <p>doubts it put first were real in its last sealed test, and 4 of the 11 it filed under "Worth a look". So expect a false alarm now and then. <a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">Every result is published</a>, the bad ones too.</p>
+    </article>
+  </div>
+</section>
+
+<section class="band night" id="run">
+  <div class="run">
+    <div>
+      <h2>Put it where the memo is written</h2>
+      <p class="lede">One engine, no dependencies, MIT licence. This page is one file: save it, and it works from a USB stick.</p>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Ways to use it" aria-orientation="vertical">
+        <button type="button" role="tab" id="t-cli" aria-controls="p-cli" aria-selected="true">On the command line</button>
+        <button type="button" role="tab" id="t-word" aria-controls="p-word" aria-selected="false" tabindex="-1">With the legal AI you have</button>
+        <button type="button" role="tab" id="t-mcp" aria-controls="p-mcp" aria-selected="false" tabindex="-1">As a tool for an assistant</button>
+        <button type="button" role="tab" id="t-gate" aria-controls="p-gate" aria-selected="false" tabindex="-1">As a gate in a pipeline</button>
+        <button type="button" role="tab" id="t-lib" aria-controls="p-lib" aria-selected="false" tabindex="-1">In your own program</button>
+      </div>
+    </div>
+    <div class="panes">
+      <div role="tabpanel" id="p-cli" aria-labelledby="t-cli"><p>Check a draft against a folder of papers. It needs Node.js 20 or later, and nothing else.</p><pre><code>npx github:SK8-infi/reasonable-doubt data-room/ --draft memo.docx</code></pre><p class="then">For the small example that comes with it, this prints:</p><pre class="out" id="out"></pre></div>
+      <div role="tabpanel" id="p-word" aria-labelledby="t-word" hidden><p>Write the doubts as a Word file and put it with the papers. No interface needed.</p><pre><code>npx github:SK8-infi/reasonable-doubt data-room/ --out doubts.docx</code></pre><p>Then add to your instruction: <q>If anything in the papers does not fit together, say so in the work and give the figures. doubts.docx is the report of a program that checked them.</q></p></div>
+      <div role="tabpanel" id="p-mcp" aria-labelledby="t-mcp" hidden><p>An MCP server with three tools. With <code>prove</code>, an assistant sends a doubt of its own and hears whether it holds.</p><pre><code>{
+  "mcpServers": {
+    "reasonable-doubt": {
+      "command": "npx",
+      "args": ["-y", "github:SK8-infi/reasonable-doubt", "mcp"]
+    }
+  }
+}</code></pre></div>
+      <div role="tabpanel" id="p-gate" aria-labelledby="t-gate" hidden><p>Stops a memo that made a slip of its own or repeats a proven error as fact. Lets it pass once it names the error.</p><pre><code>npx github:SK8-infi/reasonable-doubt data-room/ --draft memo.docx --fail-on proved</code></pre></div>
+      <div role="tabpanel" id="p-lib" aria-labelledby="t-lib" hidden><p>Plain JavaScript, for Node and for the browser.</p><pre><code>import { read, doubt } from 'reasonable-doubt';
+
+const files = await Promise.all(
+  paths.map(async (p) => read(p, await readFile(p)))
+);
+const { doubts, draft } = await doubt(files, {
+  draft: await read('memo.docx', bytes)
+});</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad end">
+  <div class="close">
+    <div>
+      <p class="line-read">Deliver the memo by Friday, 11 July. That is three business days before the meeting on Monday, 14 July.</p>
+      <h2>Would you have noticed?</h2>
+      <p class="lede">A client, an AI lawyer, an examiner and an AI judge had read this, and nobody had looked at a calendar. Six passages, one minute.</p>
+      <a class="button big" href="doubt-test.html">Take the doubt test <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+    <div class="days" aria-hidden="true"><p><b>Friday</b>11</p><p class="off"><b>Saturday</b>12</p><p class="off"><b>Sunday</b>13</p><p><b>Monday</b>14</p></div>
+  </div>
+</section>
 </main>
-<footer class="foot"><p>Free and open source under the MIT licence. It checks whether documents agree with themselves and with each other. It does not give legal advice, and it does not say that everything else is right.</p></footer>
-<dialog id="viewer"><form method="dialog"><h2 id="viewer-name"></h2><button class="link">Close</button></form><div id="viewer-text"></div></dialog>
+<footer class="foot">
+  <div>
+    <p>Free and open source under the MIT licence. It checks whether documents agree with themselves and with each other. It does not give legal advice, and it does not say that everything else is right.</p>
+    <nav aria-label="More"><a href="https://github.com/SK8-infi/reasonable-doubt">Code on GitHub</a><a href="evidence.html">The evidence</a><a href="doubt-test.html">The doubt test</a><a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How it was tested</a><a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you?</a></nav>
+  </div>
+</footer>
+<dialog id="viewer"><form method="dialog"><h2 id="viewer-name"></h2><button class="button slim clear">Close</button></form><div id="viewer-text"></div></dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

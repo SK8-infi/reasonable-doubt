@@ -105,7 +105,7 @@ ${line('Ask', d.ask)}
 }
 
 // ---- the parts of a report, in their order
-function opening(r) {
+export function opening(r) {
   const c = covered(r);
   const n = r.doubts.length;
   const all = [...r.doubts, ...(r.draft?.doubts ?? [])];
@@ -159,12 +159,12 @@ const settledOf = (d) => {
   return folded(esc(d.title), `${exhibitsOf(d)}${where}<blockquote>${esc(by.quote)}</blockquote>`);
 };
 
-export function bodyHtml(r) {
+/** All that follows the opening: the draft, the doubts, the state of the papers. */
+export function partsOf(r) {
   const { firm, loose } = split(r.doubts);
   const none = r.doubts.length ? 'None that stands without a closer look.' : NOTHING;
   const asked = each(questions(r.doubts), (q) => `<li>${esc(q.replace(/^\d+\. /, ''))}</li>`);
   return [
-    opening(r),
     r.draft && draftOf(r.draft),
     section(r.draft ? 'Doubts in the documents' : 'Doubts', each(firm, doubtHtml) || `<p>${none}</p>`),
     section('Worth a look', each(loose, (d, i) => doubtHtml(d, firm.length + i)), LOOSE),
@@ -174,6 +174,10 @@ export function bodyHtml(r) {
     section('Raised, then settled by the documents themselves', each(r.explained, settledOf))
   ].filter(Boolean).join('\n');
 }
+
+/** The day it is where the reader is, with the month as a word, so that nobody takes it for the day. */
+export const today = (now = new Date()) =>
+  now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function html(r, { title = 'Reasonable Doubt report', date = '' } = {}) {
   return `<!doctype html>
@@ -185,10 +189,10 @@ export function html(r, { title = 'Reasonable Doubt report', date = '' } = {}) {
 <style>${PAGE}${CARDS}</style>
 </head>
 <body>
+<header class="cover"><h1>Reasonable <mark>Doubt</mark></h1>${date && `<p>${esc(date)}</p>`}</header>
 <main>
-<h1>Reasonable <mark>Doubt</mark></h1>
-${date && `<p class="kind">${esc(date)}</p>`}
-${bodyHtml(r)}
+${opening(r)}
+${partsOf(r)}
 <footer><p>This is a check, not legal advice. It says what does not fit. It does not say that everything else is right.</p></footer>
 </main>
 </body>

@@ -1,128 +1,148 @@
 /* The page of evidence. The rules of the whole site are in style.css, those of a quotation in src/report/style.js. */
-.lead { max-width: 62ch; color: var(--soft); font-size: 1.06rem; }
-.lead + .lead { margin-top: .7rem; }
-.intro { padding: clamp(1.25rem, 4vw, 2.75rem) 0 1.75rem; }
-.intro h1 {
-  font-size: clamp(1.8rem, 4.4vw, 3rem);
-  letter-spacing: -.03em;
-  max-width: 24ch;
-  margin-bottom: 1rem;
+.top { position: relative; background: var(--night); color: var(--night-ink); }
+.top .button { background: var(--pad); color: var(--pad-ink); }
+
+/* ---- the numbers */
+.intro {
+  position: relative;
+  padding: clamp(2.5rem, 6vw, 5.5rem) var(--right) clamp(3rem, 6vw, 5.5rem) var(--left);
+  background: var(--night);
+  color: var(--night-ink);
 }
-.outcomes { max-width: 46rem; margin-top: 1.9rem; }
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px);
+  width: 7px;
+  border-inline: 1.5px solid var(--margin);
+  opacity: .5;
+}
+.intro h1 { max-width: 17ch; font: 400 clamp(2.8rem, 7.4vw, 6.8rem)/.97 var(--serif); letter-spacing: -.042em; }
+/* The parts of the whole, as long as they are large */
+.outcomes { --raised: #22b887; --repeated: #f26a4c; display: flex; gap: 5px; margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+.outcomes p { flex: var(--n); min-width: 0; }
+.outcomes i { display: block; height: 1.5rem; border-radius: 3px; }
+.outcomes .repeated i { background: var(--repeated); }
+.outcomes .silent i { box-shadow: inset 0 0 0 2px #75877e; }
+.outcomes .raised i { background: var(--raised); }
+.outcomes b { display: block; margin-top: .8rem; font: 400 clamp(2.2rem, 4vw, 3.6rem)/1 var(--serif); letter-spacing: -.04em; }
+.outcomes span { color: var(--night-soft); white-space: nowrap; }
+.about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 3.5vw, 3.5rem); margin-top: clamp(2.5rem, 5vw, 4rem); }
+.about p { color: var(--night-soft); }
+.about a { color: var(--night-ink); }
+
+/* ---- what to show */
 .filter {
   position: sticky;
   top: 0;
-  z-index: 2;
-  background: var(--bg);
-  border-block: 1px solid var(--line);
-  padding: .7rem 0;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem .55rem;
+  gap: .5rem;
   align-items: center;
-  margin-bottom: 1.25rem;
-}
-.filter button {
-  font: 600 .9rem/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
-  border: 1.5px solid var(--line);
-  border-radius: 4px;
-  padding: .5rem .7rem;
-  cursor: pointer;
-}
-.filter button:hover { border-color: var(--ink); }
-.filter button[aria-pressed=true] {
-  background: var(--ink);
-  color: var(--card);
-  border-color: var(--ink);
-}
-.filter button small { font-weight: 400; opacity: .75; font-size: .85rem; margin-left: .15rem; }
-.filter .gap { width: .6rem; }
-.filter input { flex: 1 1 11rem; min-width: 9rem; max-width: 20rem; padding: .4rem .65rem; }
-.filter output { color: var(--soft); font-size: .9rem; margin-left: auto; }
-.case {
+  padding: .85rem var(--right) .85rem var(--left);
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1.1rem 1.25rem 1.2rem;
-  margin: 0 0 1rem;
-  scroll-margin-top: 7rem;
+  box-shadow: 0 1px 0 var(--line);
 }
-.case:target { border-color: var(--deep); }
-.case h2 { font: 650 1.12rem/1.35 var(--sans); overflow-wrap: anywhere; }
-.case header p {
-  margin-top: .4rem;
+.filter button, .flags button {
+  min-height: 2.75rem;
+  padding: .4rem 1.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 99rem;
+  background: none;
+  font: 600 .98rem/1.1 var(--sans);
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.filter button:hover, .flags button:hover { border-color: var(--ink); }
+.filter [aria-pressed=true], .flags [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.filter small, .flags small { margin-left: .2rem; font-size: .92em; font-weight: 400; opacity: .75; }
+.filter input {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+  min-height: 2.75rem;
+  margin-left: auto;
+  padding: .4rem 1.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 99rem;
+  background: none;
+}
+.filter output { color: var(--soft); }
+.filter output:empty { display: none; }
+.flags {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem .8rem;
+  gap: .5rem;
+  align-items: center;
+  padding: 1.75rem var(--right) 0 var(--left);
   color: var(--soft);
-  font-size: .9rem;
-  align-items: baseline;
 }
+.flags span { margin-right: .4rem; }
+.flags button { min-height: 2.5rem; color: var(--ink); font-weight: 400; }
+
+/* ---- the errors: the paper on the left, the finished work on the right */
+.cases { position: relative; padding: clamp(2.5rem, 5vw, 4.5rem) var(--right) 4rem var(--left); }
+.cases::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px);
+  width: 7px;
+  border-inline: 1.5px solid var(--margin);
+  opacity: .34;
+}
+.case {
+  padding: 1.75rem 0 clamp(3rem, 5vw, 4.75rem);
+  border-top: 2px solid var(--ink);
+  scroll-margin-top: 5rem;
+  /* the browser draws a case when it comes near the screen */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44rem;
+}
+.case header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .7rem 2.5rem; align-items: start; }
+.case h2 { max-width: 30ch; font: 400 clamp(1.7rem, 3.1vw, 2.75rem)/1.08 var(--serif); letter-spacing: -.028em; overflow-wrap: anywhere; }
+.case .stamp { margin: .5rem .4rem 0 0; }
+.case header p { grid-column: 1 / -1; color: var(--soft); }
 .case header a { color: inherit; }
-.case .no { margin-left: auto; text-decoration: none; white-space: nowrap; }
-.said {
-  font-size: .78rem;
-  font-weight: 650;
-  border-radius: 3px;
-  padding: .12rem .5rem;
-  border: 1.5px solid var(--ink);
-  color: var(--ink);
-  white-space: nowrap;
-}
-.o-repeated .said { background: var(--repeated); border-color: var(--repeated); color: var(--on-result); }
-.o-raised .said { background: var(--raised); border-color: var(--raised); color: var(--on-result); }
-.pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem 1.5rem;
-  margin-top: 1rem;
-}
-.pair h3 { margin: 0 0 .5rem; font: 600 .9rem/1.3 var(--sans); color: var(--soft); }
-.case .exhibit { margin: 0 0 .75rem; }
-.case blockquote {
-  margin: 0;
-  font: 1rem/1.6 var(--serif);
-  background: var(--bg);
-  border-radius: 4px;
-  padding: .65rem .85rem;
-  overflow-wrap: anywhere;
-}
-.case .grid td { max-width: 15rem; overflow-wrap: break-word; }
-.case .working { margin: .2rem 0 0; color: var(--soft); font-size: .84rem; }
-.today { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .75rem; }
-.today p { font-size: .92rem; max-width: 62ch; }
-.today .said {
-  background: transparent;
-  color: var(--ink);
-  border-color: var(--ink);
-  margin-right: .35rem;
-}
-.today.o-raised .said { background: var(--raised); border-color: var(--raised); color: var(--on-result); }
-.today.o-repeated .said { background: var(--repeated); border-color: var(--repeated); color: var(--on-result); }
-.note { color: var(--soft); font-size: .92rem; max-width: 62ch; }
-.nothing {
-  background: var(--bg);
-  border-radius: 4px;
-  padding: .65rem .85rem;
-  color: var(--soft);
-  margin-bottom: .75rem;
-}
-.readers { color: var(--soft); font-size: .88rem; margin-top: .85rem; max-width: 92ch; }
-.readers b { font-weight: 600; }
+.case .link-to { margin-left: .8rem; white-space: nowrap; text-decoration: none; }
+.case .link-to:hover { text-decoration: underline; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem clamp(1rem, 2vw, 2rem); margin-top: 1.75rem; }
+.pair h3 { margin: 0 0 .7rem; font: 650 1.0625rem/1.3 var(--sans); }
+.pair .exhibit { margin: 0 0 1rem; }
+.pair section + section .exhibit, .nothing { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.nothing { padding: 1.2rem 1.3rem; border-radius: 10px; margin-bottom: 1rem; }
+.pair .exhibit mark { background-image: var(--stroke-b); }
+.pair .exhibit mark.t1 { background-image: var(--stroke-r); }
+.pair .grid td { max-width: 15rem; overflow-wrap: break-word; }
+.note { max-width: 62ch; color: var(--soft); }
+.today { margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.said::before { content: ""; display: inline-block; width: .62rem; height: .62rem; margin-right: .5rem; border-radius: 50%; background: var(--soft); }
+.o-raised .said::before { background: var(--raised); }
+.o-repeated .said::before { background: var(--repeated); }
+.case .small { margin-top: 1.25rem; }
+.case .small p { max-width: 84ch; }
+.case .small p + p { margin-top: .6rem; }
+.readers { max-width: 96ch; margin-top: 1.1rem; color: var(--soft); font-size: .98rem; }
 .readers a { color: inherit; white-space: nowrap; }
-.case details.small { margin: .75rem 0 0; background: transparent; }
-.case details.small p { max-width: 80ch; font-size: .93rem; }
-.case details.small p + p { margin-top: .6rem; }
-@media (max-width: 52rem) {
+@media (max-width: 60rem) {
+  .about { grid-template-columns: minmax(0, 1fr); }
   .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 44rem) {
+  .outcomes { display: grid; gap: .9rem; }
+  .outcomes p { display: grid; grid-template-columns: 4.2rem 1fr; gap: 0 .5rem; align-items: baseline; }
+  .outcomes i { grid-column: 1 / -1; width: calc(var(--n) / 97 * 100%); height: 1rem; }
+  .outcomes b { margin-top: .4rem; }
   .filter { position: static; }
-  .filter output { margin-left: 0; }
-  .case { scroll-margin-top: 1rem; padding: .9rem .85rem; }
-  .case .no { margin-left: 0; }
+  .filter input { margin-left: 0; }
+  .cases { padding-inline: var(--side); }
+  .cases::before { display: none; }
+  .filter, .flags { padding-inline: var(--side); }
+  .case header { grid-template-columns: minmax(0, 1fr); }
+  .pair .grid th { display: none; }
+  .pair .grid td { padding-inline: .45rem; font-size: .98rem; }
+  .case .stamp { justify-self: start; order: -1; margin: 0 0 .4rem; font-size: 1.15rem; }
 }
 @media print {
-  .filter { display: none; }
-  .case { break-inside: avoid; }
+  .filter, .flags { display: none; }
+  .case { break-inside: avoid; content-visibility: visible; }
 }

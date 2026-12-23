@@ -12,7 +12,7 @@
   "engines": { "node": ">=20.11" },
   "scripts": {
     "test": "node --test",
-    "build": "node scripts/build.mjs && node scripts/evidence.mjs",
+    "build": "node scripts/page-data.mjs && node scripts/build.mjs && node scripts/evidence.mjs",
     "examples": "node scripts/examples.mjs",
     "seal": "node scripts/seal.mjs research/frozen-v4",
     "page": "node scripts/serve.mjs",

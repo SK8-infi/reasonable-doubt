@@ -2,7 +2,9 @@
 // a server and without a connection.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { PROVIDERS } from '../src/model/client.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const idOf = (file) => path.relative(root, file).split(path.sep).join('/');
@@ -40,6 +42,8 @@ export async function bundle(entry) {
     await swap(/^import\s+(\{[^}]*\})\s+from\s+'([^']+)';?/gm, async (m) => {
       return `const ${m[1].replace(/\s+as\s+/g, ': ')} = $use(${await other(m[2])});`;
     });
+    // import './x.js'
+    await swap(/^import\s+'([^']+)';?/gm, async (m) => `$use(${await other(m[1])});`);
     // export { a, b } from './x.js'
     await swap(/^export\s+\{([^}]*)\}\s+from\s+'([^']+)';?/gm, async (m) => {
       const from = await other(m[2]);
@@ -69,6 +73,28 @@ export async function bundle(entry) {
   return `(() => {\n'use strict';\n${LOADER}\n${out.join('\n')}\nreturn $use(${JSON.stringify(id)});\n})()`;
 }
 
+/**
+ * What the browser lets a finished page do: run the script that stands in it, and connect to nobody but the language
+ * models that the page offers. So "nothing is uploaded" is not only a promise.
+ */
+function policy(html) {
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+    ([, js]) => `'sha256-${createHash('sha256').update(js).digest('base64')}'`
+  );
+  const models = [...html.matchAll(/<option value="(\w+)">/g)].map(([, name]) => new URL(PROVIDERS[name].url).origin);
+  const rules = {
+    'default-src': [],
+    'script-src': scripts,
+    'style-src': ["'unsafe-inline'"],
+    'img-src': ['data:'],
+    'connect-src': models,
+    'base-uri': [],
+    'form-action': []
+  };
+  const lines = Object.entries(rules).map(([name, from]) => `${name} ${from.join(' ') || "'none'"}`);
+  return `<meta http-equiv="Content-Security-Policy" content="${lines.join('; ')}">`;
+}
+
 /** Puts the style sheets and the scripts that a page names into the page itself. */
 export async function inline(html) {
   let out = html;
@@ -80,13 +106,13 @@ export async function inline(html) {
     const js = await bundle(`web/${name}`);
     out = out.replace(tag, () => `<script>\n${js.replace(/<\/(script)/gi, '<\\/$1')}\n</script>`);
   }
-  return out;
+  return out.replace('<meta charset="utf-8">', (meta) => `${meta}\n${policy(out)}`);
 }
 export const page = async (name = 'index.html') => inline(await fs.readFile(path.join(root, 'web', name), 'utf8'));
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await fs.mkdir(path.join(root, 'docs'), { recursive: true });
-  for (const name of ['index.html', 'doubt-test.html']) {
+  for (const name of ['index.html', 'doubt-test.html', '404.html']) {
     const text = await page(name);
     await fs.writeFile(path.join(root, 'docs', name), text);
     console.log(`docs/${name}, ${Math.round(text.length / 1024)} KB, everything included`);

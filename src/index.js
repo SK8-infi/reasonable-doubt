@@ -4,7 +4,7 @@ import { follow, followWith } from './draft.js';
 export { read, fromText, KINDS } from './read/index.js';
 export { verify } from './kernel.js';
 export { markdown } from './report/markdown.js';
-export { html } from './report/html.js';
+export { html, today } from './report/html.js';
 export { docx } from './report/docx.js';
 export { connect } from './model/client.js';
 export { settle };

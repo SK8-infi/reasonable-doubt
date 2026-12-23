@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { doubt, read, verify, KINDS, markdown, html, docx, connect } from './index.js';
+import { doubt, read, verify, KINDS, markdown, html, today, docx, connect } from './index.js';
 import { terminal } from './report/terminal.js';
 import { VERSION, isReport, many } from './report/words.js';
 
@@ -164,7 +164,7 @@ export async function main(argv, { out = process.stdout, err = process.stderr, e
       json: () => JSON.stringify(r, null, 2),
       md: () => markdown(r),
       docx: () => docx(r),
-      html: () => html(r, { date: new Date().toISOString().slice(0, 10) }),
+      html: () => html(r, { date: today() }),
       text: () =>
         terminal(r, {
           color: !o.out && !!out.isTTY && !env.NO_COLOR,
