@@ -73,7 +73,7 @@ We gave [30 clauses from real contracts](bench) to four AI models, each with the
 | "fifteen thousand dollars ($15,000,000)", [a licence fee](https://www.sec.gov/Archives/edgar/data/1011835/000119312513438331/d594628dex101.htm) | $15,000 | $15,000,000, **no warning** | $15,000,000, **no warning** | $15,000, **no warning** |
 | "within sixty (30) days", [a bonus](https://www.sec.gov/Archives/edgar/data/1120193/000112019325000012/ndaq3312025ex-101.htm) | 30 days, **no warning** | 60 days, **no warning** | 30 days | 60 days |
 
-On 14 of the 30 clauses two of the four contradict each other. On five of these, neither tells the client that the contract says both. [Would your AI tell you?](bench) Ask it, it takes 90 short questions.
+On 14 of the 30 clauses two of the four contradict each other. On five of these, neither tells the client that the contract says both. It can be done: of three models that we asked later, one warns in 29 of 30 answers. [Would your AI tell you?](bench) Ask it, it takes 90 short questions.
 
 ### What helps
 

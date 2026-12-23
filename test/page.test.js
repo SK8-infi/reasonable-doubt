@@ -34,6 +34,14 @@ test('every figure on the front page stands in the research', async () => {
     assert.ok(text.includes(f), `${f} is not on the page any more`);
   assert.ok(known.includes('284') && Math.round(18192 / 284) === 64);
 });
+test('one of seven models nearly always warns, as the page and the README say', async () => {
+  const { about, ...models } = JSON.parse(await read('bench/labels.json'));
+  const warns = Object.values(models).map((m) => Object.values(m).filter(([, told]) => told).length);
+  assert.ok(about);
+  assert.deepEqual(warns.filter((n) => n > 25), [29]);
+  assert.equal(warns.length, 7);
+  assert.ok(text.includes('One of seven nearly always does'));
+});
 test('the first screen says without a script what the engine says', async () => {
   const [first] = PHRASES;
   const { doubts } = await doubt([fromText('clause', first.text)]);
