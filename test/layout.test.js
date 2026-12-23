@@ -286,6 +286,30 @@ test('lines that divide a page make no table: each box is read on its own', asyn
   const text = all.map((b) => b.text).join(' ');
   assert.ok(text.lastIndexOf('Left column') < text.indexOf('Right column'));
 });
+test('a margin line down the page parts no cells, as on a legal pad or on the paper of a court', async () => {
+  const margin = [62, 65].map((x) => rule(x, 20, x, 780)).join('');
+  const edges = [760, 400, 60].map((y) => rule(20, y, 590, y)).join('');
+  const terms = [
+    'The buyer pays the price in three parts, each within ten days after delivery.',
+    'The seller keeps the goods insured until the buyer has taken them over.',
+    'Either party may end this agreement with a notice of ninety days.'
+  ];
+  const rows = [['Item', 'Amount'], ['Rent', '$100'], ['Parking', '$20'], ['Total', '$120']];
+  const [table] = print(rows, { widths: [150, 80], look: 'boxes', x: 80, y: 380 });
+  const all = await blocks([margin + edges + terms.map((t, i) => say(80, 720 - 40 * i, t)).join('') + table]);
+  assert.deepEqual(all.filter((b) => !b.cells).map((b) => b.text), terms);
+  assert.deepEqual(cells(all), rows);
+});
+test('a column stays a column on a page where it is empty', async () => {
+  // Below the page break stand many rows, a single one, or a few with many lines.
+  for (const [count, named, lines, width] of [[44, 22, 2, 25], [24, 23, 2, 25], [8, 5, 10, 100]]) {
+    const terms = Array.from({ length: lines }, (_, i) => `line ${i + 1} of the terms`).join('\n');
+    const rows = Array.from({ length: count }, (_, i) => [i < named ? `${i + 1}` : '', terms, `$${100 + i}`]);
+    const pages = print(rows, { widths: [width, 200, 80], look: 'boxes', y: 770, low: 20 });
+    assert.equal(pages.length, 2);
+    assert.deepEqual(cells(await blocks(pages)), inOneLine(rows));
+  }
+});
 
 // ---- Paragraphs
 
