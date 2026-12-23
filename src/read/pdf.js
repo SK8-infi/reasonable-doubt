@@ -1,8 +1,8 @@
-// Reads the text of a PDF: objects, streams, fonts, then lines, paragraphs and table rows from the positions on the
-// page. A PDF has no notion of a paragraph or a table. What comes out here is rebuilt from where each piece of text was
-// drawn.
+// Reads a PDF: objects, streams, fonts, and the drawing instructions of each page. What comes out here is where each
+// piece of text and each line was drawn. layout.js makes lines, paragraphs and tables of it.
+import { western } from './xml.js';
 import { inflate, ReadError } from './zip.js';
-import { tidy, western } from './xml.js';
+import { blocksOf, layOut } from './layout.js';
 
 const latin = (bytes) => {
   let s = '';
@@ -537,6 +537,28 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
     tl = times([1, 0, 0, 1, x, y], tl);
     tm = tl;
   };
+  // Lines and shaded areas show where the rows and columns of a table are. Of each path we keep the straight pieces.
+  let path = [];
+  const place = (x, y) => times([1, 0, 0, 1, x, y], g.ctm).slice(4);
+  const mark = (level, at, a, b) => {
+    if (Math.abs(a - b) > 1 && out.marks.length < 20000)
+      out.marks.push({ level, at, from: Math.min(a, b), to: Math.max(a, b) });
+  };
+  const paint = (filled) => {
+    for (const p of path) {
+      if (p.curved || p.length < 2) continue;
+      const [xs, ys] = [p.map((c) => c[0]), p.map((c) => c[1])];
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      if (filled && p.length < 8 && Math.min(x1 - x0, y1 - y0) < 3) {
+        if (x1 - x0 > y1 - y0) mark(true, (y0 + y1) / 2, x0, x1);
+        else mark(false, (x0 + x1) / 2, y0, y1);
+      } else
+        for (let i = 1; i < p.length; i++)
+          if (Math.abs(ys[i] - ys[i - 1]) < 0.5) mark(true, ys[i], xs[i - 1], xs[i]);
+          else if (Math.abs(xs[i] - xs[i - 1]) < 0.5) mark(false, xs[i], ys[i - 1], ys[i]);
+    }
+    path = [];
+  };
   for (let steps = 0; steps < 4e6; steps++) {
     const v = lex.next();
     if (v === END) break;
@@ -549,6 +571,33 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
     const n = (i) => (typeof a[i] === 'number' ? a[i] : 0);
     switch (v.op) {
       case 'q': saved.push({ ...g }); break;
+      case 'm': path.push([place(n(0), n(1))]); break;
+      case 'l': path.at(-1)?.push(place(n(0), n(1))); break;
+      case 'c':
+      case 'v':
+      case 'y':
+        if (path.length) path.at(-1).curved = true;
+        break;
+      case 'h': if (path.length) path.at(-1).push(path.at(-1)[0]); break;
+      case 're': {
+        const [x, y, w, h] = [n(0), n(1), n(2), n(3)];
+        path.push([place(x, y), place(x + w, y), place(x + w, y + h), place(x, y + h), place(x, y)]);
+        break;
+      }
+      case 'n': path = []; break;
+      case 'S':
+      case 's':
+        paint(false);
+        break;
+      case 'f':
+      case 'F':
+      case 'f*':
+      case 'B':
+      case 'B*':
+      case 'b':
+      case 'b*':
+        paint(true);
+        break;
       case 'Q': g = saved.pop() ?? g; break;
       case 'cm': g.ctm = times(a.slice(-6).map(Number), g.ctm); break;
       case 'BT': tm = tl = [1, 0, 0, 1, 0, 0]; break;
@@ -700,135 +749,6 @@ async function addTyped(pdf, page, base, out, fonts) {
   out.splice(0, out.length, ...out.slice(0, from).flatMap(cut), ...typed);
 }
 
-/** Puts pieces of text into lines, each cut into cells where the gaps are wide. */
-function linesOf(runs) {
-  const sizes = runs
-    .filter((r) => r.t.trim())
-    .flatMap((r) => Array(Math.min(r.t.length, 200)).fill(r.size))
-    .sort((a, b) => a - b);
-  const usual = sizes[sizes.length >> 1] ?? 10;
-  const lines = [];
-  const down = (a, b) => b.y - a.y || a.x - b.x;
-  // Small raised marks are placed after the ordinary text, so that they join the line they belong to.
-  for (const r of runs.filter((x) => x.size >= 0.8 * usual).sort(down)) {
-    const l = lines.findLast((x) => Math.abs(x.y - r.y) < 0.45 * Math.min(x.size, r.size));
-    if (l) {
-      l.runs.push(r);
-      l.size = Math.max(l.size, r.size);
-      l.end = Math.max(l.end, r.x + r.w);
-    } else lines.push({ y: r.y, size: r.size, runs: [r], x: r.x, end: r.x + r.w });
-  }
-  for (const r of runs.filter((x) => x.size < 0.8 * usual).sort(down)) {
-    const raised = (x) =>
-      x.size > 1.25 * r.size &&
-      r.y - x.y < 0.62 * x.size &&
-      r.y - x.y > -0.3 * x.size &&
-      r.x < x.end + x.size &&
-      r.x > x.x - x.size;
-    const l =
-      lines.find((x) => Math.abs(x.y - r.y) < 0.12 * x.size) ??
-      lines.find(raised) ??
-      lines.find((x) => x.size <= 1.25 * r.size && Math.abs(x.y - r.y) < 0.45 * Math.min(x.size, r.size));
-    if (l) {
-      if (l.size > 1.25 * r.size && r.y - l.y > 0.12 * l.size && /^\s*\d{1,3}\s*$/.test(r.t)) r.t = ` [${r.t.trim()}] `;
-      l.runs.push(r);
-      l.end = Math.max(l.end, r.x + r.w);
-    } else lines.push({ y: r.y, size: r.size, runs: [r], x: r.x, end: r.x + r.w });
-  }
-  const done = lines
-    .sort((a, b) => b.y - a.y)
-    .map((l) => {
-      const cells = [];
-      let end = null;
-      for (const r of l.runs.sort((a, b) => a.x - b.x)) {
-        const c = cells.at(-1);
-        const gap = end === null ? 0 : r.x - end;
-        const last = c?.runs.at(-1);
-        // letters drawn twice to look bold
-        if (last && last.t === r.t && Math.abs(r.x - last.x) < 0.08 * r.size) continue;
-        if (!c || (gap > 1.7 * l.size && r.t.trim())) cells.push({ x: r.x, end: r.x + r.w, text: r.t, runs: [r] });
-        else {
-          c.text += (gap > 0.16 * l.size && !c.text.endsWith(' ') && !r.t.startsWith(' ') ? ' ' : '') + r.t;
-          c.runs.push(r);
-          if (r.t.trim()) c.end = r.x + r.w;
-        }
-        if (r.t.trim()) end = r.x + r.w;
-      }
-      const kept = cells.map((c) => ({ x: c.x, end: c.end, text: tidy(c.text) })).filter((c) => c.text);
-      return {
-        y: l.y,
-        size: l.size,
-        x: kept[0]?.x ?? 0,
-        end: end ?? 0,
-        cells: kept,
-        text: kept.map((c) => c.text).join(' ')
-      };
-    })
-    .filter((l) => l.text);
-  const left = Math.min(...done.map((l) => l.x));
-  const right = Math.max(...done.map((l) => l.end));
-  return done.map((l) => ({ ...l, left, right }));
-}
-
-/**
- * Finds the empty strip between columns of running text. A table has such strips too, but its cells do not fill their
- * columns line after line.
- */
-function gutter(lines) {
-  if (lines.length < 12) return null;
-  const { left, right } = lines[0];
-  const width = right - left;
-  const wide = (cells) => cells.reduce((n, c) => n + c.end - c.x, 0);
-  let best = null;
-  for (let g = left + 0.2 * width; g < left + 0.8 * width; g += width / 120) {
-    let t = { both: 0, l: 0, r: 0, fl: 0, fr: 0 };
-    const close = () => { // a stretch of lines that leaves the strip empty has ended
-      const score = t.both + Math.min(t.l, t.r);
-      const fill = Math.min(t.fl / (t.both + t.l || 1) / (g - left), t.fr / (t.both + t.r || 1) / (right - g));
-      if (score >= 12 && fill > 0.68 && !(best?.score >= score)) best = { g, score };
-      t = { both: 0, l: 0, r: 0, fl: 0, fr: 0 };
-    };
-    for (const l of lines) {
-      const a = l.cells.filter((c) => c.end <= g + 1);
-      const b = l.cells.filter((c) => c.x >= g - 1);
-      if (a.length + b.length < l.cells.length) {
-        close();
-        continue;
-      }
-      if (a.length) t.fl += wide(a);
-      if (b.length) t.fr += wide(b);
-      t[a.length && b.length ? 'both' : a.length ? 'l' : 'r']++;
-    }
-    close();
-  }
-  return best?.g ?? null;
-}
-function layOut(runs, deep = 0) {
-  const lines = linesOf(runs);
-  const g = deep < 3 ? gutter(lines) : null;
-  if (!g) return lines;
-  const out = [];
-  let band = [];
-  const close = () => { // the lines between two that cross the strip are read column by column
-    if (!band.length) return;
-    const top = Math.max(...band.map((l) => l.y + 0.5 * l.size));
-    const low = Math.min(...band.map((l) => l.y - 0.3 * l.size));
-    const own = runs.filter((r) => r.y < top && r.y > low);
-    out.push(...layOut(own.filter((r) => r.x < g - 1), deep + 1), ...layOut(own.filter((r) => r.x >= g - 1), deep + 1));
-    band = [];
-  };
-  for (const l of lines)
-    if (l.cells.some((c) => c.x < g - 2 && c.end > g + 2)) {
-      close();
-      out.push(l);
-    } else band.push(l);
-  close();
-  return out;
-}
-
-const START =
-  /^(?:[-•·*–]\s|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlcIVXLC]{1,5})[)\].]\s|(?:section|article|clause|schedule|exhibit|annex)\s+[\dA-Z])/i;
-
 export async function pdf(bytes) {
   if (!latin(bytes.subarray(0, 1024)).includes('%PDF')) throw new ReadError('this is not a PDF');
   const doc = await Pdf.open(bytes);
@@ -846,6 +766,7 @@ export async function pdf(bytes) {
     const turn = (((doc.get(p.Rotate) ?? 0) % 360) + 360) % 360;
     const out = [];
     out.lost = 0;
+    out.marks = [];
     let source = '';
     for (const c of parts) source += `${await doc.drawing(c, out)}\n`;
     const base = {
@@ -863,7 +784,7 @@ export async function pdf(bytes) {
     drawn += letters(out);
     if (scan) unread.push(pages.length + 1);
     else if (out.broken || (out.lost > 20 && out.lost > 0.05 * letters(out))) partly.push(pages.length + 1);
-    pages.push(layOut(out.filter((r) => !r.turned && r.size > 0.5)));
+    pages.push(layOut(out.filter((r) => !r.turned && r.size > 0.5), out.marks));
   }
   if (!pages.length) throw new ReadError('no pages could be read from this PDF');
   const pictures = /\/Subtype\s*\/Image\b/.test(doc.s);
@@ -882,102 +803,4 @@ export async function pdf(bytes) {
     blocks: blocksOf(pages),
     facts: { pages: pages.length, unread, ...(partly.length && { partly }), ...(list.missing && { missing: list.missing }) }
   };
-}
-
-function blocksOf(pages) {
-  // Lines that return on most pages at the same height are headers and footers. "Page 3 of 12" counts as the same line
-  // every time.
-  const key = (l) => `${l.text.replace(/\d+/g, '#')}@${Math.round(l.y / 6)}`;
-  const count = new Map();
-  const blocks = [];
-  if (pages.length > 2)
-    for (const p of pages)
-      for (const k of new Set([...p.slice(0, 3), ...p.slice(-3)].map(key))) count.set(k, (count.get(k) ?? 0) + 1);
-  let table = 0;
-  let buf = null;
-  let inTable = null;
-  const flush = () => {
-    if (buf) blocks.push({ at: `page ${buf.page}, paragraph ${buf.n}`, text: tidy(buf.text) });
-    buf = null;
-  };
-  pages.forEach((all, pi) => {
-    const page = pi + 1;
-    const lines = all.filter(
-      (l) =>
-        !(count.get(key(l)) > Math.max(2, pages.length * 0.5)) &&
-        !/^(?:page\s+)?\W*\d{1,4}\W*(?:of\s+\d+)?$/i.test(l === all[0] || l === all.at(-1) ? l.text : 'x')
-    );
-    const gaps = lines
-      .slice(1)
-      .map((l, i) => (lines[i].y - l.y) / l.size)
-      .filter((v) => v > 0.6 && v < 3)
-      .sort((a, b) => a - b);
-    const step = gaps[Math.floor(gaps.length * 0.3)] ?? 1.2;
-    let n = 0;
-    lines.forEach((l, i) => {
-      const prev = lines[i - 1];
-      const next = lines[i + 1];
-      const columns =
-        l.cells.length > 1 &&
-        !(
-          l.cells.length === 2 &&
-          /^(?:\(?[\da-zA-Z.]{1,6}[).]?|[•·–-])$/.test(l.cells[0].text) &&
-          !/^[\s$€£₹(]*[\d,.]+/.test(l.cells[1].text)
-        );
-      const near = (x) =>
-        x &&
-        Math.abs(x.y - l.y) < 3.2 * l.size &&
-        x.cells.length > 1 &&
-        x.cells.some((c) => l.cells.some((d) => Math.abs(c.x - d.x) < 14));
-      if (columns && (inTable || near(next) || /[$€£₹%]|\d[\d,.]*$/.test(l.text))) {
-        flush();
-        if (!inTable || inTable.page !== page || !(near(prev) || prev?.cells.length === 1))
-          inTable = { n: ++table, r: 0, page };
-        const cells = l.cells.map((c) => ({ text: c.text }));
-        // a currency sign in a column of its own
-        for (let k = 0; k < cells.length - 1; k++)
-          if (/^[$€£₹(]+$/.test(cells[k].text)) {
-            cells[k + 1].text = cells[k].text + cells[k + 1].text;
-            cells.splice(k--, 1);
-          }
-        blocks.push({
-          at: `page ${page}, table ${inTable.n}, row ${++inTable.r}`,
-          table: `p${inTable.n}`,
-          row: inTable.r,
-          cells,
-          text: cells.map((c) => c.text).join(' | ')
-        });
-        return;
-      }
-      inTable = null;
-      // a new page or a new column
-      const text = l.cells.map((c) => c.text).join(' ');
-      const short = prev && prev.end < prev.right - 0.25 * (prev.right - prev.left);
-      const gap = prev ? (prev.y - l.y) / l.size : 9;
-      const turn = i === 0 || gap < -1;
-      // A paragraph goes on when the line follows closely, or over a page break when the sentence has not ended.
-      const goes =
-        buf &&
-        !/\.{4,}\s*[\divxlc]+$/i.test(buf.text) &&
-        (
-          turn
-            ? !/[.:;!?]["”)]?$/.test(buf.text) && !START.test(text)
-            : gap < step * 1.35 &&
-                Math.abs(prev.size - l.size) < 0.12 * l.size &&
-                !(START.test(text) && (short || gap > step * 1.12 || /[.:;,!?)"”]$/.test(buf.text))) &&
-                !(short && /[.:;!?]["”)]?$/.test(buf.text))
-        );
-      if (goes)
-        buf.text = /[a-z]-$/.test(buf.text) && /^[a-z]/.test(text)
-          ? buf.text.slice(0, -1) + text
-          : `${buf.text} ${text}`;
-      else {
-        flush();
-        if (i === 0) n = 0;
-        buf = { page, n: ++n, text };
-      }
-    });
-  });
-  flush();
-  return blocks;
 }
