@@ -234,7 +234,7 @@ export function drawnTables(runs, marks) {
   const tables = [];
   const weak = [];
   let rest = runs;
-  if (level.length < 2 || level.length * (level.length + upright.length) > 4e6) return { tables, rest, weak };
+  if (!level.length || level.length * (level.length + upright.length) > 4e6) return { tables, rest, weak };
   const size = (group) => {
     const xs = group.flatMap((r) => (r.level ? [r.from, r.to] : [r.at]));
     const ys = group.flatMap((r) => (r.level ? [r.at] : [r.from, r.to]));
@@ -244,7 +244,8 @@ export function drawnTables(runs, marks) {
   // A table inside a cell of another one comes first.
   for (const g of groupsOf(level, upright).sort((a, b) => size(a) - size(b))) {
     const own = g.filter((r) => r.level).sort((a, b) => b.at - a.at);
-    if (own.length < 2) continue;
+    // One level line can close a row that began on the page before, if upright lines stand on it.
+    if (own.length < 2 && g.filter((r) => !r.level && near(r.from, own[0]?.at)).length < 3) continue;
     const west = Math.min(...own.map((r) => r.from));
     const east = Math.max(...own.map((r) => r.to));
     const inside = rest.filter((r) => middle(r) > west - 3 && middle(r) < east + 3);

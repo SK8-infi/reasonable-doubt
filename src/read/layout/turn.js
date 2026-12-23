@@ -36,12 +36,34 @@ function restOfRow(table, columns, items) {
   const own = table.bands.at(-1).lines;
   const above = { cells: own.slice(-3).flatMap((l) => l.cells) };
   const cut = own.map((l) => split(l, columns, []));
-  const last = rowsOf(cut, widths(cut, columns)).at(-1).flatMap((l) => [...l.parts.values()].map((c) => c.x));
+  const rows = rowsOf(cut, widths(cut, columns));
+  const last = rows.at(-1).flatMap((l) => [...l.parts.values()].map((c) => c.x));
   const start = Math.max(columns[0]?.from, Math.min(...last) + 1.5 * own[0].size);
   const fits = (l) => l && !l.bands && l.x > start && within(columns, l) && under(l, above);
   if (!fits(items[0]) || isTotal(items[0].text) || items[0].cells.every((c) => isFigure(c.text))) return 0;
+  const near = tightOf(own) + 1;
+  const close = (k) => items[k] && !items[k].bands && items[k - 1].y - items[k].y < near;
   let n = 1;
-  while (fits(items[n]) && items[n - 1].y - items[n].y < tightOf(own) + 1) n++;
+  while (fits(items[n]) && close(n)) n++;
+  // Where rows stand further apart than the lines of a cell, a row that follows closely has begun with these lines: its
+  // cells are centred.
+  const apart = rows.slice(1).every((r, i) => rows[i].at(-1).page !== r[0].page || rows[i].at(-1).y - r[0].y > near);
+  return apart && close(n) ? 0 : n;
+}
+
+/**
+ * The last row of a table without drawn lines can stand alone at the top of a page. If it holds no figure, only the
+ * places of its cells tell that it is one.
+ */
+function aloneOnTop(table, items) {
+  const [first] = items;
+  if (first.bands || !isRow(first)) return 0;
+  const rows = table.bands.flatMap((b) => b.lines.filter(isRow));
+  const known = (c) => rows.filter((l) => l.cells.some((o) => Math.abs(o.x - c.x) < 2)).length > 2;
+  if (!first.cells.every(known)) return 0;
+  const near = tightOf(table.bands.at(-1).lines) + 1;
+  let n = 1;
+  while (items[n] && !items[n].bands && under(items[n], first) && items[n - 1].y - items[n].y < near) n++;
   return n;
 }
 
@@ -51,7 +73,8 @@ export function takeRest(table, items, line) {
   const columns = columnsOf(table.bands);
   const last = table.bands.at(-1);
   if (last.cut) {
-    const n = items.findIndex((l) => l.bands || l.y < line);
+    const below = items.findIndex((l) => l.bands || l.y < line);
+    const n = below < 0 && line > 0 ? items.length : below;
     if (n > 0 && items.slice(0, n).every((l) => within(columns, l)))
       table.bands.push({ lines: items.splice(0, n), walls: [], one: true, cut: true });
   } else if (!last.one) {
@@ -75,6 +98,8 @@ export function takeFirstCell(table, items) {
 
 /** Lines above the first table of a page: the text of a cell can go on in them, and so can the last row of a table. */
 export function takeTop(table, items) {
+  const alone = items.length && !table.bands.at(-1).one ? aloneOnTop(table, items) : 0;
+  if (alone) table.bands.push({ lines: items.splice(0, alone), walls: [] });
   const top = items.findIndex((l) => l.bands);
   if (top < 1 || top >= 15) return;
   const columns = columnsOf(table.bands);

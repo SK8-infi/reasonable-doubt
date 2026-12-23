@@ -29,8 +29,12 @@ const clash = (above, parts) =>
     return old && (twoFigures(old, c.text) || (!k && parts.length > 1 && isLabel(old) && isLabel(c.text)));
   });
 
-/** Does one of these cells go on in the middle of a sentence? At the top of a page only this tells a row from the next. */
-const midway = (cells) => cells.some((c) => !/^\W*[\p{Lu}\d]/u.test(c.text));
+/**
+ * Does one of these cells go on in the middle of a sentence? At the top of a page only this tells the rest of a row from
+ * the next row. `above(k)` is the text of the cell above.
+ */
+const OPEN = /(?:[—–×+=/,&(-]|\b(?:an?|and|at|by|for|from|in|of|on|or|the|to|with))$/i;
+const midway = (parts, above) => parts.some(([k, c]) => /^["“‘']?\p{Ll}/u.test(c.text) || OPEN.test(above(k) ?? ''));
 
 /** The distances from each line to the next one with text in the same column. */
 function stepsInCells(lines) {
@@ -63,7 +67,7 @@ function joined(lines, room, { tight, loose, slack }) {
       row.parts.has(k) && c.end - c.x < room[k] + 1 && spare(row.parts.get(k), c, room[k], l.size) < 0.2 * l.size;
     const title = parts.length === 1 && !parts[0][0] && /:$|^[–—*=-]+ .*[–—*=-]$/.test(parts[0][1].text);
     const follows = !two && !title && parts.length < row.width && parts.every(fits);
-    if (row.page !== l.page) return follows && midway([...l.parts.values()]);
+    if (row.page !== l.page) return follows && midway(parts, (k) => row.parts.get(k).text);
     const gap = row.y - l.y;
     if (gap < 0.8 * tight) return !two; // beside the line above it, as in cells that are centred
     if (gap > tight + (slack || loose)) {
@@ -225,25 +229,36 @@ class Rows {
     this.all.push({ page: lines[0].page, cells, lines, first: !title });
   }
 
-  put(cells, lines, band) {
-    const { all, before, heading, room } = this;
+  /**
+   * The page before ended inside a row: does this belong to its cells? A figure in the middle of its cell stands on only
+   * one of the two pages. If lines close the row on both pages, the text has to show that it goes on.
+   */
+  isRest(cells, lines, band) {
+    const { all, before, heading, lined, room } = this;
+    if (!heading.open) return false;
     const old = all.at(-1);
-    // The page ended inside a row: what follows belongs to its cells. A figure in the middle of its cell stands on only
-    // one of the two pages. If lines close the row on both pages, the text has to show that it goes on.
-    const cut = before.cut && (band.cut || heading.rows > 0);
+    const parts = [...lines[0].parts];
     const full = ([k, c]) => {
       const above = old.lines.findLast((l) => l.parts.has(k));
       return above && spare(above.parts.get(k), c, room[k], above.size) < 0.2 * above.size;
     };
-    const on =
-      heading.open &&
-      (cut || (!cells[0] && [...lines[0].parts].every(full))) &&
-      cells.every((t, k) => !t || (old.cells[k] ? !twoFigures(old.cells[k], t) : cut && this.lined));
-    // An empty row between two pages cannot be seen. It is assumed above a grand total and above a title.
-    const hidden = heading.open && (/^\W*grand\s+total/i.test(cells[0]) || (cells[0] && !cells.slice(1).some(Boolean)));
+    const fewer = parts.length < old.cells.filter(Boolean).length;
+    const cut = before.cut && (band.cut || heading.rows > 0);
+    const goes = !cells[0] || (fewer && midway(parts, (k) => old.cells[k]));
+    if (!cut && !(goes && parts.every(full))) return false;
+    return cells.every((t, k) => !t || (old.cells[k] ? !twoFigures(old.cells[k], t) : cut && lined));
+  }
+
+  put(cells, lines, band) {
+    const { all, heading } = this;
+    if (this.isRest(cells, lines, band)) this.goOn(cells, lines);
+    else {
+      // An empty row between two pages cannot be seen. It is assumed above a grand total and above a title.
+      const alone = cells[0] && !cells.slice(1).some(Boolean);
+      const hidden = heading.open && (/^\W*grand\s+total/i.test(cells[0]) || alone);
+      all.push({ page: lines[0].page, cells, lines, blank: (band.blank || hidden) && all.length > 0 });
+    }
     heading.open = false;
-    if (on) this.goOn(cells, lines);
-    else all.push({ page: lines[0].page, cells, lines, blank: (band.blank || hidden) && all.length > 0 });
   }
 }
 
