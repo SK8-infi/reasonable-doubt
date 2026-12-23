@@ -20,6 +20,16 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm test
       - run: node bin/doubt.js examples/deal --draft examples/memo.docx
+  # The pages in docs/ are published as they are, so they have to be what the sources give.
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm run build
+      - run: git diff --exit-code --stat
   sensor:
     runs-on: ubuntu-latest
     steps:
