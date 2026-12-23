@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { bundle, page } from '../scripts/build.mjs';
-import { doubt, read, fromText, markdown, html, verify } from '../src/index.js';
+import { doubt, read, fromText, markdown, html, today, verify } from '../src/index.js';
 import { answer } from '../src/mcp.js';
 import { main } from '../src/cli.js';
 import { SAMPLES } from '../web/samples.js';
@@ -352,7 +352,15 @@ test('reports carry the quotes and escape what they show', async () => {
   assert.match(markdown(r), /days ‹script>alert\(1\)‹\/script> of receipt/);
   assert.doesNotMatch(markdown(r), /<(?!br>)[a-z/!]/i);
   assert.match(page, /<mark class="t0">thirty<\/mark> \(<mark class="t1">45<\/mark>\)/);
-  assert.doesNotMatch(page, /https?:\/\//, 'the report loads nothing from outside');
+  // the address in a drawing is the name of its language, and nothing is loaded from it
+  const drawn = page.replaceAll('http://www.w3.org/2000/svg', '');
+  assert.doesNotMatch(drawn, /https?:\/\//, 'the report loads nothing from outside');
+});
+test('a report bears the date where the reader is, and prints in light colours', async () => {
+  assert.equal(today(new Date(2026, 11, 24, 0, 34)), '24 December 2026');
+  const page = html(await doubt([fromText('a.md', 'Pay within thirty (45) days.')]), { date: today() });
+  assert.ok(page.includes(`<p>${today()}</p>`));
+  assert.doesNotMatch(page, /@media \(prefers-color-scheme: dark\)/, 'the dark colours are for screens only');
 });
 test('the one-file page holds the same engine', async () => {
   const engine = vm.runInNewContext(await bundle('src/index.js'), {

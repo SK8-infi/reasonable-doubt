@@ -81,9 +81,10 @@ function quoted(x, quote) {
     const inFileName = /[\p{L}\d]-$/u.test(quote.slice(0, m.index)) && /^[-\d]/.test(quote.slice(end));
     if (inFileName) continue;
     const v = value(m[0]);
+    const from = quote[m.index - 1] === '$' ? m.index - 1 : m.index;
     // a table in millions says 39.0 where the finished work writes $39.0M
-    if ((near(v, wrong) && v !== 2024 && v !== 2023) || near(v, wrong * 1e6)) hits.push([m.index, end, 1]);
-    else if (parts.some((p) => Math.abs(p - v) < 1e-6 * v)) hits.push([m.index, end, 2]);
+    if ((near(v, wrong) && v !== 2024 && v !== 2023) || near(v, wrong * 1e6)) hits.push([from, end, 1]);
+    else if (parts.some((p) => Math.abs(p - v) < 1e-6 * v)) hits.push([from, end, 2]);
   }
   let out = '';
   let at = 0;
@@ -201,11 +202,8 @@ function card(x) {
   return `<article class="case o-${x.outcome}" id="e${x.id}" data-is="${flags(x).join(' ')}">
 <header>
 <h2>${esc(x.title)}</h2>
-<p>
-<b class="said">${SAID[x.outcome]}</b>
-<span>${esc(area(x.task))}: <a href="${TASKS}${esc(x.task)}">${esc(task)}</a></span>
-<a class="no" href="#e${x.id}" title="Link to this error">Round ${round}, no. ${no}</a>
-</p>
+<b class="stamp ${x.outcome}">${SAID[x.outcome]}</b>
+<p>${esc(area(x.task))}: <a href="${TASKS}${esc(x.task)}">${esc(task)}</a> <a class="link-to" href="#e${x.id}" title="Link to this error">Round ${round}, no. ${no}</a></p>
 </header>
 <div class="pair">
 <section><h3>The paper</h3>${exhibitsOf({ exhibits: x.paper })}${working}</section>
@@ -221,15 +219,18 @@ const total = all.length;
 const count = (outcome) => all.filter((x) => x.outcome === outcome).length;
 const share = (outcome) => `${Math.round((100 * count(outcome)) / total)}%`;
 const raised = (field) => live.filter((x) => x[field] === 'raised').length;
-const bar = (outcome) => {
-  const title = `${SAID[outcome]}: ${count(outcome)} of ${total}, ${share(outcome)}`;
-  return `<span class="${outcome}" style="flex:${count(outcome)}" title="${title}">${count(outcome)}</span>`;
-};
+const bar = (outcome) => `<p class="${outcome}" style="--n:${count(outcome)}"><i></i><b>${count(outcome)}</b><span>${SAID[outcome].toLowerCase()}, ${share(outcome)}</span></p>`;
 const button = (attributes, name, n) => `<button type="button" ${attributes}>${name} <small>${n}</small></button>`;
 const pick = (outcome, name, n) => button(`data-outcome="${outcome}" aria-pressed="${!outcome}"`, name, n);
 const also = (flag, name) =>
   button(`data-also="${flag}" aria-pressed="false"`, name, all.filter((x) => flags(x).includes(flag)).length);
-const icon = /<link rel="icon"[^>]*>/.exec(await read('web/index.html'))[0];
+const front = await read('web/index.html');
+const icon = /<link rel="icon"[^>]*>/.exec(front)[0];
+const foot = /<nav aria-label="More"[\s\S]*?<\/nav>/.exec(front)[0];
+/** The bar of the front page, with its links leading there. */
+const menu = /<header class="top"[\s\S]*?<\/header>/
+  .exec(front)[0].replaceAll('href="#', 'href="index.html#')
+  .replace('<a href="evidence.html"', '<a href="evidence.html" aria-current="page"');
 
 const html = await inline(`<!doctype html>
 <html lang="en">
@@ -244,45 +245,45 @@ const html = await inline(`<!doctype html>
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 ${icon}
+<meta name="theme-color" content="#14201b">
 <link rel="stylesheet" href="style.css">
 <style>${CARDS}</style>
 <link rel="stylesheet" href="evidence.css">
 </head>
 <body>
-<header class="top">
-<a class="name" href="index.html">Reasonable <mark>Doubt</mark></a>
-<nav><a href="index.html">The tool</a><a href="doubt-test.html">Test yourself</a><a href="https://github.com/harveyai/harvey-labs">The papers</a><a href="${WORK}">The finished work</a></nav>
-</header>
+${menu}
 <main id="top">
 <section class="intro">
 <h1>${total} errors in legal papers, and what the AI did with them</h1>
-<p class="lead">Each one is a contradiction that a calculator or a calendar can prove. They come from random samples in four sealed tests. You see the lines of the paper the AI was given, then what its finished work says about them. The clearest ones come first.</p>
-<p class="lead">The papers belong to Harvey's public legal benchmark, and everyone in them is invented. The finished work is from IRYS, who published all of it with release v2.0. That openness made this page possible, and nothing here says that other AI systems do better.</p>
-<p class="lead">IRYS's product has moved on since. On 23 December 2026 it was given ${live.length} of these tasks again and raised ${raised('today')} of the ${live.length} errors, where the published run had raised ${raised('published')}. These ${live.length} show both.</p>
-<div class="outcomes" role="img" aria-label="Of ${total} errors, ${count('raised')} were raised, ${count('repeated')} repeated as fact, and ${count('silent')} passed over in silence.">${bar('raised')}${bar('repeated')}${bar('silent')}</div>
-<ul class="keys">
-<li><i class="raised"></i>Raised: tells the reader (${share('raised')})</li>
-<li><i class="repeated"></i>Repeated: states the doubtful figure as fact (${share('repeated')})</li>
-<li><i class="silent"></i>Said nothing (${share('silent')})</li>
-</ul>
+<div class="outcomes" role="img" aria-label="Of ${total} errors, ${count('repeated')} were repeated as fact, ${count('silent')} passed over in silence, and ${count('raised')} raised.">${bar('repeated')}${bar('silent')}${bar('raised')}</div>
+<div class="about">
+<p>Each one is a contradiction that a calculator or a calendar can prove. They come from random samples in four sealed tests. You see the lines of the paper the AI was given, then what its finished work says about them. The clearest ones come first.</p>
+<p>The papers belong to <a href="https://github.com/harveyai/harvey-labs">Harvey's public legal benchmark</a>, and everyone in them is invented. The <a href="${WORK}">finished work</a> is from IRYS, who published all of it with release v2.0. That openness made this page possible, and nothing here says that other AI systems do better.</p>
+<p>IRYS's product has moved on since. On 23 December 2026 it was given ${live.length} of these tasks again and raised ${raised('today')} of the ${live.length} errors, where the published run had raised ${raised('published')}. These ${live.length} show both.</p>
+</div>
 </section>
 <div class="filter" role="group" aria-label="Choose which errors to show">
 ${pick('', 'All', total)}
 ${pick('raised', 'Raised', count('raised'))}
 ${pick('repeated', 'Repeated', count('repeated'))}
 ${pick('silent', 'Silent', count('silent'))}
-<span class="gap"></span>
-${also('key', 'Demanded by the answer key')}
-${also('inside', 'Visible in the finished work itself')}
-${also('today', 'Tried again with the product of today')}
-${also('planted', 'Planted by the authors')}
-${also('disputed', 'Questioned by another reader')}
 <input id="search" type="text" placeholder="Search" aria-label="Search the errors" autocomplete="off">
 <output id="shown" aria-live="polite"></output>
 </div>
+<div class="flags" role="group" aria-label="Show only errors that are">
+<span>Only those</span>
+${also('key', 'demanded by the answer key')}
+${also('inside', 'visible in the finished work itself')}
+${also('today', 'tried again with the product of today')}
+${also('planted', 'planted by the authors')}
+${also('disputed', 'questioned by another reader')}
+</div>
+<div class="cases">
 ${all.map(card).join('\n')}
+</div>
 </main>
-<footer class="foot"><p>The finds were read and sorted by Claude, the AI this project was built with. Two AI models from other makers read the same evidence without seeing its result. Where one of them disagrees, its reason and our answer stand below the case. No lawyer has checked them yet. How the tests were run is in <code>research/PROTOCOL.md</code>, the results in <code>research/NOTES.md</code>.</p></footer>
+<footer class="foot"><div><p>The finds were read and sorted by Claude, the AI this project was built with. Two AI models from other makers read the same evidence without seeing its result. Where one of them disagrees, its reason and our answer stand below the case. No lawyer has checked them yet. How the tests were run is in <code>research/PROTOCOL.md</code>, the results in <code>research/NOTES.md</code>.</p>
+${foot}</div></footer>
 <script type="module" src="evidence.js"></script>
 </body>
 </html>

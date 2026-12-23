@@ -1,8 +1,37 @@
-// Documents made up for trying the tool. The people and companies do not exist; the kinds of mistake are taken from
-// real files.
-export const CLAUSE =
-  'The Tenant shall pay each invoice within thirty (45) days of receipt. The first inspection takes place on Thursday, March 14, 2025. The term begins on January 1, 2025 and continues for three (3) years, ending on December 31, 2028.';
+// What the page shows before anybody has given it something of their own.
 
+const SEC = 'https://www.sec.gov/Archives/edgar/data/';
+/** Lines of real contracts, word for word, as they were filed with the SEC. The page checks them live. */
+export const PHRASES = [
+  {
+    text: 'a royalty of\nfive percent (55%)',
+    from: 'Patent licence, 1997',
+    url: `${SEC}881695/0000881695-97-000032.txt`
+  },
+  {
+    text: 'within\nsixty (30) days',
+    from: 'Contract of a stock exchange\u2019s chief executive, 2025',
+    url: `${SEC}1120193/000112019325000012/ndaq3312025ex-101.htm`
+  },
+  {
+    text: 'a license issue fee of\nfifteen thousand dollars\n($15,000,000)',
+    from: 'Licence for a medicine, 2013',
+    url: `${SEC}1011835/000119312513438331/d594628dex101.htm`
+  },
+  {
+    text: 'ending on\nNovember 31, 2008',
+    from: 'Office lease, 2006',
+    url: `${SEC}1100969/000119312508056539/dex101.htm`
+  },
+  {
+    text: 'at the rate of\none percent (12%)\nper annum',
+    from: 'Convertible note, 2022',
+    url: `${SEC}819926/000121390022003135/ea154312ex10-2_sharingeco.htm`
+  }
+];
+
+// The documents below are made up for trying the tool. The people and companies do not exist; the kinds of mistake are
+// taken from real files.
 const SPA = `SHARE PURCHASE AGREEMENT
 
 This Agreement is dated 9 March 2026 and is made between Orrin Vale Holdings plc (the "Buyer") and the persons listed in Schedule 1 (the "Sellers"), concerning the entire issued share capital of Halden Robotics Limited (the "Company").

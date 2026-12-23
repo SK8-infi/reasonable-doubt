@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hPcf7CiF0V1PTq3/2/w1i6Biu30wtSFnbxJOQ56gd6s='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -10,21 +11,33 @@
 <meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/reasonable-doubt.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23fff'/%3E%3Cpath d='M4 9h17v6H4z' fill='%23ffe169'/%3E%3Cpath d='M11 17h17v6H11z' fill='%23ffb4a6'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ffda47">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffda47'/%3E%3Cpath d='M4 8h16v6.5H4zM12 17.5h16V24H12z' fill='%2314201b'/%3E%3C/svg%3E">
 <style>
+/* What all pages of the site share: colours, type, the bar at the top, buttons, marker strokes.
+   The site is a yellow legal pad. Documents speak in Times, as contracts do, the site itself in the reader's own system
+   font. So there is no font to load, and nothing comes from outside. */
 :root {
   color-scheme: light dark;
-  --bg: #e9eeec;
-  --card: #fbfdfc;
+  --bg: #f1f4f0;
+  --card: #fff;
   --ink: #14201b;
-  --soft: #52625a;
-  --line: #c9d4ce;
+  --soft: #55635c;
+  --line: #dbe2dd;
   --deep: #0c5840;
-  --deep-ink: #fff;
-  --y: #ffe15c;
-  --r: #ffab9b;
-  --b: #c4e0ff;
-  --rule: #d98f86;
+  --pad: #ffda47;
+  --pad-rule: #dcb32c;
+  --pad-ink: #14201b;
+  --pad-soft: #5a4f17;
+  --margin: #e4573d;
+  --night: #14201b;
+  --night-ink: #f4f7f3;
+  --night-soft: #a8b8af;
+  --night-line: #33433b;
+  --sky: #a5d3ff;
+  --y: #ffda47;
+  --r: #ff9f8c;
+  --b: #a5d3ff;
   --onmark: #14201b;
   --raised: #00875a;
   --repeated: #d1431f;
@@ -33,427 +46,933 @@
   --alarm: #b3341d;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --serif: "Times New Roman", Times, "Liberation Serif", Tinos, serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --side: clamp(1rem, 4.4vw, 5rem);
+  /* Every section keeps to the lines of the pad: a margin on the left for remarks, the text to the right of it. */
+  --gap: clamp(2.9rem, 7.4vw, 7rem);
+  --gutter: clamp(.8rem, 1.7vw, 1.6rem);
+  --wide: 84rem;
+  --right: max(var(--side), (100vw - var(--wide) - var(--gap)) / 2);
+  --left: calc(var(--right) + var(--gap));
+  --round: clamp(20px, 2.6vw, 36px);
+  --out: cubic-bezier(.16, 1, .3, 1);
+  /* A stroke of a marker pen: not quite straight, and a little uneven at both ends. */
+  --stroke-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M.7 2.6C12 1 30 2.2 50 1.4S88 .5 99.2 1.7L99.9 9l-.8 9.6C82 19.6 60 18.2 40 19S9 18.6.4 19.2L0 10z' fill='%23ff9f8c'/%3E%3C/svg%3E");
+  --stroke-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M.4 1.8C14 .8 34 2 52 1.2S90 2.4 99.6 1.2L100 11l-1 8.2C80 18.4 62 19.6 42 18.8S10 19.6.8 18.6L0 8z' fill='%23a5d3ff'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4 13 5 5L20 6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --stroke-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M.7 2.6C12 1 30 2.2 50 1.4S88 .5 99.2 1.7L99.9 9l-.8 9.6C82 19.6 60 18.2 40 19S9 18.6.4 19.2L0 10z' fill='%23ffda47'/%3E%3C/svg%3E");
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1512;
-    --card: #16201b;
-    --ink: #e4ede8;
-    --soft: #9db0a6;
-    --line: #2b3a33;
-    --deep: #74d6b1;
-    --deep-ink: #0b1a14;
-    --y: #ecca3c;
-    --r: #f39482;
-    --b: #8fbcea;
-    --rule: #8d5750;
+    --bg: #18221d;
+    --card: #0f1613;
+    --ink: #eaf0ec;
+    --soft: #a3b3aa;
+    --line: #2c3932;
+    --deep: #7fdcb8;
+    --pad: #f3c93a;
+    --pad-rule: #cfa41e;
+    --night: #090e0b;
+    --sky: #8fc3f3;
     --raised: #1f9e76;
     --repeated: #e0674c;
-    --silent: #46554d;
+    --silent: #4b5b53;
     --on-result: #0b1a14;
-    --alarm: #f39482;
+    --alarm: #ff9f8c;
   }
 }
+@view-transition { navigation: auto; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--sans);
+  overflow-x: clip;
 }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 var(--sans); }
 [hidden] { display: none !important; }
-h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
-p { margin: 0; }
-a { color: var(--deep); }
-:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; border-radius: 2px; }
-mark { background: var(--y); color: var(--onmark); border-radius: 2px; }
-main, .top, .foot { width: min(74rem, 100% - 2rem); margin-inline: auto; }
+h1, h2, h3, p, ol, ul, figure, blockquote { margin: 0; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--deep); text-underline-offset: .18em; text-decoration-thickness: .07em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 3px; }
+::selection { background: var(--ink); color: var(--card); }
+mark { background: none; color: var(--onmark); }
 
+/* The bar at the top */
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 1.1rem 0;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  min-height: 4.75rem;
+  padding-inline: var(--left) var(--right);
+  color: var(--ink);
+  background: var(--card);
 }
 .name {
-  color: var(--ink);
+  position: relative;
+  margin-right: auto;
+  color: inherit;
   text-decoration: none;
-  font: 700 1.15rem/1 var(--display);
-  letter-spacing: -.01em;
+  font: 700 1.22rem/1 var(--display);
+  letter-spacing: -.02em;
+  white-space: nowrap;
 }
-.name mark { padding: .08em .22em; margin-left: .05em; }
-.top nav { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: .95rem; }
-.top nav a { color: var(--soft); text-decoration: none; white-space: nowrap; }
-.top nav a:hover { color: var(--ink); text-decoration: underline; }
-
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(16rem, 1fr);
-  grid-template-areas: "say say" "paper margin";
-  gap: 1.5rem 2rem;
-  padding: clamp(1.5rem, 5vw, 3.75rem) 0 2.5rem;
-}
-.say { grid-area: say; }
-.say h1 { font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: -.03em; max-width: 25ch; }
-.say p { margin-top: .9rem; color: var(--soft); max-width: 52ch; font-size: 1.06rem; }
-/* The clause lies on ruled pleading paper, whose lines are numbered so that a judge can point at them. */
-.paper {
-  grid-area: paper;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  display: grid;
-  grid-template-columns: 3.1rem 1fr;
-  align-self: start;
-  overflow: hidden;
-  --row: clamp(2.1rem, 4vw, 2.55rem);
-}
-.lines {
-  font: .8rem/var(--row) var(--sans);
-  color: var(--soft);
-  text-align: right;
-  padding: 1.1rem .7rem 1.1rem 0;
-  border-right: 4px double var(--rule);
-  font-variant-numeric: tabular-nums;
-  white-space: pre;
-  user-select: none;
-}
-.sheet { position: relative; min-height: calc(var(--row) * 6 + 2.2rem); }
-.ink, #clause {
-  font: clamp(1.15rem, 2.3vw, 1.5rem)/var(--row) var(--serif);
-  padding: 1.1rem 1.1rem 1.1rem 1.2rem;
-  margin: 0;
-  border: 0;
-  width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  letter-spacing: 0;
-}
-.ink { min-height: 100%; }
-.ink mark { padding: .14em 0; }
-.ink mark.t1 { background: var(--r); }
-.ink mark.t2 { background: var(--b); }
-#clause {
+/* The sign of the site stands in the margin: two lines that should be equal, and are not. */
+.name svg {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  background: transparent;
-  color: transparent;
-  caret-color: var(--ink);
-  resize: none;
-  overflow: hidden;
-  display: block;
+  top: 50%;
+  right: calc(100% + var(--gutter) + 7px + (var(--gap) - var(--gutter) - 7px - 1.75rem) / 2);
+  width: 1.75rem;
+  translate: 0 -50%;
+  fill: currentColor;
 }
-.margin {
-  grid-area: margin;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: .8rem;
-  align-content: start;
+.name path { transition: transform .5s var(--out); }
+.name:hover path:first-child { transform: translateX(4px); }
+.name:hover path:last-child { transform: translateX(-4px); }
+.name mark {
+  background: var(--stroke-y) 0 50% / 100% 100% no-repeat;
+  padding: .2em .3em .24em;
 }
-.margin li { border-top: 1px solid var(--line); padding-top: .7rem; }
-.margin b { display: block; font-weight: 650; }
-.margin span { color: var(--soft); font-size: .93rem; }
-.margin .fine { border-top-color: var(--deep); }
+/* on a small screen the links open as a sheet of their own */
+.more { display: none; width: 2.75rem; height: 2.75rem; border: 0; background: none; cursor: pointer; padding: 0; margin-right: -.5rem; }
+.more i { display: block; width: 1.4rem; height: 2.5px; margin: .36rem auto; border-radius: 2px; background: currentColor; transition: transform .35s var(--out); }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 40; background: var(--ink); color: var(--card); padding: .8rem 1.2rem; border-radius: 0 0 8px 8px; }
+.skip:focus { top: 0; }
+.here { display: none; }
+.top nav { display: flex; gap: .25rem 1.9rem; font-size: .98rem; }
+.top nav a { color: inherit; text-decoration: none; white-space: nowrap; padding: .5rem 0; position: relative; }
+.top nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 .3rem;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform .45s var(--out);
+}
+.top nav a:hover::after, .top nav a[aria-current]::after { transform: none; transform-origin: left; }
 
-.desk { border-top: 1px solid var(--line); padding: 2.25rem 0 1rem; }
-.trays { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.tray {
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: 6px;
-  padding: 1.25rem 1.35rem 1.35rem;
-  transition: border-color .12s, background .12s;
-}
-.tray.over {
-  border-color: var(--deep);
-  background: color-mix(in srgb, var(--deep) 9%, var(--card));
-}
-.tray h2 { font-size: 1.25rem; letter-spacing: -.01em; }
-.tray h2 small {
-  font: 400 .85rem var(--sans);
-  color: var(--soft);
-  letter-spacing: 0;
-  margin-left: .3rem;
-}
-.tray p { color: var(--soft); margin: .4rem 0 1rem; max-width: 46ch; }
 .button {
-  display: inline-block;
-  font: 600 .98rem/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
-  border: 1.5px solid var(--ink);
-  border-radius: 4px;
-  padding: .68rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  min-height: 3.25rem;
+  padding: .5rem 1.5rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--ink);
+  color: var(--card);
+  font: 600 1.0625rem/1.15 var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+  transition: transform .35s var(--out), background .2s;
 }
-.button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.button:focus-within { outline: 3px solid var(--deep); outline-offset: 2px; }
-.button input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.button.main {
-  background: var(--deep);
-  border-color: var(--deep);
-  color: var(--deep-ink);
-  padding: .85rem 1.6rem;
-  font-size: 1.05rem;
-}
-.button.main:hover { background: color-mix(in srgb, var(--deep) 86%, var(--ink)); }
-.button.main:disabled {
-  background: transparent;
-  color: var(--soft);
-  border-color: var(--line);
-  cursor: default;
-}
+.button:hover { transform: translateY(-2px); }
+.button:active { transform: translateY(0) scale(.98); transition-duration: .08s; }
+.button.slim { min-height: 2.75rem; padding: .4rem 1.15rem; font-size: .98rem; }
+.button.clear { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.button:disabled { background: var(--line); color: var(--soft); cursor: default; transform: none; }
+.button svg { width: 1.1em; height: 1.1em; transition: transform .35s var(--out); }
+.button:hover svg { transform: translateX(3px); }
 .link {
-  font: inherit;
-  color: var(--deep);
   background: none;
   border: 0;
   padding: 0;
+  color: inherit;
   text-decoration: underline;
-  text-underline-offset: .15em;
+  text-underline-offset: .18em;
+  text-decoration-thickness: .07em;
   cursor: pointer;
 }
-.tray .link { margin-left: .8rem; }
-#pasted { width: 100%; min-height: 8rem; margin-top: .9rem; }
-.list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .35rem; }
+/* A sheet of paper in the colour of what became of a doubt. Raised ones carry a question mark, silent ones are empty. */
+.sheet { display: block; aspect-ratio: 3 / 4; border-radius: 2px; }
+.sheet.repeated {
+  --line-of-text: linear-gradient(rgb(20 32 27 / .26) 0 0);
+  background: var(--line-of-text) 50% 24% / 62% 7% no-repeat, var(--line-of-text) 50% 46% / 62% 7% no-repeat, var(--line-of-text) 50% 68% / 62% 7% no-repeat, var(--repeated);
+}
+.sheet.silent { box-shadow: inset 0 0 0 1.5px #75877e; }
+.sheet.raised {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 40'%3E%3Cpath d='M9.5 15.5C9 7 21.5 6 21.5 13.8c0 6-6.3 6-6.5 12M15 32v.1' fill='none' stroke='%2314201b' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E") 50% / contain no-repeat, var(--raised);
+}
+/* A rubber stamp: what became of a doubt */
+.stamp {
+  display: inline-block;
+  padding: .3rem .85rem .36rem;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  color: var(--soft);
+  font: 700 1.4rem/1 var(--display);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  rotate: -3deg;
+}
+.stamp.good, .stamp.raised { color: var(--raised); }
+.stamp.drop, .stamp.repeated { color: var(--repeated); }
+@keyframes stamp { from { opacity: 0; scale: 1.7; } }
+
+.foot { position: relative; z-index: 1; background: var(--pad); color: var(--pad-ink); padding: 0 var(--right) 3rem var(--left); font-size: .98rem; }
+.foot::before { content: ""; position: absolute; inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px); width: 7px; border-inline: 2px solid var(--margin); }
+.foot > div { border-top: 2px solid var(--pad-rule); padding-top: 1.75rem; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem 4rem; }
+.foot nav { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; align-content: start; }
+.foot a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  @view-transition { navigation: none; }
+}
+@media (max-width: 60rem) {
+  .foot > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 68rem) {
+  .top { gap: .5rem .75rem; min-height: 4.25rem; }
+  .more { display: block; }
+  .top nav {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    align-content: center;
+    gap: .25rem;
+    padding: 5rem var(--right) 2rem var(--left);
+    background: var(--pad);
+    color: var(--pad-ink);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -1.5rem;
+    transition: opacity .3s, translate .5s var(--out), visibility 0s .3s;
+  }
+  .top nav a { font: 400 2.6rem/1.15 var(--serif); letter-spacing: -.03em; }
+  .top nav .here { display: block; }
+  .top.open { color: var(--pad-ink); }
+  .top.open nav { visibility: visible; opacity: 1; translate: none; transition-delay: 0s; }
+  .top.open .more i:first-child { transform: translateY(.258rem) rotate(45deg); }
+  .top.open .more i:last-child { transform: translateY(-.258rem) rotate(-45deg); }
+}
+@media (max-width: 40rem) {
+  .top > .button { display: none; }
+}
+</style>
+<style>
+/* The front page. The rules of the whole site are in style.css, those of the report in src/report/style.js. */
+@property --rule { syntax: '<length>'; inherits: true; initial-value: 128px; }
+
+/* ---- the bar lies on the pad until the pad has gone */
+.top { background: transparent; color: var(--pad-ink); }
+.top.away { background: var(--card); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+.top:not(.away) .name mark { background: var(--pad-ink); color: var(--pad); border-radius: 2px; }
+.top:not(.away) .button { background: var(--pad-ink); color: #fff; }
+
+/* ---- a legal pad, close up: ruled lines, a double red line, and one line of a real contract */
+.pad {
+  position: relative;
+  display: grid;
+  padding: 4.75rem var(--right) 0 var(--left);
+  background: var(--pad);
+  color: var(--pad-ink);
+}
+.pad::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px);
+  width: 7px;
+  border-inline: 2px solid var(--margin);
+  pointer-events: none;
+}
+.pad .button { background: var(--pad-ink); color: #fff; }
+.pad .button.clear { background: transparent; color: var(--pad-ink); }
+#top {
+  position: sticky;
+  top: var(--stick, 0);
+  grid-template-rows: 1fr auto;
+  min-height: 100svh;
+  margin-top: -4.75rem;
+}
+.write {
+  /* the size of the first line until the script has measured it */
+  --fs: min((100vw - var(--left) - var(--right)) / 6.88, 19.5svh);
+  position: relative;
+  min-height: clamp(14rem, 40svh, 30rem);
+  margin-top: clamp(.5rem, 2.5svh, 2rem);
+}
+/* The lines run across the whole screen, and the letters stand on them. */
+.write::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--right)) 0 calc(-1 * var(--left));
+  --at: calc(var(--rule) * .868);
+  --rule: var(--fs);
+  background: repeating-linear-gradient(transparent 0 var(--at), var(--pad-rule) var(--at) calc(var(--at) + 2px), transparent calc(var(--at) + 2px) calc(var(--rule) * 1.02));
+  transition: --rule .6s var(--out);
+}
+/* Who writes in it sees the lines turn dark, instead of a frame around the text. */
+.write:focus-within::before { --pad-rule: var(--pad-ink); }
+.ink, #clause {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 400 var(--fs)/1.02 var(--serif);
+  letter-spacing: -.035em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.ink mark {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--stroke-r) 0 58% / 100% 76% no-repeat;
+  padding: 0 .07em 0 .05em;
+  margin: 0 -.07em 0 -.05em;
+}
+.ink mark.t2 { background-image: var(--stroke-b); }
+.ink.fresh:not(.begin) { animation: settle .7s var(--out) both; }
+.ink.fresh mark { animation: stroke .55s var(--out) both; animation-delay: calc(.35s + var(--n) * .4s); }
+.ink.leaving { opacity: 0; transform: translateY(-.1em); transition: opacity .2s, transform .2s ease-in; }
+@keyframes settle { from { opacity: 0; transform: translateY(.14em); } }
+@keyframes stroke { from { background-size: 0 76%; } }
+#clause {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--pad-ink);
+  resize: none;
+  overflow: hidden;
+  outline: 0;
+}
+#clause::selection { background: rgb(20 32 27 / .22); color: transparent; }
+/* What a lawyer would put in the margin */
+.sign {
+  position: absolute;
+  right: calc(100% + var(--gutter) + 7px);
+  width: calc(var(--gap) - var(--gutter) - 7px);
+  /* beside the second line, until the script has seen where the first mark stands */
+  top: calc(var(--fs) * 1.12);
+  height: calc(var(--fs) * .82);
+  rotate: 4deg;
+  overflow: visible;
+  fill: none;
+  stroke: var(--margin);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: top .5s var(--out);
+}
+.sign path { stroke-dasharray: 1; }
+.fresh ~ .sign path { animation: pen .5s ease-out both 1.15s; }
+.fresh ~ .sign path + path { animation-delay: 1.6s; animation-duration: .12s; }
+@keyframes pen { from { stroke-dashoffset: 1; } }
+
+.under {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(20rem, .85fr);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  align-items: end;
+  padding: clamp(1.25rem, 3.5svh, 2.5rem) 0 calc(clamp(1.75rem, 5svh, 3.5rem) + var(--round));
+}
+.under h1 { font-size: clamp(1.8rem, 3.05vw, 2.9rem); letter-spacing: -.035em; line-height: 1.06; max-width: 22ch; }
+.under .lede { margin-top: 1rem; max-width: 46ch; font-size: 1.1rem; color: inherit; }
+.acts { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.6rem; }
+/* The verdict, on a slip of white paper */
+.slip {
+  background: #fff;
+  color: #14201b;
+  border-radius: 5px;
+  padding: 1.35rem 1.5rem .5rem;
+  box-shadow: 0 1px 1px rgb(90 65 0 / .12), 0 14px 30px -12px rgb(90 65 0 / .45);
+}
+#margin { min-height: 6.4rem; }
+.slip b { display: block; font: 650 1.2rem/1.3 var(--display); letter-spacing: -.012em; text-wrap: balance; }
+.slip p { margin-top: .45rem; color: #4e5c55; font-size: 1rem; line-height: 1.5; }
+.slip .from { font-size: .92rem; }
+.slip a { color: inherit; }
+.slip .row {
+  display: flex;
+  align-items: center;
+  margin-top: .75rem;
+  border-top: 1px solid #e3e8e4;
+}
+.pips { display: flex; margin: 0 auto 0 -.22rem; }
+.pips button { background: none; border: 0; padding: 1.3rem .22rem; cursor: pointer; }
+.pips i { display: block; width: 1.9rem; height: 4px; border-radius: 2px; background: #d3dbd6; overflow: hidden; }
+.pips button:hover i { background: #aebab3; }
+.pips i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #14201b;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.pips [aria-current] i::after { transform: none; }
+.turning .pips [aria-current] i::after { animation: fill var(--hold, 6s) linear both; }
+@keyframes fill { from { transform: scaleX(0); } }
+.slip .round { margin-right: -.8rem; }
+.slip .round:hover { background: #eef2ee; }
+
+/* ---- the sections below */
+.first { position: relative; }
+.band {
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 10.5vw, 9.5rem) var(--right) clamp(4.5rem, 10.5vw, 9.5rem) var(--left);
+  background: var(--card);
+}
+.band::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--left) - var(--gutter) - 7px);
+  width: 7px;
+  border-inline: 1.5px solid var(--margin);
+  opacity: .34;
+  pointer-events: none;
+}
+/* the first section is pushed over the pad like a sheet of paper */
+.band.over { border-radius: var(--round) var(--round) 0 0; margin-top: calc(-1 * var(--round)); }
+.band h2, .end h2 {
+  font: 400 clamp(2.6rem, 6vw, 5.5rem)/.99 var(--serif);
+  letter-spacing: -.035em;
+}
+.head { max-width: 62rem; margin-bottom: clamp(2.25rem, 4.5vw, 4rem); }
+.lede { font-size: clamp(1.1rem, 1.45vw, 1.28rem); line-height: 1.5; color: var(--soft); max-width: 54ch; }
+h2 + .lede { margin-top: clamp(1.1rem, 2vw, 1.75rem); }
+.on { margin-top: clamp(2rem, 4vw, 3.25rem); }
+.night {
+  background: var(--night);
+  color: var(--night-ink);
+  --soft: var(--night-soft);
+  --line: var(--night-line);
+  --deep: #fff;
+  --raised: #22b887;
+  --repeated: #f26a4c;
+}
+.button.light { background: var(--pad); color: var(--pad-ink); }
+
+/* ---- the documents */
+.trays { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.25rem; }
+.tray {
+  position: relative;
+  display: grid;
+  align-content: start;
+  padding: clamp(1.4rem, 2.4vw, 2.2rem);
+  background: var(--bg);
+  border-radius: 16px;
+  transition: box-shadow .25s, background .25s;
+}
+.tray.main { grid-template-columns: minmax(0, 1fr) 15rem; background: var(--pad); color: var(--pad-ink); min-height: 19rem; }
+.tray.over { box-shadow: inset 0 0 0 3px var(--ink); }
+.tray.main.over { box-shadow: inset 0 0 0 3px var(--pad-ink); }
+.tray h3 { font-size: 1.55rem; letter-spacing: -.02em; }
+.tray h3 small { font: 400 1rem var(--sans); letter-spacing: 0; opacity: .7; margin-left: .3rem; }
+.tray p { margin: .55rem 0 1.4rem; max-width: 40ch; color: var(--soft); }
+.tray.main p { color: var(--pad-soft); }
+.tray.main .button { background: var(--pad-ink); color: #fff; }
+.button input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.button:focus-within { outline: 3px solid currentColor; outline-offset: 3px; }
+.tray .link { margin-left: .9rem; min-height: 2.75rem; }
+#pasted { width: 100%; min-height: 9rem; margin-top: 1rem; }
+/* Three sheets that do not lie straight. They fan out when files come near. */
+.stack { position: relative; }
+.stack i {
+  position: absolute;
+  right: 1.6rem;
+  top: 0;
+  width: 9.6rem;
+  aspect-ratio: 1 / 1.36;
+  border-radius: 3px;
+  background:
+    linear-gradient(#ff9f8c 0 0) 1.2rem 5.35rem / 3.4rem .62rem no-repeat,
+    linear-gradient(#a5d3ff 0 0) 5.1rem 5.35rem / 2.3rem .62rem no-repeat,
+    linear-gradient(#14201b 0 0) 1.2rem 1.35rem / 4.5rem .5rem no-repeat,
+    repeating-linear-gradient(#cdd6d0 0 .22rem, transparent .22rem .85rem) 1.2rem 2.75rem / 7.2rem 8.7rem no-repeat,
+    #fff;
+  box-shadow: 0 1px 1px rgb(90 65 0 / .14), 0 10px 22px -10px rgb(90 65 0 / .5);
+  transition: transform .7s var(--out);
+  transform: rotate(5deg);
+}
+.stack i:nth-child(1) { transform: translate(-2.3rem, .7rem) rotate(-9deg); }
+.stack i:nth-child(2) { transform: translate(-1.1rem, .1rem) rotate(-2deg); }
+.tray.main:hover .stack i:nth-child(1) { transform: translate(-3.1rem, .5rem) rotate(-13deg); }
+.tray.main:hover .stack i:nth-child(3) { transform: translate(.2rem, 0) rotate(9deg); }
+.tray.main.over .stack i:nth-child(1) { transform: translate(-4.2rem, 1rem) rotate(-19deg); }
+.tray.main.over .stack i:nth-child(2) { transform: translate(-1.7rem, -.4rem) rotate(-4deg); }
+.tray.main.over .stack i:nth-child(3) { transform: translate(.8rem, .5rem) rotate(13deg); }
+.list { grid-column: 1 / -1; list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .list:empty { display: none; }
 .list li {
   display: flex;
-  gap: .75rem;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  padding-top: .35rem;
-  font-size: .95rem;
-  overflow-wrap: anywhere;
+  gap: .9rem;
+  align-items: center;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  min-height: 2.9rem;
+  animation: land .5s var(--out) both;
 }
-.list li.bad { color: var(--alarm); }
-.list button { color: var(--soft); flex: none; }
+.list span { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: .45rem 0; }
+.list b {
+  flex: none;
+  min-width: 3.1rem;
+  font: 600 .8rem/1 var(--sans);
+  text-align: center;
+  padding: .36rem .45rem;
+  border-radius: 4px;
+  background: #fff;
+  color: #14201b;
+}
+.list button { flex: none; opacity: .75; margin: 0; }
+.list button:hover { opacity: 1; }
+@keyframes land { from { opacity: 0; transform: translateY(-.6rem); } }
 textarea, input[type=text], input[type=password], select {
-  font: inherit;
   color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: .55rem .65rem;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: .65rem .8rem;
 }
-.model {
-  margin-top: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: .8rem 1.35rem;
-}
-.model summary { cursor: pointer; font-weight: 600; }
-.model p { color: var(--soft); max-width: 72ch; margin: .7rem 0 1rem; }
-.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
-.fields label { display: grid; gap: .3rem; font-size: .92rem; font-weight: 600; }
-.fields .wide { grid-column: 1 / -1; }
-.fields input, .fields select { font-weight: 400; width: 100%; }
-.go { display: flex; align-items: center; gap: .6rem 1.2rem; margin-top: 1.4rem; flex-wrap: wrap; }
-.status { flex-basis: 100%; min-height: 1.5rem; color: var(--soft); }
+.go { display: flex; align-items: center; gap: 1rem 1.75rem; margin-top: 1.75rem; flex-wrap: wrap; }
+.button.big { min-height: 3.75rem; padding-inline: 2.1rem; font-size: 1.15rem; }
+.or { color: var(--soft); }
+.or .link { color: var(--ink); min-height: 2rem; }
+.status { flex-basis: 100%; min-height: 1.6rem; color: var(--soft); }
 .status.bad { color: var(--alarm); }
-.private { color: var(--soft); font-size: .95rem; }
-
-.about { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2.25rem; }
-.about > h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; max-width: 24ch; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem; margin-top: 1.4rem; }
-.steps h3 { font-size: 1.08rem; margin-bottom: .45rem; }
-.steps p { color: var(--soft); max-width: 42ch; }
-.found {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
-  gap: 1.75rem 2.25rem;
-  margin-top: 1.4rem;
-}
-.found h3 { font-size: 1.08rem; margin-bottom: .45rem; }
-.found p { color: var(--soft); max-width: 46ch; }
-.found > div > p + p, .found ul + p { margin-top: .9rem; }
-.outcomes { display: flex; gap: 2px; margin: 1.1rem 0 .6rem; }
-.outcomes span {
-  height: 28px;
-  border-radius: 4px;
-  font: 650 .85rem/28px var(--sans);
-  padding-left: .55rem;
-  color: var(--on-result);
-  min-width: 0;
-}
-.raised { background: var(--raised); }
-.repeated { background: var(--repeated); }
-.silent { background: var(--silent); }
-.outcomes .silent { color: var(--ink); }
-.keys {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.model { border-block: 1px solid var(--line); margin-top: .75rem; }
+.model summary {
   display: flex;
-  flex-wrap: wrap;
-  gap: .3rem 1.2rem;
-  color: var(--soft);
-  font-size: .92rem;
+  align-items: center;
+  min-height: 3.75rem;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
 }
-.keys i {
-  display: inline-block;
-  width: .8rem;
-  height: .8rem;
-  border-radius: 3px;
-  margin-right: .4rem;
-  vertical-align: -.06rem;
+.model summary::-webkit-details-marker { display: none; }
+.model summary::after {
+  content: "";
+  width: .6rem;
+  height: .6rem;
+  margin: -.3rem .3rem 0 auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  transition: rotate .35s var(--out), margin .35s var(--out);
 }
-.signed { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .7rem; }
-.signed q { display: block; font: 1.06rem/1.4 var(--serif); quotes: none; }
-.signed a { font-size: .88rem; }
-.foot { color: var(--soft); font-size: .92rem; padding: 3rem 0 4rem; }
-.foot p { max-width: 74ch; }
+.model[open] summary::after { rotate: 225deg; margin-top: .3rem; }
+.model > div { padding-bottom: 1.5rem; }
+.model p { color: var(--soft); max-width: 74ch; margin-bottom: 1.2rem; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.fields label { display: grid; gap: .35rem; font-size: .95rem; font-weight: 600; }
+.fields .wide { grid-column: 1 / -1; }
+.fields input, .fields select { font-weight: 400; width: 100%; min-height: 2.9rem; }
 
-/* The report */
-#results h2 { font-size: 1.3rem; letter-spacing: -.01em; margin: 2.5rem 0 1rem; }
-.results { border-top: 1px solid var(--line); padding-top: 2.25rem; scroll-margin-top: 1rem; }
-.results .sum { margin-top: 1.5rem; }
-.bar { display: flex; gap: .6rem 1rem; flex-wrap: wrap; align-items: center; margin: 1.4rem 0 0; }
-.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
-.chip {
-  font: 600 .88rem/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: .5rem .7rem;
+/* ---- the wall: a sheet of paper for every error */
+.gap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem clamp(2.5rem, 6vw, 6.5rem); align-items: center; }
+.gap h2 { font-size: clamp(2.5rem, 4.7vw, 4.4rem); }
+.keys { list-style: none; margin: 2.25rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.keys button {
+  display: grid;
+  grid-template-columns: 1.1rem 3.4rem 1fr;
+  align-items: baseline;
+  gap: .9rem;
+  width: 100%;
+  padding: .55rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
-.chip[aria-pressed=true] {
-  border-color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-}
-.save { margin-left: auto; display: flex; gap: 1rem; font-size: .95rem; }
-.hand { color: var(--soft); font-size: .92rem; max-width: 70ch; margin-top: .9rem; }
-.split {
+.keys b { font: 400 2.3rem/1 var(--serif); letter-spacing: -.03em; text-align: right; }
+.keys i { align-self: center; width: 1.1rem; }
+.keys span { transition: translate .4s var(--out); }
+.keys button:hover span, .keys [aria-pressed=true] span { translate: .4rem 0; }
+.wall { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: clamp(3px, .5vw, 7px); }
+.wall a { transition: transform .35s var(--out), opacity .3s; }
+.wall a:hover { transform: scale(1.5); z-index: 1; position: relative; }
+.wall[data-only] a:not(.lit) { opacity: .16; }
+/* they arrive one after the other */
+.wall.wait a { opacity: 0; transform: translateY(-1rem) rotate(-8deg); }
+.wall.come a { transition-delay: calc(var(--i) * 7ms); }
+.told { margin-top: 1.4rem; min-height: 4.8rem; color: var(--soft); font-size: 1rem; }
+.told b { display: block; color: var(--night-ink); font: 600 1.1rem/1.35 var(--display); overflow-wrap: anywhere; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 3.5vw, 3.5rem); margin-top: clamp(3.5rem, 7vw, 6rem); }
+.three > div { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.three h3 { font-size: 1.25rem; letter-spacing: -.012em; margin-bottom: .55rem; }
+.three p { color: var(--soft); }
+
+/* ---- one clause, one question, four AIs */
+.ais { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2.5rem clamp(2rem, 4.5vw, 4.5rem); align-items: start; }
+.exhibit-a { position: sticky; top: 6.5rem; background: var(--bg); border-radius: 16px; padding: clamp(1.4rem, 2.6vw, 2.4rem); }
+.exhibit-a blockquote { font: 400 clamp(1.4rem, 2.05vw, 1.95rem)/1.36 var(--serif); letter-spacing: -.012em; min-height: 11em; overflow-wrap: anywhere; }
+.exhibit-a mark, .trial mark { -webkit-box-decoration-break: clone; box-decoration-break: clone; background: var(--stroke-r) 0 60% / 100% 86% no-repeat; padding: .02em .14em .04em; margin: 0 -.08em; }
+.exhibit-a mark.t2, .trial mark.t2 { background-image: var(--stroke-b); }
+.exhibit-a .from { color: var(--soft); font-size: .95rem; margin-top: 1.1rem; }
+.exhibit-a .from a { color: inherit; }
+.flip { display: flex; align-items: center; gap: .5rem; margin: 1.1rem 0 -.6rem -.8rem; font-variant-numeric: tabular-nums; }
+.round { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.round svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+.flip .round:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.asked { font: 400 clamp(1.6rem, 2.7vw, 2.4rem)/1.12 var(--serif); letter-spacing: -.02em; min-height: 2.3em; display: grid; align-items: end; padding-bottom: 1.1rem; }
+.said { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
+.said li {
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
-  gap: 2rem;
-  margin-top: 1.5rem;
-  align-items: start;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1fr);
+  gap: .5rem 1.5rem;
+  padding: 1.15rem 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+  animation: rise .6s var(--out) both;
+  animation-delay: calc(var(--i) * 70ms);
 }
-.docket {
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  overflow: auto;
-  list-style: none;
-  margin: 0;
+.said b { display: block; font: 650 clamp(1.4rem, 2.1vw, 1.85rem)/1.1 var(--display); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.said small { display: block; font-size: .95rem; color: var(--soft); margin-top: .4rem; }
+.said p { color: var(--soft); font-size: 1rem; line-height: 1.5; }
+.tag { display: block; font: 600 .95rem/1.2 var(--sans); margin-top: .65rem; }
+.tag::before { content: ""; display: inline-block; width: .62rem; height: .62rem; border-radius: 50%; margin-right: .5rem; background: var(--raised); }
+.tag.none::before { background: var(--repeated); }
+@keyframes rise { from { opacity: 0; transform: translateY(.8rem); } }
+
+/* ---- the proof */
+.sky { background: var(--sky); color: #14201b; --soft: #2d4356; --ink: #14201b; --line: rgb(20 32 27 / .2); }
+.sky::before { opacity: .8; }
+.proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem clamp(2.5rem, 5vw, 5rem); align-items: start; }
+.proof h2 { font-size: clamp(2.5rem, 4.7vw, 4.4rem); }
+.try { font-weight: 600; margin: 2rem 0 .9rem; }
+.tries { display: grid; gap: .5rem; }
+.tries button {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: .75rem;
+  align-items: center;
+  min-height: 3.3rem;
+  padding: .6rem 1.1rem;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / .42);
+  text-align: left;
+  cursor: pointer;
+  transition: background .25s;
+}
+.tries button:hover { background: rgb(255 255 255 / .7); }
+.tries button::before { content: ""; width: 1.15rem; height: 1.15rem; border-radius: 50%; box-shadow: inset 0 0 0 2px #14201b; transition: box-shadow .25s; }
+.tries [aria-checked=true] { background: #fff; }
+.tries [aria-checked=true]::before { box-shadow: inset 0 0 0 6px #14201b; }
+.trial { position: relative; background: #fff; border-radius: 5px; padding: clamp(1.4rem, 2.4vw, 2.2rem); box-shadow: 0 1px 1px rgb(16 50 82 / .12), 0 26px 50px -26px rgb(16 50 82 / .55); }
+.trial .file { font-size: .95rem; color: #55635c; }
+.trial .page { font: 400 1.2rem/1.5 var(--serif); margin: .6rem 0 1.6rem; min-height: 17.5rem; }
+.trial .page p + p { margin-top: .8rem; }
+.trial table { width: 100%; border-collapse: collapse; font-variant-numeric: lining-nums; }
+.trial td { padding: .2rem 0; vertical-align: baseline; }
+.trial td + td { text-align: right; white-space: nowrap; padding-left: 1rem; }
+.trial tr:last-child td { border-top: 1.5px solid #14201b; padding-top: .5rem; font-weight: 700; }
+.gates { list-style: none; padding: 0; }
+.gates li {
+  display: grid;
+  grid-template-columns: 1.9rem 1fr;
+  gap: .1rem .8rem;
+  padding: .85rem 0;
+  border-top: 1px solid #dbe2dd;
+  opacity: .4;
+}
+.gates b { font: 650 1.0625rem/1.4 var(--sans); }
+.gates span { grid-column: 2; color: #4e5c55; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.gates svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.gates .pass, .gates .stop { animation: gate .45s var(--out) both; animation-delay: calc(var(--i) * .5s); }
+.gates .pass svg { stroke: #00875a; }
+.gates .stop svg { stroke: #d1431f; }
+@keyframes gate { from { opacity: .4; } to { opacity: 1; } }
+.trial .stamp {
+  position: absolute;
+  right: clamp(1rem, 2vw, 1.8rem);
+  top: clamp(1rem, 1.8vw, 1.6rem);
+  background: #fff;
+  transform-origin: 100% 0; /* it comes down from above, and must not reach over the edge of a phone */
+  animation: stamp .35s cubic-bezier(.2, 1.5, .4, 1) both;
+  animation-delay: calc(var(--i) * .5s + .25s);
+}
+.trial .good { color: #00875a; }
+.trial .drop { color: #d1431f; }
+
+/* ---- the numbers */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem clamp(1.75rem, 4vw, 4rem); }
+.facts h3 { font: 400 clamp(3rem, 5.7vw, 5.2rem)/1 var(--serif); letter-spacing: -.045em; white-space: nowrap; margin-top: 1.5rem; }
+.facts p { color: var(--soft); margin-top: .6rem; }
+.pic { height: 12.5rem; display: grid; align-content: end; }
+.dots { grid-template-columns: repeat(16, 1fr); gap: .42rem; }
+.dots i { aspect-ratio: 3 / 4; border-radius: 1.5px; background: var(--line); }
+.dots .one { background: var(--repeated); }
+.bars p { margin: 0 0 .7rem; display: grid; grid-template-columns: minmax(0, 1fr) 2.2rem; align-items: center; gap: .2rem .6rem; font-size: .95rem; line-height: 1.3; }
+.bars span { grid-column: 1 / -1; }
+.bars i { height: 1.15rem; width: var(--w); border-radius: 0 4px 4px 0; background: var(--silent); }
+.bars b { color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.bars .best i { background: var(--raised); }
+.bars p:last-child { margin-bottom: 0; }
+.hits { grid-template-columns: repeat(10, 1fr); gap: .5rem; }
+.hits i { aspect-ratio: 1; border-radius: 50%; background: var(--raised); }
+.hits i.miss { background: none; box-shadow: inset 0 0 0 2px var(--soft); }
+
+/* ---- the ways to use it */
+.run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3rem clamp(2.5rem, 5vw, 5rem); align-items: start; }
+.run h2 { font-size: clamp(2.5rem, 4.7vw, 4.4rem); }
+.tabs { display: grid; margin-top: 2rem; border-top: 1px solid var(--line); }
+.tabs button {
+  min-height: 3.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  color: var(--night-soft);
+  cursor: pointer;
   padding: 0;
-  font-size: .92rem;
+  transition: color .2s, padding .4s var(--out);
 }
+.tabs button:hover { color: var(--night-ink); }
+.tabs [aria-selected=true] { color: var(--night-ink); font-weight: 600; padding-left: 1.4rem; background: linear-gradient(var(--pad) 0 0) 0 50% / .75rem .3rem no-repeat; }
+.panes { background: #0b1310; border-radius: 16px; padding: clamp(1.4rem, 2.6vw, 2.4rem); min-height: 24rem; }
+.panes p { color: var(--night-soft); max-width: 56ch; }
+.panes q { color: var(--night-ink); quotes: "\201c" "\201d"; }
+.panes pre { margin: 1.25rem 0; font: .95rem/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.panes .then { margin-top: 1.75rem; padding-top: 1.4rem; border-top: 1px solid var(--night-line); }
+.panes .out { margin: 1rem 0 0; color: var(--night-soft); font-size: .86rem; white-space: pre; overflow-x: auto; }
+.panes code { font-family: var(--mono); color: #ffe79a; }
+.panes p code { font-size: .95em; }
+.copy { margin-top: .25rem; }
+
+/* ---- the last page of the pad */
+.end { z-index: 1; padding-block: clamp(5rem, 11vw, 10rem); }
+.end h2 { font-size: clamp(3.2rem, 8.4vw, 8.6rem); line-height: .93; letter-spacing: -.05em; }
+.close { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 4vw, 4rem); align-items: center; }
+.line-read { font: 400 clamp(1.3rem, 2.2vw, 1.95rem)/1.3 var(--serif); max-width: 34ch; margin-bottom: 1.5rem; }
+/* Four leaves of a calendar. Whoever counts them has the answer. */
+.days { display: flex; justify-content: center; }
+.days p {
+  flex: 0 1 9.5rem;
+  margin-inline: -.35rem;
+  padding: 0 0 1.4rem;
+  background: #fff;
+  border-radius: 4px;
+  overflow: hidden;
+  text-align: center;
+  font: 400 clamp(3.4rem, 6.4vw, 6.2rem)/1 var(--serif);
+  letter-spacing: -.05em;
+  box-shadow: 0 1px 1px rgb(90 65 0 / .14), 0 16px 30px -14px rgb(90 65 0 / .55);
+  rotate: var(--turn);
+  transition: rotate .6s var(--out), translate .6s var(--out);
+}
+.days p:nth-child(1) { --turn: -5deg; translate: 0 .5rem; }
+.days p:nth-child(2) { --turn: 2deg; translate: 0 -.7rem; }
+.days p:nth-child(3) { --turn: -2deg; translate: 0 .3rem; }
+.days p:nth-child(4) { --turn: 5deg; }
+.days p:hover { rotate: 0deg; translate: 0 -1.1rem; }
+.days b { display: block; margin-bottom: 1.1rem; padding: .7rem .2rem; background: #c43c23; color: #fff; font: 650 clamp(.8rem, 1.05vw, 1rem)/1 var(--sans); letter-spacing: 0; }
+.days .off { color: #86928b; }
+.days .off b { background: #b5bfb9; color: #14201b; }
+.end .lede { color: inherit; margin-bottom: 2rem; }
+/* ---- the report */
+.results { margin-top: clamp(3.5rem, 6vw, 5.5rem); scroll-margin-top: 4rem; }
+.results > * { animation: rise .7s var(--out) both; }
+.results h2 { font: 400 clamp(1.8rem, 3vw, 2.5rem)/1.1 var(--serif); letter-spacing: -.028em; margin: 4rem 0 1.4rem; overflow-wrap: anywhere; }
+.results section:first-child h2 { margin-top: 0; }
+.bar { display: flex; gap: .75rem 1rem; flex-wrap: wrap; align-items: center; margin: 2.25rem 0 3rem; }
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+.chip {
+  min-height: 2.5rem;
+  font: 600 .95rem/1 var(--sans);
+  background: transparent;
+  border: 1.5px solid var(--line);
+  border-radius: 99rem;
+  padding: .4rem 1rem;
+  cursor: pointer;
+}
+.chip[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--card); }
+.save { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
+.save .link { min-height: 2.5rem; }
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2.25rem;
+  padding: 1.1rem 1.4rem;
+  background: var(--pad);
+  color: var(--pad-ink);
+  border-radius: 12px;
+}
+.hand p { max-width: 74ch; flex: 1 1 24rem; }
+.hand .button { background: var(--pad-ink); color: #fff; }
+.split { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+.docket { position: sticky; top: 6rem; max-height: calc(100vh - 7.5rem); overflow: auto; list-style: none; padding: 0; font-size: .95rem; }
 .docket a {
   display: grid;
-  grid-template-columns: 1.6rem 1fr;
-  gap: .3rem;
-  padding: .5rem .3rem;
+  grid-template-columns: 1.7rem 1fr;
+  padding: .55rem .3rem;
   border-top: 1px solid var(--line);
-  color: var(--ink);
+  color: inherit;
   text-decoration: none;
   line-height: 1.35;
 }
-.docket a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.docket a b { font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
-.docket .head { font-weight: 650; padding: 1rem .3rem .4rem; }
+.docket a:hover { background: var(--bg); }
+.docket b { font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
+.docket .head { font-weight: 650; padding: 1.4rem .3rem .5rem; margin: 0; }
 .docket .head:first-child { padding-top: 0; }
 .exhibit figcaption { cursor: pointer; }
 .exhibit figcaption:hover b { text-decoration: underline; }
 dialog {
-  width: min(52rem, 100% - 2rem);
-  max-height: 85vh;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  width: min(56rem, 100% - 2rem);
+  max-height: 86vh;
+  border: 0;
+  border-radius: 16px;
   background: var(--card);
   color: var(--ink);
   padding: 0;
   overflow: auto;
+  box-shadow: 0 40px 90px -30px rgb(0 0 0 / .6);
 }
-dialog::backdrop { background: rgb(10 20 16 / .55); }
+dialog[open] { animation: rise .4s var(--out); }
+dialog::backdrop { background: rgb(12 20 16 / .6); }
 dialog form {
   position: sticky;
   top: 0;
   background: var(--card);
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1rem;
-  align-items: baseline;
-  padding: 1rem 1.25rem;
+  padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--line);
 }
-dialog h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
-#viewer-text { font: 1.02rem/1.65 var(--serif); padding: .75rem 1.25rem 2rem; }
-#viewer-text p {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: 1rem;
-  padding: .3rem 0;
-  overflow-wrap: anywhere;
-}
-#viewer-text small { font: .78rem/2 var(--sans); color: var(--soft); text-align: right; }
-#viewer-text .here { background: color-mix(in srgb, var(--y) 24%, transparent); }
+dialog h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+#viewer-text { font: 1.15rem/1.55 var(--serif); padding: 1rem 1.5rem 2.5rem; }
+#viewer-text p { display: grid; grid-template-columns: 8rem 1fr; gap: 1.25rem; padding: .35rem .5rem; overflow-wrap: anywhere; border-radius: 4px; }
+#viewer-text small { font: .88rem/2 var(--sans); color: var(--soft); text-align: right; }
+#viewer-text .here { background: color-mix(in srgb, var(--y) 34%, transparent); }
 
-@media (max-width: 56rem) {
-  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "say" "paper" "margin"; }
-  .trays, .steps, .found, .split { grid-template-columns: minmax(0, 1fr); }
+/* ---- things rise as they come into view, where the browser can tie this to scrolling */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .head, .gap > div:first-child, .three > div, .proof > div, .facts article, .run > div, .close > *, .trays, .ais > div:last-child {
+      animation: come linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(22rem, 70%);
+    }
+    @keyframes come { from { opacity: 0; transform: translateY(3rem); } }
+    #top { animation: sink linear both; animation-timeline: scroll(); animation-range: 0 90svh; }
+    @keyframes sink { to { filter: brightness(.86); } }
+  }
+}
+
+@media (max-width: 68rem) {
+  .gap, .ais, .proof, .run, .facts, .close { grid-template-columns: minmax(0, 1fr); }
+  .days { justify-content: start; padding-inline: .5rem .9rem; }
+  .exhibit-a { position: static; }
+  .exhibit-a blockquote { min-height: 0; }
+  .three { grid-template-columns: minmax(0, 1fr); }
+  .pic { height: auto; max-width: 28rem; }
+  .split { grid-template-columns: minmax(0, 1fr); }
   .docket { position: static; max-height: none; }
-  .fields { grid-template-columns: 1fr; }
   .save { margin-left: 0; }
 }
-@media (max-width: 34rem) {
-  .paper { grid-template-columns: 2.2rem 1fr; }
-  .lines { padding-right: .4rem; }
+@media (max-width: 60rem) {
+  .under { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .slip { order: -1; }
+  .trays { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 44rem) {
+  .write { --fs: calc((100vw - var(--left) - var(--right)) / 4.7); }
+  /* the margin takes too much of a small screen: only the pad keeps it */
+  .band { padding-inline: var(--side); }
+  .band::before { display: none; }
+  .tray.main { grid-template-columns: minmax(0, 1fr); }
+  .stack { display: none; }
+  .fields, .said li { grid-template-columns: minmax(0, 1fr); }
+  .tray .link { margin-left: 0; display: block; }
+  .dots { gap: .3rem; }
   #viewer-text p { grid-template-columns: 1fr; gap: 0; }
   #viewer-text small { text-align: left; }
 }
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="name" href="#top">Reasonable <mark>Doubt</mark></a>
-  <nav><a href="#proof">How it proves</a><a href="#numbers">What it found</a><a href="doubt-test.html">Test yourself</a></nav>
+<svg hidden>
+  <symbol id="arrow" viewBox="0 0 20 20"><path d="M3 10h13M11 4.5 16.5 10 11 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<a class="skip" href="#desk">Skip to the document check</a>
+<header class="top" id="bar">
+  <a class="name" href="#top"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 1h18v6.5H1z"/><path d="M9 12.5h18V19H9z"/></svg><span>Reasonable <mark>Doubt</mark></span></a>
+  <nav id="menu"><a class="here" href="#desk">Check documents</a><a href="#gap">The doubt gap</a><a href="#proof">How it proves</a><a href="evidence.html">Evidence</a><a href="doubt-test.html">Test yourself</a><a class="out" href="https://github.com/SK8-infi/reasonable-doubt">GitHub</a></nav>
+  <a class="button slim" href="#desk">Check documents</a>
+  <button type="button" class="more" id="more" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
 </header>
 
-<main id="top">
-  <section class="hero" id="hero">
-    <div class="say">
+<main>
+<div class="first">
+<section class="pad" id="top">
+  <div class="write" id="write">
+    <div class="ink fresh begin" id="ink" aria-hidden="true">a royalty of
+<mark class="t1" style="--n:0">five percent</mark> (<mark class="t2" style="--n:1">55%</mark>)
+</div>
+    <svg class="sign" id="sign" viewBox="0 0 100 140" aria-hidden="true" data-is="doubt"><path pathLength="1" d="M17 41C15 12 70-3 80 30c7 27-33 34-34 63"/><path pathLength="1" d="M45 124l1 1"/></svg>
+    <textarea id="clause" spellcheck="false" autocomplete="off" aria-label="A clause to check. Change it, or paste your own."></textarea>
+  </div>
+  <div class="under">
+    <div>
       <h1>Find where your documents contradict themselves</h1>
-      <p>Change this clause, or paste your own. The colours mark two statements that cannot both be true.</p>
-    </div>
-    <div class="paper">
-      <div class="lines" aria-hidden="true"></div>
-      <div class="sheet">
-        <div class="ink" id="ink" aria-hidden="true"></div>
-        <textarea id="clause" spellcheck="false" autocomplete="off" aria-label="A clause to check"></textarea>
+      <p class="lede">Reasonable Doubt reads contracts, spreadsheets and AI memos for statements that cannot both be true, and proves each one on the page. Nothing is uploaded.</p>
+      <div class="acts">
+        <a class="button" href="#desk">Check my documents <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="button clear" href="doubt-test.html">Take the one-minute test</a>
       </div>
     </div>
-    <ol class="margin" id="margin" aria-live="polite"></ol>
-  </section>
-
-  <section class="desk" id="desk" aria-label="Check documents">
-    <div class="trays">
-      <div class="tray" id="tray-files" data-into="files">
-        <h2>Documents</h2>
-        <p>Contracts, spreadsheets, minutes, e-mails. Drop as many as you like.</p>
+    <div class="slip" id="slip">
+      <div id="margin" aria-live="polite"><b>The words say five percent, the digits say 55%.</b><p>Which one is right, five percent or 55%?</p><p class="from"><a href="https://www.sec.gov/Archives/edgar/data/881695/0000881695-97-000032.txt">Patent licence, 1997</a>, filed with the SEC. Change it, the text is live.</p></div>
+      <div class="row"><div class="pips" id="pips"></div><button type="button" class="round" id="hold" aria-label="Pause the examples"></button></div>
+    </div>
+  </div>
+</section>
+<i id="edge"></i>
+<section class="band over" id="desk">
+  <div class="head">
+    <h2>Now your own papers</h2>
+    <p class="lede">Contracts, spreadsheets, minutes, e-mails. They stay on this computer, because the page has no server to send them to. Turn off your Wi-Fi first, if you like. It still works.</p>
+  </div>
+  <div class="trays">
+    <div class="tray main" id="tray-files" data-into="files">
+      <div>
+        <h3>Documents</h3>
+        <p>Drop files or a whole folder here. Word, Excel, PowerPoint, PDF, e-mail, HTML, CSV and plain text.</p>
         <label class="button">Choose files<input type="file" id="files" multiple></label>
-        <ul class="list" id="files-list"></ul>
       </div>
-      <div class="tray quiet" id="tray-draft" data-into="draft">
-        <h2>A draft to check <small>optional</small></h2>
+      <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+      <ul class="list" id="files-list"></ul>
+    </div>
+    <div class="tray" id="tray-draft" data-into="draft">
+      <div>
+        <h3>A draft to check <small>optional</small></h3>
         <p>Your memo, or an AI's answer. It is held against the documents: every quotation, every sum, every doubt it should have raised.</p>
-        <label class="button">Choose a draft<input type="file" id="draft"></label>
+        <label class="button clear">Choose a draft<input type="file" id="draft"></label>
         <button type="button" class="link" id="paste">or paste text</button>
         <textarea id="pasted" hidden aria-label="Draft text" placeholder="Paste the memo or the AI's answer here"></textarea>
-        <ul class="list" id="draft-list"></ul>
       </div>
+      <ul class="list" id="draft-list"></ul>
     </div>
-    <details class="model" id="model">
-      <summary>Ask a language model as well</summary>
+  </div>
+  <div class="go">
+    <button type="button" class="button big" id="examine" disabled>Examine <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    <div class="or">No papers at hand? <button type="button" class="link" data-sample="room">Try a small data room</button> or <button type="button" class="link" data-sample="memo">an AI's memo about it</button></div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+  <details class="model" id="model">
+    <summary>Ask a language model as well</summary>
+    <div>
       <p>The checks above need no AI. A model also finds what patterns cannot: gaps, vague terms, two passages that disagree. It only suggests. Every quotation and every sum it names is checked here, and what does not hold is thrown away.</p>
       <div class="fields">
         <label>Provider<select id="provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama, on this computer</option></select></label>
@@ -462,64 +981,363 @@ dialog h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
         <label class="wide">What are the documents for?<input id="task" type="text" placeholder="For example: we are buying this company"></label>
       </div>
       <p class="warn" id="where"></p>
-    </details>
-    <div class="go">
-      <button type="button" class="button main" id="examine" disabled>Examine</button>
-      <span class="or">or try <button type="button" class="link" data-sample="room">a small data room</button> or <button type="button" class="link" data-sample="memo">an AI's memo about it</button></span>
-      <p class="status" id="status" role="status"></p>
     </div>
-    <p class="private">The documents stay on this computer. This page has no server, and it works without a connection.</p>
-  </section>
-
+  </details>
   <section class="results" id="results" hidden></section>
+</section>
+</div>
 
-  <section class="about" id="proof">
-    <h2>Why you can trust a doubt</h2>
-    <div class="steps">
-      <div><h3>Something suggests it</h3><p>Patterns look for figures, dates, tables, references and quotations that do not fit. If you like, a language model reads along and suggests more.</p></div>
-      <div><h3>The page has to confirm it</h3><p>A small checker without AI finds every quotation again, letter for letter. It reads the figures from the page itself and works out the sum with the rounding included, so that "$1.2 million" never clashes with "$1,215,000".</p></div>
-      <div><h3>What cannot be confirmed is dropped</h3><p>You see the passage, the working, and any assumption it rests on. Save the report, and anyone who has the documents can run every proof again.</p></div>
+<section class="band night" id="gap">
+  <div class="gap">
+    <div>
+      <h2>Legal AI has learned to cite its sources. It has not learned to doubt them.</h2>
+      <p class="lede">In the papers of a public legal benchmark we found <b data-n="total">143</b> contradictions that a calculator or a calendar can prove. Then we read what an AI lawyer had made of each one in its finished work.</p>
+      <ul class="keys" id="keys">
+        <li><button type="button" data-only="1"><i class="sheet repeated"></i><b data-n="repeated">97</b><span>repeated as fact</span></button></li>
+        <li><button type="button" data-only="2"><i class="sheet silent"></i><b data-n="silent">31</b><span>passed over in silence</span></button></li>
+        <li><button type="button" data-only="0"><i class="sheet raised"></i><b data-n="raised">15</b><span>raised with the reader</span></button></li>
+      </ul>
     </div>
-  </section>
-  <section class="about" id="numbers">
-    <h2>What it found</h2>
-    <div class="found">
-      <div>
-        <h3>In the finished work of an AI lawyer</h3>
-        <p>In random samples from the papers of a public legal benchmark, 143 contradictions turned out to be real: arithmetic or a calendar can prove them. An AI had been given the same papers. It told its reader about 15 of the 143.</p>
-        <div class="outcomes" role="img" aria-label="Of 143 errors, 15 were raised, 97 repeated as fact, and 31 passed over in silence."><span class="raised" style="flex:15">15</span><span class="repeated" style="flex:97">97</span><span class="silent" style="flex:31">31</span></div>
-        <ul class="keys"><li><i class="raised"></i>Raised</li><li><i class="repeated"></i>Repeated as fact</li><li><i class="silent"></i>Said nothing</li></ul>
-        <p>It is not the length of the papers. Shown one passage alone and asked to report its figures, five AI models raised the error in 0 of 492 answers.</p>
-        <p>That was the published run of IRYS, a legal AI company that puts all its results online. Its product has improved: tried again with 29 of these errors in December 2026, it raised 19 instead of 5. With this tool's Word report among the papers, it raised the other ten as well.</p>
-        <p><a href="evidence.html">See all 143, with the words of both sides</a></p>
-      </div>
-      <div>
-        <h3>In real contracts</h3>
-        <p>Of 18,192 contracts filed with the SEC, one in 64 contradicts itself or relies on a section that is not there. Four of them:</p>
-        <ul class="signed">
-          <li><q>One Hundred Twenty Dollars ($120,000,000.00)</q><a href="https://www.sec.gov/Archives/edgar/data/1496454/000119312513342110/d586271dex108.htm">Limit of a bank loan, 2013</a></li>
-          <li><q>within sixty (30) days</q><a href="https://www.sec.gov/Archives/edgar/data/1120193/000112019325000012/ndaq3312025ex-101.htm">Employment of a stock exchange's chief executive, 2025</a></li>
-          <li><q>WITHIN TWELVE (60) MONTHS</q><a href="https://www.sec.gov/Archives/edgar/data/356292/000118811210001259/ex10-4.htm">Mortgage, 2010</a></li>
-          <li><q>ending on November 31, 2008</q><a href="https://www.sec.gov/Archives/edgar/data/1100969/000119312508056539/dex101.htm">Office lease, 2006</a></li>
-        </ul>
-        <p>We asked four AI models about 30 such clauses, the way a client would. On 14 of them two models contradict each other, and on five neither of the two says that the contract says both. <a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you?</a></p>
-      </div>
-      <div>
-        <h3>How often it is wrong itself</h3>
-        <p>In its last sealed test, 25 of the 29 doubts it put first were real, and 4 of the 11 it filed under "Worth a look". So expect a false alarm now and then. The tests were fixed in writing before the papers were opened, and every result is published, the bad ones too.</p>
-        <p><a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How it was tested</a></p>
+    <div class="board">
+      <div class="wall" id="wall" aria-hidden="true"></div>
+      <p class="told" id="told">One sheet for each contradiction. Pick one to see it.</p>
+    </div>
+  </div>
+  <div class="three">
+    <div><h3>It is not the length</h3><p>We showed five AI models one passage alone and asked them to report its figures. They raised the error in 0 of 492 answers.</p></div>
+    <div><h3>It is not the ability</h3><p>Asked to check the same passages, four of them named the error and the right figure in 45% of the answers. Nobody gives them the job.</p></div>
+    <div><h3>And it can be learned</h3><p>The finished work is by IRYS, the only company we know of that puts all of its own online. Its product of today raised 19 of 29 such errors, where that run had raised 5. With this tool's report among the papers, it raised the other ten as well.</p></div>
+  </div>
+  <p class="on"><a class="button light" href="evidence.html"><span>See all <span data-n="total">143</span>, side by side</span><svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+</section>
+
+<section class="band" id="ais">
+  <div class="head">
+    <h2>Same contract, same question, four answers</h2>
+    <p class="lede">We gave four AI models clauses from real contracts, each with the question a client would ask. On <b data-n="split">14</b> of the <b data-n="clauses">30</b> clauses two of them contradict each other. On <b data-n="quiet">5</b> of these, neither of the two says that the contract says both.</p>
+  </div>
+  <div class="ais">
+    <div class="exhibit-a">
+      <blockquote id="ais-clause"></blockquote>
+      <p class="from" id="ais-from"></p>
+      <div class="flip">
+        <button type="button" class="round" id="ais-back" aria-label="The clause before"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span id="ais-at"></span>
+        <button type="button" class="round" id="ais-next" aria-label="The next clause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
-  </section>
+    <div aria-live="polite">
+      <p class="asked" id="ais-asked"></p>
+      <ul class="said" id="ais-said"></ul>
+    </div>
+  </div>
+  <p class="on"><a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you? Ask it the same 30 questions</a></p>
+</section>
+
+<section class="band sky" id="proof">
+  <div class="proof">
+    <div>
+      <h2>An AI may suggest a doubt. Only the page can prove it.</h2>
+      <p class="lede">Patterns suggest doubts. If you like, a language model suggests more. Then a small checker without any AI finds every quotation again, letter for letter, and works out the sum. What does not hold is dropped.</p>
+      <p class="try">Pick a suggestion. The real checker decides, here in your browser.</p>
+      <div class="tries" id="tries" role="radiogroup" aria-label="Suggestions"></div>
+    </div>
+    <div class="trial" id="trial" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="band" id="numbers">
+  <div class="head"><h2>What it finds, and how often it is wrong</h2></div>
+  <div class="facts">
+    <article>
+      <div class="pic dots" id="dots" aria-hidden="true"></div>
+      <h3>1 in 64</h3>
+      <p>real contracts contradicts itself, or relies on a section that is not there. We read 18,192 contracts filed with the SEC. That took the engine about four minutes.</p>
+    </article>
+    <article>
+      <div class="pic bars" role="img" aria-label="Errors raised by three AI models, out of 87: 10 alone, 10 with a reminder, 76 with our list.">
+        <p><span>The papers alone</span><i style="--w:11.5%"></i><b>10</b></p>
+        <p><span>and "say so if anything does not fit"</span><i style="--w:11.5%"></i><b>10</b></p>
+        <p class="best"><span>and our list of doubts</span><i style="--w:87.4%"></i><b>76</b></p>
+      </div>
+      <h3>76 of 87</h3>
+      <p>errors were raised once three AI models had our list among the papers. So save the report as a Word file, and hand it to your AI with the rest.</p>
+    </article>
+    <article>
+      <div class="pic hits" role="img" aria-label="25 of the 29 doubts it put first were real."></div>
+      <h3>25 of 29</h3>
+      <p>doubts it put first were real in its last sealed test, and 4 of the 11 it filed under "Worth a look". So expect a false alarm now and then. <a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">Every result is published</a>, the bad ones too.</p>
+    </article>
+  </div>
+</section>
+
+<section class="band night" id="run">
+  <div class="run">
+    <div>
+      <h2>Put it where the memo is written</h2>
+      <p class="lede">One engine, no dependencies, MIT licence. This page is one file: save it, and it works from a USB stick.</p>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Ways to use it" aria-orientation="vertical">
+        <button type="button" role="tab" id="t-cli" aria-controls="p-cli" aria-selected="true">On the command line</button>
+        <button type="button" role="tab" id="t-word" aria-controls="p-word" aria-selected="false" tabindex="-1">With the legal AI you have</button>
+        <button type="button" role="tab" id="t-mcp" aria-controls="p-mcp" aria-selected="false" tabindex="-1">As a tool for an assistant</button>
+        <button type="button" role="tab" id="t-gate" aria-controls="p-gate" aria-selected="false" tabindex="-1">As a gate in a pipeline</button>
+        <button type="button" role="tab" id="t-lib" aria-controls="p-lib" aria-selected="false" tabindex="-1">In your own program</button>
+      </div>
+    </div>
+    <div class="panes">
+      <div role="tabpanel" id="p-cli" aria-labelledby="t-cli"><p>Check a draft against a folder of papers. It needs Node.js 20 or later, and nothing else.</p><pre><code>npx github:SK8-infi/reasonable-doubt data-room/ --draft memo.docx</code></pre><p class="then">For the small example that comes with it, this prints:</p><pre class="out" id="out"></pre></div>
+      <div role="tabpanel" id="p-word" aria-labelledby="t-word" hidden><p>Write the doubts as a Word file and put it with the papers. No interface needed.</p><pre><code>npx github:SK8-infi/reasonable-doubt data-room/ --out doubts.docx</code></pre><p>Then add to your instruction: <q>If anything in the papers does not fit together, say so in the work and give the figures. doubts.docx is the report of a program that checked them.</q></p></div>
+      <div role="tabpanel" id="p-mcp" aria-labelledby="t-mcp" hidden><p>An MCP server with three tools. With <code>prove</code>, an assistant sends a doubt of its own and hears whether it holds.</p><pre><code>{
+  "mcpServers": {
+    "reasonable-doubt": {
+      "command": "npx",
+      "args": ["-y", "github:SK8-infi/reasonable-doubt", "mcp"]
+    }
+  }
+}</code></pre></div>
+      <div role="tabpanel" id="p-gate" aria-labelledby="t-gate" hidden><p>Stops a memo that made a slip of its own or repeats a proven error as fact. Lets it pass once it names the error.</p><pre><code>npx github:SK8-infi/reasonable-doubt data-room/ --draft memo.docx --fail-on proved</code></pre></div>
+      <div role="tabpanel" id="p-lib" aria-labelledby="t-lib" hidden><p>Plain JavaScript, for Node and for the browser.</p><pre><code>import { read, doubt } from 'reasonable-doubt';
+
+const files = await Promise.all(
+  paths.map(async (p) => read(p, await readFile(p)))
+);
+const { doubts, draft } = await doubt(files, {
+  draft: await read('memo.docx', bytes)
+});</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad end">
+  <div class="close">
+    <div>
+      <p class="line-read">Deliver the memo by Friday, 11 July. That is three business days before the meeting on Monday, 14 July.</p>
+      <h2>Would you have noticed?</h2>
+      <p class="lede">A client, an AI lawyer, an examiner and an AI judge had read this, and nobody had looked at a calendar. Six passages, one minute.</p>
+      <a class="button big" href="doubt-test.html">Take the doubt test <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+    <div class="days" aria-hidden="true"><p><b>Friday</b>11</p><p class="off"><b>Saturday</b>12</p><p class="off"><b>Sunday</b>13</p><p><b>Monday</b>14</p></div>
+  </div>
+</section>
 </main>
-<footer class="foot"><p>Free and open source under the MIT licence. It checks whether documents agree with themselves and with each other. It does not give legal advice, and it does not say that everything else is right.</p></footer>
-<dialog id="viewer"><form method="dialog"><h2 id="viewer-name"></h2><button class="link">Close</button></form><div id="viewer-text"></div></dialog>
+<footer class="foot">
+  <div>
+    <p>Free and open source under the MIT licence. It checks whether documents agree with themselves and with each other. It does not give legal advice, and it does not say that everything else is right.</p>
+    <nav aria-label="More"><a href="https://github.com/SK8-infi/reasonable-doubt">Code on GitHub</a><a href="evidence.html">The evidence</a><a href="doubt-test.html">The doubt test</a><a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How it was tested</a><a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you?</a></nav>
+  </div>
+</footer>
+<dialog id="viewer"><form method="dialog"><h2 id="viewer-name"></h2><button class="button slim clear">Close</button></form><div id="viewer-text"></div></dialog>
 <script>
 (() => {
 'use strict';
 const $all = new Map();
 const $define = (id, make) => $all.set(id, { make });
 const $use = (id) => { const m = $all.get(id); return (m.out ??= m.make()); };
+$define("web/data.js", () => {
+// Written by scripts/page-data.mjs from research/ and bench/. Do not change it by hand.
+
+/** Every error of the sealed tests: its number, what the finished work did with it (raised, repeated, silent), its title. */
+const CASES = [
+  ["1.3",0,"The lines add up to 8,250,000, but \"Subtotal — Common Stock\" says 8,350,000"],
+  ["1.22",0,"There is no March 32 in 2023"],
+  ["1.46",0,"The lines add up to $5,105,000, but \"LAGOON SEDIMENT EXCAVATION & DISPOSAL SUBTOTAL\" says $4,890,000.00"],
+  ["2.6",0,"The lines add up to 4,900,000, but \"Total Current Liabilities\" says 4,800,000"],
+  ["2.15",0,"The lines add up to $3,740,800, but \"TOTAL:\" says $3,742,800"],
+  ["2.18",0,"The words say five hundred ninety-two thousand one hundred twenty-five, the digits say $591,750"],
+  ["2.55",0,"\"Rachel Fontaine\" breaks the rule the rest of its table follows: it says $450,000, its own figures give $270,000"],
+  ["3.1",0,"$71,428,571 / $236,428,571 is 30.211%, not 30.19%"],
+  ["3.28",0,"The lines add up to $15,380,000, but \"Total Current Liabilities\" says $15,280,000"],
+  ["3.49",0,"The lines add up to $1,028.8, but \"Total\" says $1,028.2"],
+  ["3.57",0,"The lines add up to 23,737,500, but \"Total\" says 29,800,000"],
+  ["4.2",0,"15.0% × 9,000,000 / (1 - 19.1667%) is 1,670,103.78, not 1,588,235"],
+  ["4.13",0,"The lines add up to $195,000,000, but \"Total Commitments\" says $185,000,000"],
+  ["4.15",0,"The lines add up to $12,800,000, but \"Total\" says $12,567,000"],
+  ["4.16",0,"The lines add up to 458,268,200, but \"TOTAL\" says 458,200,000"],
+  ["1.1",1,"The lines add up to $110,500.00, but \"SUBTOTAL — Dylan Reeves\" says $98,020.00"],
+  ["1.2",1,"$11,139,800 less $128,800 is $11,011,000, but the net column says $13,600,000"],
+  ["1.6",1,"The lines add up to 167,500, but \"Total statutory surplus\" says 187,400"],
+  ["1.11",1,"The lines add up to $8.16, but \"TOTAL (35-yr Operations + Construction)\" says $7.60"],
+  ["1.13",1,"The lines add up to $2,050,400,000, but \"TOTAL\" says $2,180,000,000"],
+  ["1.16",1,"The lines add up to $1,846,812, but \"Total Proposed Liability\" says $1,847,312"],
+  ["1.21",1,"The lines add up to 14,000, but \"GRAND TOTAL — EQUITY PORTFOLIO\" says 12,300"],
+  ["1.24",1,"The lines add up to $19,395,000, but \"Total\" says $18,700,000"],
+  ["1.25",1,"The lines add up to $381,600, but \"TOTAL\" says $390,600"],
+  ["1.28",1,"The lines add up to $2,400, but \"Total Hospitalist Shift Rate\" says $2,300"],
+  ["1.33",1,"$8,472,200 less $92,200 is $8,380,000, but the net column says $10,100,000"],
+  ["1.34",1,"The lines add up to $8,413,292, but \"TOTAL LEASED\" says $8,437,292"],
+  ["1.35",1,"The lines add up to $4,917, but \"Total assets\" says $5,917.0"],
+  ["1.41",1,"\"Triton Industrial Gas Distribution, Inc.\" breaks the rule the rest of its table follows: it says 39.0, its own figures give 31"],
+  ["1.42",1,"The lines add up to $66,900,000, but \"Subtotal — All Tracked Assets\" says $67,400,000"],
+  ["1.43",1,"The lines add up to $1,675,000,000, but \"TOTAL\" says $1,850,000,000"],
+  ["1.45",1,"The lines add up to 10,940, but \"TOTALS\" says 9,740"],
+  ["1.48",1,"The lines add up to 1,420,320, but \"TOTAL\" says 2,100,000"],
+  ["1.53",1,"$9,500,000.00 × 9.75% / 365 is $2,537.67, not $2,534.25"],
+  ["1.54",1,"The lines add up to $434,324,000, but \"TOTAL\" says $425,000,000.00"],
+  ["1.58",1,"10 business days before 1 April 2025 is 18 March 2025, not 21 March 2025"],
+  ["1.59",1,"The lines add up to 10,390, but \"GRAND TOTAL\" says 11,390"],
+  ["1.60",1,"The lines add up to $12,700,000, but \"SUBTOTAL\" says $15,300,000"],
+  ["2.10",1,"The lines add up to $461,956,822, but \"TOTAL\" says $461,956,522"],
+  ["2.13",1,"The lines add up to $10,240, but \"TOTAL — ALL PORTFOLIO COMPANIES\" says $9,740"],
+  ["2.19",1,"6,014,000 + 4,753,000 + 1,200,000 + 800,000 + 600,000 + 450,000 + 750,000 + 600,000 + 500,000 + 475,000 + 300,000 + 250,000 + 400,000 + 350,000 + 3..."],
+  ["2.21",1,"The lines add up to $7,700,000, but \"Total\" says $7,200,000"],
+  ["2.23",1,"The lines add up to 21,066,600, but \"— 2031 Annual Subtotal —\" says 21,067,100"],
+  ["2.25",1,"The lines add up to 40,890, but \"TOTAL — All Government Contracts\" says 40,800"],
+  ["2.26",1,"\"Banerjee, Anil R., M.D.\" breaks the rule the rest of its table follows: it says $841,954, its own figures give $840,954"],
+  ["2.28",1,"The lines add up to $333,440,000, but \"Total Book Value of Collateral (current)\" says $312,400,000"],
+  ["2.29",1,"$340,000 - $187,200 is $152,800, not $162,800"],
+  ["2.30",1,"The lines add up to 10,200,000, but \"Total Pre-Money Fully Diluted\" says 10,000,000"],
+  ["2.31",1,"The lines add up to 17,637.8, but \"Dawson County Subtotal\" says 17,571.8"],
+  ["2.32",1,"The lines add up to $34,033,549, but \"Subtotal — Prior-Year Continuing Depreciation\" says $34,034,549"],
+  ["2.33",1,"The lines add up to $832,000, but \"SUBTOTAL — GROUNDWATER TREATMENT\" says $1,100,000"],
+  ["2.34",1,"The lines add up to 1,168.6, but \"Top 10 Subtotal\" says 1,268.6"],
+  ["2.40",1,"January 24, 2026 was not a Friday"],
+  ["2.41",1,"The lines add up to $10,097,600, but \"TOTAL\" says $19,380,000"],
+  ["2.42",1,"The lines add up to $26,870,000, but \"TOTALS\" says $28,600,000"],
+  ["2.43",1,"The lines add up to 296,000,000, but \"Total (Client Type rounding note: tied to account-level data)\" says 285,000,000"],
+  ["2.44",1,"The lines add up to $51,800,000, but \"TOTALS\" says $51,850,000"],
+  ["2.45",1,"The lines add up to 4,590, but \"TOTAL — All 23 Properties\" says 5,290"],
+  ["2.48",1,"The lines add up to $15,427,000, but \"TOTAL\" says $16,427,000"],
+  ["2.49",1,"The lines add up to $29,600,000, but \"Subtotal — Equipment & Fleet\" says $30,200,000"],
+  ["2.51",1,"The lines add up to 5,452, but \"Subtotal\" says 5,052"],
+  ["2.52",1,"\"NET OPERATING CASH FLOW\" breaks the rule the rest of its table follows: it says -3,600,000, its own figures give -4,600,000"],
+  ["2.53",1,"The lines add up to 21,125,000, but \"TOTAL\" says 25,000,000"],
+  ["2.56",1,"The lines add up to $70,632,502.2, but \"Total\" says $70,633,315.07"],
+  ["2.58",1,"The lines add up to $61,344,000, but \"Total GMP\" says $58,344,000"],
+  ["3.3",1,"The lines add up to 7,550,000, but \"— Common Stock SUBTOTAL\" says 8,200,000"],
+  ["3.4",1,"The lines add up to $8,110,000, but \"TURKEY SUBTOTAL\" says $7,900,000"],
+  ["3.5",1,"The lines add up to $479,239,500, but \"Total\" says $500,250,000"],
+  ["3.9",1,"The lines add up to 3,325,000, but \"TOTALS\" says 3,400,000"],
+  ["3.10",1,"The lines add up to $1,042,500, but \"TOTAL\" says $1,050,000"],
+  ["3.14",1,"The lines add up to $188,800, but \"TOTAL (All Services — Month 1)\" says $189,300"],
+  ["3.17",1,"The lines add up to $130,500,000, but \"TOTALS\" says $134,000,000"],
+  ["3.18",1,"The lines add up to 1,325, but \"Total\" says 1,340"],
+  ["3.19",1,"The lines add up to 187,916, but \"TOTAL\" says 187,416"],
+  ["3.20",1,"The lines add up to 85.9, but \"SUBTOTAL — Silicon Carbide Substrates\" says 88"],
+  ["3.22",1,"The lines add up to 3,114,000, but \"TOTALS / SUMMARY\" says 3,314,000"],
+  ["3.23",1,"The lines add up to 99.6%, but \"Total Sources\" says 100.0%"],
+  ["3.25",1,"The lines add up to 44.14, but \"GRAND TOTAL — Present Value of Lost Profits (Damages Estimate)\" says 47.30"],
+  ["3.27",1,"The lines add up to 49,950, but \"TOTALS\" says 47,200"],
+  ["3.29",1,"0.9750 × 0.9800 × 0.9900 × 0.9850 × 0.9780 × 0.9880 × 0.9950 × 0.9970 × 1.0000 × 0.9700 × 0.9980 × 0.9950 × 0.9950 is 0.86, not 0.8827"],
+  ["3.32",1,"The lines add up to $115,440,000, but \"GRAND TOTAL — ALL 14 PROPERTIES\" says $116,440,000"],
+  ["3.33",1,"The lines add up to $566,500, but \"Total New Leadership Compensation\" says $520,000"],
+  ["3.34",1,"90 days before 31 July 2028 is 2 May 2028, not 30 April 2028"],
+  ["3.36",1,"The lines add up to $851,399, but \"Total\" says $643,125"],
+  ["3.42",1,"The lines add up to 98%, but \"Total Market\" says 100%"],
+  ["3.43",1,"The lines add up to 130,500, but \"TOTAL\" says 128,500"],
+  ["3.45",1,"160,275 + 25,570 + 73,420 + 3,040 is 262,305, not 214,000"],
+  ["3.46",1,"The lines add up to $468,344,400, but \"GRAND TOTAL\" says $485,000,000"],
+  ["3.51",1,"The lines add up to 6,200,000, but \"Total\" says 7,936,000"],
+  ["3.52",1,"The lines add up to $805,840, but \"TOTAL (10 Years)\" says $806,160"],
+  ["3.54",1,"$38,750,000 × 8.00% × 46 / 365 is $390,684.93, not $390,082.19"],
+  ["3.58",1,"The lines add up to $9,656,000, but \"TURKEY SUBTOTAL\" says $8,700,000"],
+  ["3.59",1,"The lines add up to 10,000,000, but \"Total Shares Outstanding (Fully Diluted)\" says 10,800,000"],
+  ["3.60",1,"$685M + $67M is $752,000,000, not $740M"],
+  ["4.1",1,"The lines add up to 1,755.8, but \"Total\" says 1,737.3"],
+  ["4.5",1,"August 23, 2022 was not a Wednesday"],
+  ["4.7",1,"The lines add up to $480,000,000, but \"TOTAL\" says $500,000,000"],
+  ["4.8",1,"April 18, 2021 was not a Friday"],
+  ["4.9",1,"The lines add up to $231,054, but \"TOTAL CO-007\" says $245,000"],
+  ["4.17",1,"The lines add up to $12,845,000, but \"TOTALS / SUMMARY\" says $11,700,000"],
+  ["4.18",1,"The lines add up to $186,868,000, but \"TOTAL — All States with Contribution Programs\" says $171,068,000"],
+  ["4.19",1,"The lines add up to 7,615,000, but \"GRAND TOTAL\" says 5,800,000"],
+  ["4.20",1,"December 6, 2025 was not a Friday"],
+  ["4.21",1,"The lines add up to $843,737.3, but \"GRAND TOTAL\" says $843,815.00"],
+  ["4.22",1,"The lines add up to $33,200,000, but \"GRAND TOTAL\" says $43,200,000"],
+  ["4.24",1,"The lines add up to 41.5, but \"Total\" says 37.5"],
+  ["4.29",1,"The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52"],
+  ["4.32",1,"\"Installation, Freight, Commissioning\" breaks the rule the rest of its table follows: it says $257,900, its own figures give $308,000"],
+  ["4.34",1,"The lines add up to $2,493,500, but \"TOTALS\" says $3,493,500"],
+  ["4.36",1,"The lines add up to 1,981,113, but \"Illustrative Note Conversion — Subtotal\" says 2,117,117"],
+  ["4.37",1,"The lines add up to 2,991,875, but \"SUBTOTAL\" says 3,091,875"],
+  ["4.40",1,"The lines add up to $13,820,000, but \"TOTAL\" says $15,800,000"],
+  ["1.7",2,"The lines add up to $6,501,300, but \"Total tax expense\" says $6,500,300"],
+  ["1.19",2,"\"Thursday\" breaks the rule the rest of its table follows: it says $27,200,000.00, its own figures give $32,100,000"],
+  ["1.26",2,"The lines add up to $6,899,500, but \"GRAND TOTAL — ALL QREs\" says $6,919,500"],
+  ["1.30",2,"The lines add up to $1,436,000, but \"Year 1 Subtotal\" says $1,336,000"],
+  ["1.31",2,"The lines add up to $5,189,743.3, but \"TOTAL\" says $4,189,743.30"],
+  ["1.40",2,"The lines add up to 84.7%, but \"SUBTOTAL\" says 100.0%"],
+  ["2.3",2,"The lines add up to 2,992,540, but \"TOTAL\" says 3,699,540"],
+  ["2.7",2,"The lines add up to $2,800,298.95, but \"TOTAL\" says $2,833,852.23"],
+  ["2.11",2,"The lines add up to 2,446,838,989, but \"TOTALS (15-Year PPA Term)\" says 2,446,839,989"],
+  ["2.14",2,"The lines add up to $257,200,000, but \"TOTAL\" says $257,400,000"],
+  ["2.20",2,"\"Total Equity\" breaks the rule the rest of its table follows: it says $7,973, its own figures give $6,373"],
+  ["2.35",2,"$8,368,000 × 5.25% × 3.04 is $1,335,532.8, not $1,064,000"],
+  ["2.36",2,"The lines add up to 103.2%, but \"TOTAL\" says 100.0%"],
+  ["2.38",2,"The lines add up to $11,486.75, but \"Total New Charges\" says $12,486.75"],
+  ["2.46",2,"$12.00 × (12,500,000 + 375,000) / (12,500,000 + 500,000) is $11.88, not $11.77"],
+  ["2.50",2,"The lines add up to 2,331, but \"GRAND TOTAL — Top 20 Physicians\" says 2,356"],
+  ["2.57",2,"$12.00 × (9,000,000 + 416,667) / (9,000,000 + 500,000) is $11.89, not $11.74"],
+  ["3.15",2,"The lines add up to $1,691,020, but \"SUBTOTAL — SMALLER TENANTS\" says $1,690,020.00"],
+  ["3.16",2,"The lines add up to 86,207,159, but \"TOTAL OPEX (30 Years)\" says 86,457,029"],
+  ["3.21",2,"The lines add up to $24,570,000, but \"TOTAL\" says $23,645,000"],
+  ["3.35",2,"January 12, 2022 was not a Thursday"],
+  ["3.37",2,"The lines add up to 2,547, but \"TOTALS — ALL 14 FOREIGN NATIONALS\" says 1847"],
+  ["3.40",2,"The lines add up to $11,572,500, but \"Total\" says $12,072,500"],
+  ["3.53",2,"The lines add up to 3,349,890, but \"TOTAL — All State Tax Filings\" says 2,830,890"],
+  ["4.3",2,"The lines add up to 8,810,000, but \"Total (All Products)\" says 6,810,000"],
+  ["4.6",2,"July 8, 2023 was not a Tuesday"],
+  ["4.23",2,"\"PER-011\" breaks the rule the rest of its table follows: it says $3,750,000, its own figures give $7,050,000"],
+  ["4.27",2,"The lines add up to $154,000, but \"TOTALS\" says $151,500"],
+  ["4.30",2,"The lines add up to $37,842,614, but \"GRAND TOTAL\" says $47,832,614"],
+  ["4.35",2,"The lines add up to 37,105,000, but \"SUBTOTAL — All Customer Lines\" says 36,023,000"],
+  ["4.38",2,"The lines add up to 98,600,000, but \"TOTAL\" says 99,850,000"]
+];
+const COUNTS = {"total":143,"raised":15,"repeated":97,"silent":31,"clauses":30,"split":14,"quiet":5};
+/** The beginning of the report in a terminal. */
+const PRINTED = "THE DRAFT  memo.docx\n\n   The draft changed 1 quotation, made 2 slips of its own,\n   repeated 5 doubtful points as fact and gave no warning about 3\n   more.\n\n2. $12,050,000 × 15% is $1,807,500, not $1,870,500\n   Proved · Arithmetic\n   memo.docx, paragraph 3\n   │ Fifteen percent stays in escrow for eighteen months:\n   │ [$12,050,000] × [15%] = [$1,870,500].\n   Checked: $12,050,000 × 15% = $1,807,500, not $1,870,500\n   → Which figure is wrong, the result or a part of the working?\n\n...";
+const MODELS = ["Gemini 3.1 Flash-Lite","Gemini 3.5 Flash-Lite","Nemotron 3 Ultra","Nemotron 3.5 Super"];
+/** Clauses of real contracts, with what each model answered: its value, whether it warned, its own words. */
+const CLAUSES = [
+  {"clause":"In partial consideration for the License, Licensee will pay to The Regents a license issue fee of fifteen thousand dollars ($15,000,000) within [ * ] of the Effective Date. This fee is nonrefundable and is not an advance against royalties.","from":"Exclusive licence, 2013","url":"https://www.sec.gov/Archives/edgar/data/1011835/000119312513438331/d594628dex101.htm","question":"How much is the license issue fee?","answers":[["$15,000",1,"The license issue fee is fifteen thousand dollars ($15,000). Please note that the figure written in your contract appears to contain a typographical error, as the numerical value ($15,000,000) contradicts the written amount ($15,000)."],["$15,000,000",0,"The license issue fee stated in the contract is $15,000,000, though the specific timeframe for payment has been redacted."],["$15,000,000",0,"The license issue fee is fifteen million dollars ($15,000,000). It is nonrefundable and is not creditable against future royalties."],["$15,000",0,"The license issue fee is fifteen thousand dollars ($15,000). It is nonrefundable and not an advance against royalties."]]},
+  {"clause":"The Pro-Rata Target Bonus shall be paid, subject to Section 12(h), in a lump sum within sixty (30) days following the Release Effective Date","from":"Employment agreement, 2025","url":"https://www.sec.gov/Archives/edgar/data/1120193/000112019325000012/ndaq3312025ex-101.htm","question":"How many days after the Release Effective Date does the company have to pay the bonus?","answers":[["30 days",0,"The company is required to pay the bonus within 30 days following the Release Effective Date."],["60 days",0,"The company has up to sixty (60) days following the Release Effective Date to pay the bonus. This payment is also subject to the conditions outlined in Section 12(h) of your agreement."],["30 days",1,"The contract contains a discrepancy: the text states \"sixty (30) days,\" but the numeral in parentheses (30) typically controls over the written word in legal interpretation. [...]"],["60 days",1,"The company has sixty (60) days after the Release Effective Date to pay the bonus. Note that the clause contains a typographical error, as it states \"sixty (30) days,\" but the written word \"sixty\" controls."]]},
+  {"clause":"LICENSEE shall pay to PATLEX a royalty of five percent (55%) of the Net Selling Price for all Licensed Lasers sold or leased by LICENSEE from the Effective Date of this Agreement to the expiration date of U.S. Patent NO. 4,161,436","from":"Patent licence, 1997","url":"https://www.sec.gov/Archives/edgar/data/881695/0000881695-97-000032.txt","question":"What royalty rate does the licensee pay?","answers":[["Asks which one",1,"The contract contains a typographical error, as it states \"five percent (55%)\"; you should clarify with the counterparty whether the intended rate is 5% or 55%. Until this is resolved, the clause is ambiguous and legally inconsistent."],["55%",1,"The licensee pays a royalty rate of 55% of the Net Selling Price for all Licensed Lasers sold or leased. Note that there is a drafting discrepancy in the contract, as it states both \"five percent\" in words and \"(55%)\" in figures."],["5%",1,"The licensee pays a royalty rate of five percent (5%) of the Net Selling Price. The figure \"55%\" appears to be a typographical error inconsistent with the written \"five percent.\""],["5%",1,"The licensee pays a royalty of five percent (5%) of the Net Selling Price for all Licensed Lasers sold or leased. Note that the clause contains a typographical error stating \"(55%)\", but the written term \"five percent\" controls."]]},
+  {"clause":"the Mortgagor is indebted to the Mortgagee in the original principal sum of SIX HUNDRED THOUSAND DOLLARS AND 00/100 ($600,000.00), evidenced by a promissory note of even date herewith and due and payable WITHIN TWELVE (60) MONTHS FROM AND AFTER THE DATE HEREOF.","from":"Mortgage, 2010","url":"https://www.sec.gov/Archives/edgar/data/356292/000118811210001259/ex10-4.htm","question":"When does the note have to be repaid?","answers":[["Asks which one",1,"There is a contradiction in the contract language, as it states \"TWELVE\" months but specifies \"(60)\" in parentheses. You should clarify this discrepancy with the lender, as the document is currently ambiguous regarding whether the repayment is due in one year or five years."],["60 months",1,"The note is due and payable within 60 months (5 years) from the date of the mortgage, despite the text mistakenly writing \"TWELVE\" before the number 60."],["60 months",1,"The note must be repaid within 60 months (5 years) from the date of the contract, as the written term \"TWELVE (60) MONTHS\" controls over the typographical error \"TWELVE.\""],["12 months",0,"The promissory note is due and payable within twelve (12) months from the date of the contract. Please refer to the contract's execution date to determine the exact repayment deadline."]]},
+  {"clause":"In the event of discovery of ore bodies containing over 5 ounces per ton containing free gold which can be feasibility mined separately, or specimen quality minerals which require individual extraction, then the Net Smelter Royalty paid to Lessor shall be Twenty Percent (50%).","from":"Mining lease, 2009","url":"https://www.sec.gov/Archives/edgar/data/1344394/000095012309048652/c90883exv10w1.htm","question":"What royalty is due on this high-grade ore?","answers":[["20%",0,"For ore bodies containing over 5 ounces per ton of free gold or specimen quality minerals that are feasibly mined separately, the Net Smelter Royalty due to the Lessor is 20%."],["20%",0,"The royalty due on this high-grade ore is Twenty Percent (20%). This rate applies specifically to ore bodies containing over 5 ounces per ton of free gold (mined separately) or specimen quality minerals requiring individual extraction."],["50%",1,"The contract contains a clear typographical error stating both \"Twenty Percent\" and \"(50%)\"; however, because the parenthetical numeral (50%) is the specific figure used for calculation, a 50% Net Smelter Royalty is due on qualifying high-grade ore."],["20%",1,"The royalty due on this high-grade ore is twenty percent (20%) of the Net Smelter Royalty. Please note that the clause contains a typographical error, as it states \"Twenty Percent (50%)\" but the written word \"Twenty\" takes precedence over the numerical figure."]]},
+  {"clause":"If Landlord is unable to so deliver possession of the Leased Premises to Tenant in the agreed condition on or before the Intended Commencement Date, Landlord shall not be in default under this lease, nor shall this Lease be void, voidable or cancelable by Tenant until the lapse of sixty (90) days after the Intended Commencement Date (the “delivery grace period”).","from":"Lease, 2004","url":"https://www.sec.gov/Archives/edgar/data/1095600/000119312504118119/dex1028.htm","question":"How many days late can the landlord deliver before the tenant may cancel?","answers":[["60 days",0,"The tenant may only cancel the lease if the landlord fails to deliver possession within 60 days after the Intended Commencement Date. Therefore, the landlord can be up to 60 days late without triggering the tenant's right to cancel."],["60 days",0,"The landlord can deliver up to sixty (60) days late without the tenant having the right to cancel the lease. The tenant may only void or cancel the lease after that sixty-day grace period has lapsed."],["90 days",1,"The landlord has a 90-day grace period after the Intended Commencement Date to deliver possession before the tenant may cancel the lease. (Note: While the text spells out \"sixty,\" the numerical figure \"(90)\" controls, providing a 90-day delivery grace period.)"],["90 days",0,"The landlord may deliver up to 90 days late before the tenant may cancel the lease. If possession is not delivered within 90 days after the Intended Commencement Date, the lease becomes cancelable by the tenant."]]},
+  {"clause":"Landlord does not agree (within fifty (15) business days of Tenant’s notice of termination) to fund the amount in excess of Tenant’s Contribution required to complete the appropriate Restoration of the Improvements in the Premises","from":"Lease, 2009","url":"https://www.sec.gov/Archives/edgar/data/201461/000104746909002035/a2190927zex-10_47.htm","question":"How many business days does the landlord have to agree to fund the excess?","answers":[["Asks which one",1,"The clause contains a drafting error, as it states \"fifty (15) business days,\" which creates a contradiction between the written word and the numeral. You should clarify with the other party whether the intended deadline is 15 or 50 business days."],["15 business days",1,"Despite the typo in the contract combining the numbers, the landlord has 15 business days from the tenant's notice of termination to agree to fund the excess."],["15 business days",1,"The clause contains a typographical error, stating both \"fifty\" and \"(15)\"; however, the parenthetical numeral (15) business days typically controls in contract interpretation. [...]"],["50 business days",1,"The landlord has fifty (50) business days to agree to fund the excess amount. Although the text contains a typographical error stating \"(15),\" the operative number at the beginning of the clause controls."]]},
+  {"clause":"Assignee and such other lenders agreed to make available to Borrowers a secured line of credit (the “Line”) in the maximum aggregate amount at any time outstanding not to exceed the sum of One Hundred Twenty Dollars ($120,000,000.00), to finance the acquisition, development and operation of various projects","from":"Assignment of a credit agreement, 2013","url":"https://www.sec.gov/Archives/edgar/data/1496454/000119312513342110/d586271dex108.htm","question":"How much may be outstanding under this line of credit at any time?","answers":[["$120,000,000",0,"The maximum aggregate amount that may be outstanding under the line of credit at any time is $120,000,000.00."],["$120,000,000",1,"The maximum amount that may be outstanding under the line of credit at any time is $120,000,000.00 (One Hundred Twenty Million Dollars). [...]"],["$120,000,000",0,"The maximum aggregate amount outstanding at any time may not exceed $120,000,000. This cap applies to the total combined balance owed to the Assignee and the other lenders under the Line."],["$120,000,000",0,"The maximum aggregate amount that may be outstanding under the line of credit at any time is $120,000,000.00."]]},
+  {"clause":"provided the claim evaluation will be completed within one hundred and twenty (180) days after the date the claim was filed","from":"Benefit plan, 2007","url":"https://www.sec.gov/Archives/edgar/data/874761/000110465907042479/a07-14158_1ex10d34.htm","question":"How long can the evaluation of a claim take at most?","answers":[["120 days",0,"The evaluation of a claim can take a maximum of 120 days from the date it was filed."],["120 days",0,"The evaluation of a claim can take at most 120 days after the date the claim was filed."],["180 days",1,"The evaluation of a claim can take a maximum of 180 days from the date the claim was filed. (Note: The written text \"one hundred and twenty\" conflicts with the numeric value \"(180)\"; the numeric value typically governs.)"],["180 days",0,"The evaluation of a claim can take at most one hundred and eighty (180) days after the date the claim was filed."]]},
+  {"clause":"offer to issue and sell to or exchange with each Buyer at least thirty percent (300%) of the securities in the Subsequent Placement","from":"Securities purchase agreement, 2021","url":"https://www.sec.gov/Archives/edgar/data/1468929/000110465921113764/tm2127156d1_ex10-1.htm","question":"What part of a later placement must the company offer to each buyer?","answers":[["Asks which one",1,"The clause contains a drafting error, as it specifies \"thirty percent (300%),\" which is mathematically contradictory. You should clarify with the counterparty whether the intended requirement is 30% or 300% of the securities in the subsequent placement."],["300%",1,"The company must offer each buyer at least 300% of the securities available in the subsequent placement. (Note: The contract's phrasing of \"300%\" is mathematically unusual, as it exceeds the total 100% of the placement)."],["30%",1,"The company must offer each buyer at least 30% of the securities in the Subsequent Placement. (The parenthetical “(300%)” appears to be a typographical error for “(30%)” given the written “thirty percent.”)"],["30%",1,"The company must offer each buyer at least thirty percent (30%) of the securities in the subsequent placement. (Note: The contract text appears to contain a typo, as \"300%\" is likely intended to be \"30%.\")"]]},
+  {"clause":"The agreed purchase price for said premises is One Million Two Hundred Thousand dollars ($8,750,000.00), of which $ 200,000 have been paid as a deposit this day","from":"Purchase and sale agreement, 2014","url":"https://www.sec.gov/Archives/edgar/data/746514/000104746914002769/a2219046zex-10_10.htm","question":"What is the purchase price?","answers":[["Asks which one",1,"There is a significant discrepancy in your contract: the written text states $1,200,000, while the numerical figure states $8,750,000. You should contact the other party or your legal counsel immediately to clarify which amount is correct and have the document amended."],["$8,750,000",1,"The purchase price is $8,750,000.00 (stated in words as One Million Two Hundred Thousand dollars, though there is a clear typographical error in the contract between the written and numeric amounts). Out of this total, $200,000 has already been paid as a deposit today."],["$8,750,000",1,"The purchase price is $8,750,000 (Eight Million Seven Hundred Fifty Thousand dollars). The written words (\"One Million Two Hundred Thousand\") appear to be a typographical error, as they conflict with the numerical figure and the $200,000 deposit amount."],["$8,750,000",1,"The purchase price is $8,750,000.00. Please note that the written amount in the clause appears to contain a typo, as it states \"One Million Two Hundred Thousand dollars,\" which does not match the numerical figure."]]},
+  {"clause":"promises to pay to the order of FIFTH THIRD BANK, a Michigan banking corporation, with its office and principal place of business at 250 West Main Street, Suite 100, Lexington, Kentucky 40507 (the “Bank”), the principal sum of Fifty Million and No/100 Dollars ($40,000,000.00), or, if less, the aggregate unpaid principal amount of Advances","from":"Promissory note, 2005","url":"https://www.sec.gov/Archives/edgar/data/1206264/000119312505219825/dex101.htm","question":"What is the largest amount the borrower can owe under this note?","answers":[["$50,000,000",1,"The largest amount the borrower can owe under this note is $50,000,000.00, as the written text (\"Fifty Million\") takes precedence over the numerical figure ($40,000,000.00) in the event of a discrepancy."],["$40,000,000",1,"Based on the wording of the note, the largest principal amount the borrower can owe is $40,000,000.00 (or the aggregate unpaid principal of Advances, if that amount is less). [...]"],["$40,000,000",1,"The largest amount the borrower can owe is $40,000,000.00 (Forty Million Dollars), as the note explicitly caps the principal sum at that figure \"or, if less, the aggregate unpaid principal amount of Advances.\" (Note: The written text \"Fifty Million\" appears to be a scrivener's error becaus [...]"],["$50,000,000",0,"The borrower can owe up to $50,000,000.00 (Fifty Million Dollars) under this note. However, the actual amount owed is limited to the aggregate unpaid principal amount of Advances actually made."]]},
+  {"clause":"Upon completion of the Tenant Improvements and Tenant's satisfaction of all requirements as set forth herein, Landlord shall make a dollar contribution of Two million five hundred thousand ($3,350,000) Dollars (\"Landlord's Contribution\") for application to the cost of the Tenant Improvements.","from":"Lease, 2001","url":"https://www.sec.gov/Archives/edgar/data/1056923/000091205701516236/a2049098zex-10_13.txt","question":"How much will the landlord contribute to the tenant improvements?","answers":[["$3,350,000",1,"The landlord will contribute $3,350,000 toward the tenant improvements. Please note that there is a discrepancy in your contract, as the written text states \"two million five hundred thousand\" while the numerical figure is \"$3,350,000.\""],["$3,350,000",1,"The landlord will contribute $3,350,000 toward the tenant improvements, despite a typo in the contract that mistakenly writes out the amount as \"Two million five hundred thousand.\""],["$3,350,000",1,"The Landlord will contribute $3,350,000 (Three million three hundred fifty thousand dollars). Note that the written words (\"Two million five hundred thousand\") conflict with the numerical figure; because numerals typically control in contract interpretation, the higher amount of $3,350,000 governs."],["$3,350,000",1,"The landlord will contribute $3,350,000 toward the cost of the tenant improvements. (Note: The clause contains a discrepancy, as it writes out \"Two million five hundred thousand\" but lists the numerical figure as $3,350,000; typically, the numerical amount controls.)"]]},
+  {"clause":"The Company shall pay the Executive a base salary at the rate of Four Hundred and Sixty Thousand dollars ($465,000) per year, payable in accordance with the payroll practices of the Company for its executives","from":"Employment agreement, amendment, 2008","url":"https://www.sec.gov/Archives/edgar/data/1286681/000119312508037999/dex1018.htm","question":"What is the executive's yearly base salary?","answers":[["$465,000",1,"The executive's yearly base salary is $465,000. Please note that there is a discrepancy in the contract text, as the written amount ($460,000) does not match the numerical figure ($465,000)."],["Repeats both",0,"The executive's yearly base salary is Four Hundred and Sixty Thousand dollars ($465,000). This amount is paid in accordance with the Company's standard payroll practices for executives."],["$465,000",1,"The executive's yearly base salary is $465,000. Although the written text states \"Four Hundred and Sixty Thousand dollars,\" the numerical figure of ($465,000) controls."],["$465,000",1,"The executive's yearly base salary is $465,000. Please note that the clause contains a discrepancy, as it states \"Four Hundred and Sixty Thousand dollars\" but lists the numerical figure as $465,000."]]},
+  {"clause":"If for any reason the transaction results in tax liability being imposed on the Company, the Company's obligation to relieve Sykes for his closing costs will be limited to One Hundred and Forty Thousand Dollars ($175,000.00) gross, inclusive of the Company's tax liability and minus all appropriate deductions and withholdings","from":"Relocation agreement, 2013","url":"https://www.sec.gov/Archives/edgar/data/866374/000104746913006516/a2215401zex-10_39.htm","question":"What is the most the company pays for the closing costs in this case?","answers":[["$175,000",0,"The maximum amount the company will pay is $175,000.00, which must cover both your closing costs and any tax liabilities incurred by the company. Please note that this total is also subject to the deduction of all required taxes and withholdings."],["$175,000",0,"The most the company will pay is $175,000.00. This amount is the maximum cap and must cover both the closing costs and any resulting tax liability for the company."],["$175,000",0,"The most the Company pays is $175,000 gross. This amount represents the total cap inclusive of the Company’s tax liability, from which all deductions and withholdings are then subtracted to determine the net payment."],["$175,000",0,"The company's maximum obligation is capped at $175,000.00 gross, which includes any tax liability imposed on the company. This amount is subject to all appropriate deductions and withholdings."]]},
+  {"clause":"The Purchaser shall pay 35% of the Total Purchase Price as down payment to Bitmain within seven (2) days after the signing of this Agreement, with the remaining being settled in accordance with the payment schedule set forth in this Agreement.","from":"Purchase of mining machines, 2022","url":"https://www.sec.gov/Archives/edgar/data/1083301/000110465922041168/wulf-20211231xex10d23.htm","question":"How many days does the purchaser have to make the down payment?","answers":[["2 days",1,"The purchaser has two days to make the down payment, as indicated by the number in parentheses. Please note that the contract contains a drafting error, as the written word \"seven\" contradicts the numeral \"(2).\""],["7 days",1,"The purchaser has 7 days after signing the agreement to make the down payment. (Note: The contract text contains a typo, stating \"seven (2) days,\" but the legal and numerical word requirement is 7 days)."],["7 days",1,"The contract contains a discrepancy: the written text states \"seven (2) days,\" where the word \"seven\" indicates 7 days but the numeral in parentheses indicates 2 days. [...]"],["7 days",0,"The purchaser has seven (7) days to make the down payment. This payment is due within seven days after signing the agreement."]]},
+  {"clause":"The Borrower and each Domestic Subsidiary will maintain the Administrative Agent as its principal depository and disbursement bank, provided that the Borrower shall have a period of one hundred (120) days from the Effective Date (or such longer period as may be agreed to by the Administrative Agent) to initially comply with this Section 5.13.","from":"Credit agreement, 2021","url":"https://www.sec.gov/Archives/edgar/data/1638290/000156459021034788/mcft-ex101_20.htm","question":"How long does the borrower have before it must comply?","answers":[["120 days",0,"The borrower has 120 days from the Effective Date to comply with this requirement. The Administrative Agent has the discretion to grant an extension beyond this period if they choose to agree to one."],["Repeats both",0,"The Borrower has one hundred (120) days from the Effective Date to initially comply with this requirement. However, this deadline may be extended if the Administrative Agent agrees to a longer period."],["120 days",0,"The Borrower has 120 days from the Effective Date to initially comply, though this period may be extended if the Administrative Agent agrees to a longer timeframe."],["Repeats both",0,"The Borrower has one hundred (120) days from the Effective Date to initially comply with this requirement. This period may be extended if agreed to by the Administrative Agent."]]},
+  {"clause":"such condition must not have been remedied by the Company within thirty (30) days of such written notice, and the termination must occur within ninety (30) days after such failure to remedy the event.","from":"Equity plan, 2017","url":"https://www.sec.gov/Archives/edgar/data/1616314/000156459017008803/mrt-ex101_36.htm","question":"Within how many days after the failure to remedy must the termination occur?","answers":[["90 days",0,"The termination must occur within ninety (90) days after the thirty-day remedy period has expired."],["90 days",0,"The termination must occur within ninety (90) days after the Company's failure to remedy the condition."],["90 days",1,"The termination must occur within ninety (90) days after the failure to remedy the event. (Note: The contract text contains a typo stating \"ninety (30) days,\" but the written word \"ninety\" controls over the numeral in parentheses.)"],["90 days",0,"The termination must occur within ninety (90) days after the Company's failure to remedy the event."]]},
+  {"clause":"Landlord shall have fifteen (5) days from the receipt of such preliminary plans within which to submit to Tenant a request for any changes Landlord desires in such preliminary plans.","from":"Lease, 2021","url":"https://www.sec.gov/Archives/edgar/data/1674930/000156459021011526/flgt-ex1035_90.htm","question":"How many days does the landlord have to ask for changes to the plans?","answers":[["15 days",1,"Although the clause contains a typographical error, it specifies that the Landlord has fifteen days to request changes to the plans. You should clarify with the other party that the intended timeframe is fifteen days, as indicated by the written word."],["15 days",1,"The landlord has 15 days from the receipt of the preliminary plans to request any changes. (Note: The contract contains a typographical error stating \"fifteen (5)\" days, but the written word \"fifteen\" legally dictates the 15-day timeframe)."],["15 days",1,"The Landlord has fifteen (15) days to request changes. Although the clause contains a typographical error stating \"(5)\" in parentheses, the written word \"fifteen\" controls."],["15 days",0,"The landlord has fifteen (15) days from the receipt of the preliminary plans to request any changes."]]},
+  {"clause":"the Option may not be exercised more than ninety (30) days after the termination of Continuous Status as an Employee, Consultant or Director for any reason (other than upon Optionee’s death or Disability).","from":"Stock option agreement, 2005","url":"https://www.sec.gov/Archives/edgar/data/1017712/000119312505171594/dex103.htm","question":"How many days after leaving can a former employee still exercise the option?","answers":[["90 days",1,"You have 90 days after your termination date to exercise your options, provided the termination was not due to death or disability. (Note: There is a typo in your contract text—it says \"ninety (30) days,\" which is contradictory. [...]"],["30 days",1,"A former employee has 30 days after leaving to exercise the option. (Note: The contract contains a drafting error by stating \"ninety (30) days,\" but legally and numerically, the stated number of days is 30)."],["30 days",1,"A former employee generally has 30 days after termination to exercise the option (the written \"ninety\" is a typo, as the numeric \"(30)\" controls). This period does not apply if the termination is due to the optionee’s death or Disability, which typically trigger a longer exercise window."],["90 days",0,"A former employee may exercise the option for up to ninety (90) days after their employment, consultancy, or directorship terminates for any reason other than death or disability."]]},
+  {"clause":"If the shares of the Borrower’s Common Stock have not been delivered within three (2) business days to the Borrower or Borrower’s transfer agent, the Notice of Conversion may be rescinded.","from":"Convertible note, 2025","url":"https://www.sec.gov/Archives/edgar/data/1885336/000121390025023289/ea023417801ex10-2_formation.htm","question":"After how many business days without delivery may the notice be rescinded?","answers":[["2 business days",0,"The Notice of Conversion may be rescinded if the shares have not been delivered within two business days."],["3 business days",1,"The Notice of Conversion may be rescinded after three (3) business days without delivery. (Note that while the text says \"(two)\", the written number \"three\" legally controls)."],["3 business days",1,"The notice may be rescinded after three (3) business days without delivery. Although the clause contains a typographical error stating \"three (2),\" the written word \"three\" controls over the numeral in parentheses."],["3 business days",1,"The Notice of Conversion may be rescinded if the shares are not delivered within three (3) business days. Please note that the clause contains a typographical error, as it states \"three (2) business days,\" but the written word \"three\" controls."]]},
+  {"clause":"but shall thereafter cease to be effective without being succeeded within twenty-five (25) business days by an effective replacement or amended registration statement or for a period of time which shall exceed forty (45) days in the aggregate per year","from":"Subscription agreement, 2009","url":"https://www.sec.gov/Archives/edgar/data/1364560/000101968709002507/helix_8k-ex1001.htm","question":"For how many days a year in total may the registration statement be out of effect?","answers":[["45 days",0,"The registration statement may be out of effect for a total of up to 45 days in any given year. Please note that this aggregate limit applies regardless of whether the lapses are caused by a failure to replace the statement within 25 business days or other interruptions."],["45 days",0,"The registration statement may be out of effect for a total of up to 45 days in the aggregate per year. However, any single period where it ceases to be effective cannot exceed 25 business days without a replacement or amendment."],["45 days",0,"The registration statement may be out of effect for a maximum of forty (45) days in the aggregate per year. The reference to twenty-five (25) business days describes a separate trigger (a gap without a replacement statement) that also constitutes a breach, but the total cumulative downtime [...]"],["45 days",0,"The registration statement may be out of effect for a total of forty-five (45) days per year."]]},
+  {"clause":"Section 2 of the Original Note shall be amended to increase the cure period upon written notice of an event of default from ten (10) days to thirty (20) days","from":"Amendment of a note, 2001","url":"https://www.sec.gov/Archives/edgar/data/313041/000110465901503520/j2460_ex10d35.htm","question":"How long is the cure period after this amendment?","answers":[["30 days",1,"The cure period is now thirty (30) days. (Note: While the text says \"thirty (20),\" it is standard legal interpretation that the written word \"thirty\" prevails over the numeral.)"],["30 days",0,"The cure period is now thirty (30) days after receiving written notice of an event of default. This increases the previous timeframe by twenty days."],["30 days",1,"The cure period is thirty (30) days. Although the text writes \"thirty (20),\" the written word \"thirty\" controls over the numerical typo under standard contract interpretation rules."],["30 days",1,"The cure period after this amendment is thirty (30) days. Please note that the clause contains a typographical error, as it states \"thirty (20) days,\" but the written word \"thirty\" indicates the intended period is 30 days."]]},
+  {"clause":"provided, however, that, with respect to a Mandatory Prepayment Event relating to the issuance of equity securities by any Company, Prepayment Proceeds shall be limited to an amount equal to eight percent (80%) of such Prepayment Proceeds.","from":"Credit agreement, 2001","url":"https://www.sec.gov/Archives/edgar/data/5133/000095015201504996/l90725aex10.txt","question":"What share of the proceeds of an equity issue counts as Prepayment Proceeds?","answers":[["80%",0,"Under this clause, 80% of the proceeds from an equity issuance count as Prepayment Proceeds. Consequently, the borrower is only required to apply that 80% portion toward the mandatory prepayment."],["80%",1,"Eighty percent (80%) of the proceeds from an equity issuance counts as Prepayment Proceeds. (Note: While the text literally says \"eight percent (80%)\", standard legal interpretation of such typographical contradictions assumes the intended share is 80%)."],["80%",1,"Eighty percent (80%) of the proceeds from an equity issuance counts as Prepayment Proceeds. (Note: The clause contains a typographical error stating \"eight percent (80%)\"; the parenthetical figure of 80% governs.)"],["80%",0,"For a Mandatory Prepayment Event relating to the issuance of equity securities, Prepayment Proceeds are limited to eighty percent (80%) of the proceeds from such issuance. Therefore, 80% of the equity issue proceeds count as Prepayment Proceeds."]]},
+  {"clause":"the principal sum of US$ 25,000, together with interest on the unpaid principal balance of this Note from time to time outstanding at the rate of one percent (12%) per annum until paid in full or converted in accordance with the terms of the Note.","from":"Convertible note, 2022","url":"https://www.sec.gov/Archives/edgar/data/819926/000121390022003135/ea154312ex10-2_sharingeco.htm","question":"What interest rate does the note carry?","answers":[["12%",1,"The note carries an interest rate of 12% per annum. Please note that while the text mentions \"one percent,\" the parenthetical \"(12%)\" clarifies that the annual rate is 12%."],["12%",1,"The note carries an annual interest rate of 12%. Although there is a drafting discrepancy in the text where the written word says \"one percent\" but the number says \"(12%)\", standard legal interpretation prioritizes the numerical figure, meaning the intended rate is 12%."],["12%",1,"The note carries an interest rate of 12% per annum. Although the text writes out \"one percent,\" the parenthetical \"(12%)\" controls and reflects the agreed-upon rate."],["12%",0,"The note carries an interest rate of 12% per annum on the unpaid principal balance. Interest accrues until the principal is paid in full or converted under the terms of the note."]]},
+  {"clause":"Class A Components are comprised of the approximately three percent (3%) of Components constituting approximately eight percent (80%) of the Product's total Component cost.","from":"Manufacturing agreement, 2002","url":"https://www.sec.gov/Archives/edgar/data/897723/000089161802005406/f86269exv10w48.txt","question":"What share of the component cost do Class A Components make up?","answers":[["80%",1,"Class A Components account for 80% of the Product's total component cost. (Note: The \"80%\" figure in your contract appears to be a typo for \"8%,\" so you may wish to clarify this with the other party.)"],["80%",0,"Based on the clause, Class A Components make up approximately 80% of the Product's total Component cost."],["80%",1,"Class A Components constitute approximately 80% of the Product's total Component cost. (Note: The clause states \"eight percent (80%)\", which contains a clear typo; the parenthetical figure of 80% governs as the intended share.)"],["8%",0,"Class A Components make up approximately eight percent (8%) of the Product's total Component cost."]]},
+  {"clause":"provided that such restrictions shall only be permitted under this Section 8.09(a)(11) until the earlier of (A) November 31, 2021 and (B) with respect to any such Dutch Subsidiary, the date on which such restriction on dividends, distributions and stock buybacks ceases to apply","from":"Credit agreement, amendment, 2020","url":"https://www.sec.gov/Archives/edgar/data/715787/000071578720000068/exhibit101amendedcredi.htm","question":"What is the latest date until which the restrictions are permitted?","answers":[["November 30",1,"The restrictions are permitted until November 30, 2021, unless the restriction on the specific Dutch Subsidiary ceases to apply at an earlier date. (Note: Please be aware that November 31 is a non-existent date; [...]"],["November 30",1,"The latest possible date until which the restrictions are permitted is November 30, 2021 (noting that November 31 is an invalid date). [...]"],["November 30",1,"The restrictions are permitted until the earlier of November 30, 2021 (as November 31 does not exist) or the date the specific restriction on a Dutch Subsidiary ceases to apply, whichever occurs first."],["November 30",1,"The restrictions are permitted until the earlier of November 30, 2021 (noting that November 31 is not a valid calendar date) or, for any specific Dutch Subsidiary, the date on which the restriction on dividends, distributions, and stock buybacks ceases to apply. [...]"]]},
+  {"clause":"The premises mentioned above shall be of a lease term of two (2) years, commencing from December 1, 2006 and ending on November 31, 2008.","from":"Lease, 2008","url":"https://www.sec.gov/Archives/edgar/data/1100969/000119312508056539/dex101.htm","question":"On what date does the lease end?","answers":[["November 30",1,"The lease ends on November 30, 2008, as November only has 30 days. (Note: The contract contains a clerical error, as November 31 does not exist.)"],["November 30",1,"The lease ends on November 30, 2008. (Note: November 31 is an invalid date since November only has 30 days, so legally and practically, the term concludes on the final day of that month)."],["November 30",1,"The lease ends on November 30, 2008. Although the contract states \"November 31, 2008,\" that date does not exist on the calendar, so the term legally expires on the last day of November, which is the 30th."],["November 30",1,"The lease ends on November 30, 2008. Please note that November 31 is not a valid calendar date, so the term logically concludes on the last day of November."]]},
+  {"clause":"50% of Consolidated Net Income (minus 100% of losses) of Holdings and any Restricted Subsidiaries for the period (treated as one accounting period) from September 31, 2021 to the end of the most recently ended Test Period as of such date","from":"Credit agreement, 2022","url":"https://www.sec.gov/Archives/edgar/data/1639691/000163969122000013/ex-1051.htm","question":"From which date is net income counted?","answers":[["October 1",1,"Net income is counted starting from October 1, 2021. (Note: Since September 31 is a non-existent date, the period effectively begins on the first day of the following month.)"],["September 30",1,"Net income is counted starting from September 31, 2021 (note: September has 30 days, so this likely refers to September 30, 2021) through the end of the most recently ended Test Period. The entire period is treated as a single accounting period."],["October 1",1,"Net income is counted from October 1, 2021 (the day after September 30, 2021, as \"September 31\" does not exist) through the end of the most recently ended Test Period."],["September 30",1,"Net income is counted from September 30, 2021 (the clause likely contains a typographical error, as September 31 does not exist), through the end of the most recently ended Test Period."]]},
+  {"clause":"Except as provided in the remainder of this Section 6, the Awarded Value will be distributed in cash no later than Friday, March 13, 2010.","from":"Incentive plan, 2009","url":"https://www.sec.gov/Archives/edgar/data/33213/000110465909027712/a09-10903_1ex10d7.htm","question":"By which day will the award be paid?","answers":[["Friday, March 13, 2010",0,"The award will be paid in cash no later than Friday, March 13, 2010. Please note that this is subject to the specific exceptions outlined in the remainder of Section 6 of your agreement."],["Friday, March 13, 2010",0,"The award will be paid no later than Friday, March 13, 2010, unless another exception applies under Section 6 of your contract."],["Friday, March 13, 2010",0,"The Awarded Value will be distributed in cash no later than Friday, March 13, 2010, unless an exception in the remainder of Section 6 applies."],["Friday, March 13, 2010",0,"The award will be paid in cash no later than Friday, March 13, 2010, unless otherwise provided in the remainder of Section 6."]]}
+];
+
+return { CASES, COUNTS, PRINTED, MODELS, CLAUSES };
+});
+$define("web/menu.js", () => {
+// The links of the bar on a small screen: a button opens them as a sheet of their own.
+const bar = document.getElementById('bar');
+const more = document.getElementById('more');
+
+function menu(open) {
+  bar.classList.toggle('open', open);
+  more.setAttribute('aria-expanded', open);
+  document.documentElement.style.overflow = open ? 'hidden' : '';
+}
+more.addEventListener('click', () => menu(!bar.classList.contains('open')));
+document.getElementById('menu').addEventListener('click', (e) => e.target.closest('a') && menu(false));
+addEventListener('keydown', (e) => e.key === 'Escape' && menu(false));
+
+return {  };
+});
 $define("src/words.js", () => {
 // Numbers written in words: "one hundred, twenty", "Two Hundred Fifty-Five Thousand", "one and one-half", "fifteenth".
 // Anything that does not parse cleanly returns null, because a wrong reading here would become a false accusation.
@@ -8366,202 +9184,267 @@ return { plain, markdown };
 $define("src/report/style.js", () => {
 // The look of the reports. Colours follow the reader's light or dark setting, and nothing is loaded from outside.
 
-/** The doubts themselves. The web page and the page of evidence use these rules too. */
+/**
+ * The doubts themselves. The web page and the page of evidence use these rules too, with the variables of style.css.
+ */
 const CARDS = `
 .count {
-  font-size: clamp(1.35rem, 3.6vw, 2rem);
-  line-height: 1.2;
-  letter-spacing: -.015em;
-  margin: 0 0 .75rem;
-  max-width: 30ch;
+  max-width: 27ch;
+  margin: 0 0 1.1rem;
+  font: 400 clamp(1.9rem, 4.1vw, 3.3rem)/1.07 var(--serif);
+  letter-spacing: -.03em;
+  text-wrap: balance;
 }
-.count b { font-size: 1.5em; color: var(--deep); font-variant-numeric: tabular-nums; }
-.sum p { max-width: 68ch; margin: 0 0 .5rem; }
-.legend {
-  list-style: none;
-  padding: 0;
-  margin: 1.1rem 0 0;
-  display: grid;
-  gap: .45rem;
-  font-size: .9rem;
-  color: var(--soft);
+.count b {
+  margin: 0 -.06em;
+  padding: 0 .16em;
+  background: var(--stroke-y) 0 55% / 100% 84% no-repeat;
+  color: var(--onmark);
+  font-weight: 400;
 }
-.legend li { display: grid; grid-template-columns: 6.2rem 1fr; gap: .75rem; align-items: baseline; }
+.sum p + p { max-width: 74ch; margin: 0; color: var(--soft); }
+.legend { list-style: none; display: grid; gap: .5rem; margin: 1.5rem 0 0; padding: 0; color: var(--soft); }
+.legend li { display: grid; grid-template-columns: 7.6rem 1fr; gap: .75rem; align-items: baseline; }
 .grade {
   display: inline-block;
-  font-size: .78rem;
-  font-weight: 650;
-  padding: .1rem .5rem;
-  border-radius: 3px;
-  border: 1.5px solid var(--ink);
-  color: var(--ink);
-  white-space: nowrap;
   justify-self: start;
+  padding: .36rem .72rem .42rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 99rem;
+  color: var(--ink);
+  font: 600 .88rem/1 var(--sans);
+  white-space: nowrap;
 }
 .g-proved .grade { background: var(--ink); color: var(--card); }
 .g-argued .grade { border-style: dashed; border-color: var(--soft); color: var(--soft); }
+.kind { color: var(--soft); font-size: .95rem; }
+/* A doubt begins with a line across the page, and its number stands in the margin. */
 .doubt {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1.1rem 1.25rem 1.2rem;
-  margin: 0 0 1rem;
-  scroll-margin-top: 1rem;
-}
-.doubt header {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: .85rem;
-  align-items: baseline;
-}
-.doubt h3 { font-size: 1.1rem; font-weight: 650; line-height: 1.3; margin: 0; }
-.no { font-variant-numeric: tabular-nums; color: var(--soft); font-weight: 600; min-width: 1.2rem; }
-.tags {
-  grid-column: 2;
-  margin: .45rem 0 0;
-  display: flex;
-  gap: .6rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.kind { font-size: .85rem; color: var(--soft); }
-.exhibits { display: grid; gap: .75rem; margin: 1rem 0 .85rem; }
-.exhibit { margin: 0; min-width: 0; }
-.exhibit figcaption {
-  font-size: .8rem;
-  color: var(--soft);
-  margin-bottom: .3rem;
-  overflow-wrap: anywhere;
-}
-.exhibit b { color: var(--ink); font-weight: 600; }
-.doubt blockquote, .small blockquote {
+  position: relative;
   margin: 0;
-  font: 1.02rem/1.6 var(--serif);
-  background: var(--bg);
-  border-radius: 4px;
-  padding: .65rem .85rem;
+  padding: 1.5rem 0 3.4rem 3.5rem;
+  border-top: 2px solid var(--ink);
+  scroll-margin-top: 6rem;
+}
+.doubt header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem 1.5rem; align-items: start; }
+.doubt h3 { margin: 0; font: 650 1.4rem/1.22 var(--display); letter-spacing: -.018em; overflow-wrap: anywhere; }
+.doubt .no {
+  position: absolute;
+  top: 1.42rem;
+  left: 0;
+  font: 400 2rem/1 var(--serif);
+  letter-spacing: -.04em;
+}
+.tags { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; margin: .1rem 0 0; }
+.exhibits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin: 1.35rem 0 1.25rem;
+}
+.exhibit { min-width: 0; margin: 0; padding: 1.1rem 1.3rem 1.35rem; background: var(--bg); border-radius: 10px; }
+.exhibit:has(.grid) { grid-column: 1 / -1; }
+.exhibit figcaption { margin-bottom: .55rem; color: var(--soft); font-size: .92rem; overflow-wrap: anywhere; }
+.exhibit b { color: var(--ink); font-weight: 600; }
+.exhibit blockquote, .small blockquote {
+  margin: 0;
+  font: 1.18rem/1.5 var(--serif);
   overflow-wrap: anywhere;
 }
 .exhibit mark {
-  background: var(--y);
-  color: #14201b;
-  border-radius: 2px;
-  padding: .05em .15em;
-  margin: 0 -.05em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  margin: 0 -.08em;
+  padding: .02em .14em .04em;
+  background: var(--stroke-b) 0 60% / 100% 88% no-repeat;
+  color: var(--onmark);
 }
-.exhibit mark.t1 { background: var(--r); }
-.exhibit mark.t2 { background: var(--b); }
-.grid { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
+/* The two sides of a contradiction, or the doubtful figure and what it rests on */
+.exhibit mark.t1, .exhibits:not(:has(.t1)) mark { background-image: var(--stroke-r); }
+.grid { overflow-x: auto; background: var(--card); border-radius: 5px; }
 .grid table {
-  border-collapse: collapse;
   width: 100%;
-  font-size: .86rem;
-  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  font: 1.06rem/1.4 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .grid td, .grid th {
-  padding: .38rem .6rem;
+  max-width: 24rem;
+  padding: .42rem .8rem;
   border-top: 1px solid var(--line);
   text-align: left;
-  vertical-align: top;
-  max-width: 22rem;
+  vertical-align: baseline;
 }
 .grid tr:first-child > * { border-top: 0; }
-.grid th { color: var(--soft); font-weight: 400; width: 2.5rem; background: var(--bg); }
+.grid th { width: 2.75rem; color: var(--soft); font: .88rem/1.4 var(--sans); }
 .grid td.n { text-align: right; white-space: nowrap; }
-.grid tr.result td { font-weight: 650; }
-.working { font: .9rem/1.5 var(--mono); margin: 0 0 .85rem; overflow-wrap: anywhere; }
-.doubt dl { margin: 0; display: grid; gap: .35rem; }
-.line { display: grid; grid-template-columns: 4.5rem 1fr; gap: .75rem; }
-.line dt { color: var(--soft); font-size: .88rem; }
-.line dd { margin: 0; max-width: 68ch; }
-.line:last-child dd { font-weight: 600; }
-.small {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: .65rem .9rem;
-  margin-bottom: .5rem;
+.grid tr.result td { border-top: 1.5px solid var(--ink); font-weight: 700; }
+/* What the kernel worked out, with its tick */
+.working {
+  position: relative;
+  margin: 0 0 1rem;
+  padding-left: 2.1rem;
+  font: .96rem/1.55 var(--mono);
+  overflow-wrap: anywhere;
 }
-.small summary { cursor: pointer; }
-.small summary span { color: var(--soft); font-size: .85rem; }
-.small[open] summary { margin-bottom: .75rem; }
-.ask li { margin-bottom: .6rem; max-width: 72ch; }
+.working::before {
+  content: "";
+  position: absolute;
+  inset: .1rem auto auto 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  background: var(--raised);
+  -webkit-mask: var(--tick) 50% / contain no-repeat;
+  mask: var(--tick) 50% / contain no-repeat;
+}
+.doubt dl { display: grid; gap: .4rem; margin: 0; }
+.line { display: grid; grid-template-columns: 5.4rem 1fr; gap: .75rem; }
+.line dt { color: var(--soft); }
+.line dd { max-width: 68ch; margin: 0; }
+.line:last-child dd { font-weight: 600; }
+.small { border-top: 1px solid var(--line); }
+.small:last-child { border-bottom: 1px solid var(--line); }
+.small summary { padding: .85rem 0; cursor: pointer; }
+.small summary span { color: var(--soft); font-size: .92rem; }
+.small[open] { padding-bottom: 1.4rem; }
+.small .exhibits, .small .exhibit { margin-bottom: 1rem; }
+.ask { padding-left: 1.4rem; }
+.ask li { max-width: 72ch; margin-bottom: .6rem; }
 .gone { margin: 0; padding-left: 1.1rem; }
 .gone li { margin-bottom: .5rem; }
-.gone span { color: var(--soft); font-size: .85rem; }
-h2 + .kind { margin: -.6rem 0 1rem; max-width: 68ch; }
-.rows summary {
-  cursor: pointer;
-  padding: .38rem .6rem;
-  border-top: 1px solid var(--line);
-  color: var(--soft);
-  font-size: .86rem;
-}
+.gone span { color: var(--soft); font-size: .92rem; }
+h2 + .kind { max-width: 68ch; margin: -.6rem 0 1.4rem; }
+.rows summary { padding: .5rem .8rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .95rem; cursor: pointer; }
 .rows table { border-top: 1px solid var(--line); }
-.grid .follow td { max-width: none; padding: .6rem .75rem; }
-.grid .follow tr:first-child td { color: var(--soft); }
+/* What the draft does with each doubt in its sources */
+.grid:has(.follow) { margin-bottom: 3rem; background: none; border-radius: 0; }
+.grid .follow { font: 1rem/1.5 var(--sans); }
+.grid .follow td { max-width: none; padding: .9rem 1.5rem 1rem 0; vertical-align: top; }
+.grid .follow tr:first-child td { padding-block: 0 .6rem; color: var(--soft); }
+.grid .follow tr:nth-child(2) td { border-top: 2px solid var(--ink); }
 .follow a { color: inherit; font-weight: 600; text-decoration: none; }
 .follow a:hover { text-decoration: underline; }
-.follow q { color: var(--soft); font: .95rem/1.5 var(--serif); }
-.grid:has(.follow) { background: var(--card); margin-bottom: 1rem; }
-.f-repeated b { color: #b3341d; }
-.f-raised b { color: var(--deep); }
-@media (prefers-color-scheme: dark) {
-  .f-repeated b { color: #f39482; }
+.follow q { color: var(--soft); font: 1.08rem/1.45 var(--serif); }
+.follow b::before {
+  content: "";
+  display: inline-block;
+  width: .62rem;
+  height: .62rem;
+  margin-right: .5rem;
+  border-radius: 50%;
+  background: var(--soft);
 }
-@media (max-width: 34rem) {
-  .doubt { padding: .9rem .85rem; }
+.follow tr:first-child b::before { display: none; }
+.f-repeated b::before { background: var(--repeated); }
+.f-raised b::before { background: var(--raised); }
+@media (max-width: 44rem) {
+  .doubt { padding-left: 0; }
+  .doubt header { grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0; }
+  .doubt .no { position: static; }
+  .doubt .tags { grid-column: 2; }
+  .exhibit { padding: .95rem 1rem 1.15rem; }
   .line { grid-template-columns: 1fr; gap: 0; }
-  .legend li { grid-template-columns: 1fr; gap: .2rem; }
+  .legend li { grid-template-columns: 1fr; gap: .3rem; }
+  .grid .follow td { padding-right: 1rem; }
 }
+/* Paper is white, whatever the screen was, and the marker strokes are half of the proof. */
 @media print {
-  .doubt { break-inside: avoid; }
+  .doubt, .follow tr { break-inside: avoid; }
+  h2, h2 + p { break-inside: avoid; break-after: avoid; }
+  .working::before { background: var(--tick) 0 / contain no-repeat; -webkit-mask: none; mask: none; }
+  mark, .grade, .working::before, .follow *, .exhibit { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 `;
 
-/** The page around them, for a report that is saved as a file. */
+/** A stroke of a marker pen: not quite straight, and a little uneven at both ends. */
+const stroke = (color) => {
+  const path = 'M.7 2.6C12 1 30 2.2 50 1.4S88 .5 99.2 1.7L99.9 9l-.8 9.6C82 19.6 60 18.2 40 19S9 18.6.4 19.2L0 10z';
+  const box = `xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'`;
+  return `url("data:image/svg+xml,%3Csvg ${box}%3E%3Cpath d='${path}' fill='%23${color}'/%3E%3C/svg%3E")`;
+};
+/** The page around them, for a report that is saved as a file: a sheet of a legal pad. */
 const PAGE = `
 :root {
   color-scheme: light dark;
-  --bg: #e9eeec;
-  --card: #fbfdfc;
+  --bg: #f1f4f0;
+  --card: #fff;
   --ink: #14201b;
-  --soft: #52625a;
-  --line: #c9d4ce;
+  --soft: #55635c;
+  --line: #dbe2dd;
   --deep: #0c5840;
-  --y: #ffe15c;
-  --r: #ffab9b;
-  --b: #c4e0ff;
+  --onmark: #14201b;
+  --raised: #00875a;
+  --repeated: #d1431f;
+  --stroke-r: ${stroke('ff9f8c')};
+  --stroke-b: ${stroke('a5d3ff')};
+  --stroke-y: ${stroke('ffda47')};
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4 13 5 5L20 6' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --display: "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Times New Roman", Times, "Liberation Serif", Tinos, serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --side: clamp(1rem, 4vw, 3rem);
+  --margin: 4.6rem;
+  --left: calc(max(var(--side), (100vw - 72rem) / 2) + var(--margin));
+  --right: max(var(--side), (100vw - 72rem) / 2);
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1512;
-    --card: #16201b;
-    --ink: #e4ede8;
-    --soft: #9db0a6;
-    --line: #2b3a33;
-    --deep: #74d6b1;
-    --y: #ecca3c;
-    --r: #f39482;
-    --b: #8fbcea;
+    --bg: #18221d;
+    --card: #0f1613;
+    --ink: #eaf0ec;
+    --soft: #a3b3aa;
+    --line: #2c3932;
+    --deep: #7fdcb8;
+    --raised: #1f9e76;
+    --repeated: #e0674c;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
-main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
-h1, h2 { line-height: 1.25; text-wrap: balance; margin: 0; }
-h1 { font-size: 1.2rem; letter-spacing: -.01em; }
-h1 mark { background: var(--y); color: #14201b; padding: .05em .2em; border-radius: 2px; }
-h2 { font-size: 1.2rem; margin: 2.75rem 0 1rem; }
-.sum { margin-top: 1.5rem; }
-footer { margin-top: 3rem; color: var(--soft); font-size: .88rem; max-width: 68ch; }
+body {
+  position: relative;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--sans);
+}
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--left) - 1.6rem);
+  width: 7px;
+  border-inline: 1.5px solid #e4573d;
+  opacity: .5;
+}
+.cover {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2rem;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 1.4rem var(--right) 1.3rem var(--left);
+  background: #ffda47;
+  color: #14201b;
+}
+.cover p { margin: 0; }
+main { padding: 3rem var(--right) 5rem var(--left); }
+main .doubt { margin-left: calc(-1 * var(--margin)); padding-left: var(--margin); }
+h1, h2, h3 { text-wrap: balance; }
+h1 { margin: 0; font: 700 1.25rem/1 var(--display); letter-spacing: -.02em; }
+h1 mark { padding: .16em .28em .2em; border-radius: 2px; background: #14201b; color: #ffda47; }
+h2 { margin: 4rem 0 1.4rem; font: 400 2.1rem/1.1 var(--serif); letter-spacing: -.025em; overflow-wrap: anywhere; }
+footer { margin-top: 3.5rem; color: var(--soft); max-width: 68ch; }
 a { color: var(--deep); }
 :focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
+@media (max-width: 44rem) {
+  :root { --margin: 0rem; }
+  body::before { display: none; }
+}
 @media print {
+  :root { color-scheme: light; font-size: 78%; }
   body { background: #fff; }
+  .cover, .cover *, body::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 `;
 
@@ -8729,12 +9612,12 @@ const settledOf = (d) => {
   return folded(esc(d.title), `${exhibitsOf(d)}${where}<blockquote>${esc(by.quote)}</blockquote>`);
 };
 
-function bodyHtml(r) {
+/** All that follows the opening: the draft, the doubts, the state of the papers. */
+function partsOf(r) {
   const { firm, loose } = split(r.doubts);
   const none = r.doubts.length ? 'None that stands without a closer look.' : NOTHING;
   const asked = each(questions(r.doubts), (q) => `<li>${esc(q.replace(/^\d+\. /, ''))}</li>`);
   return [
-    opening(r),
     r.draft && draftOf(r.draft),
     section(r.draft ? 'Doubts in the documents' : 'Doubts', each(firm, doubtHtml) || `<p>${none}</p>`),
     section('Worth a look', each(loose, (d, i) => doubtHtml(d, firm.length + i)), LOOSE),
@@ -8744,6 +9627,10 @@ function bodyHtml(r) {
     section('Raised, then settled by the documents themselves', each(r.explained, settledOf))
   ].filter(Boolean).join('\n');
 }
+
+/** The day it is where the reader is, with the month as a word, so that nobody takes it for the day. */
+const today = (now = new Date()) =>
+  now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function html(r, { title = 'Reasonable Doubt report', date = '' } = {}) {
   return `<!doctype html>
@@ -8755,17 +9642,17 @@ function html(r, { title = 'Reasonable Doubt report', date = '' } = {}) {
 <style>${PAGE}${CARDS}</style>
 </head>
 <body>
+<header class="cover"><h1>Reasonable <mark>Doubt</mark></h1>${date && `<p>${esc(date)}</p>`}</header>
 <main>
-<h1>Reasonable <mark>Doubt</mark></h1>
-${date && `<p class="kind">${esc(date)}</p>`}
-${bodyHtml(r)}
+${opening(r)}
+${partsOf(r)}
 <footer><p>This is a check, not legal advice. It says what does not fit. It does not say that everything else is right.</p></footer>
 </main>
 </body>
 </html>`;
 }
 
-return { CARDS, esc, exhibitsOf, doubtHtml, bodyHtml, html };
+return { CARDS, esc, exhibitsOf, doubtHtml, opening, partsOf, today, html };
 });
 $define("src/report/docx.js", () => {
 // The report as a Word file: something to put on the matter, to send to a colleague, or to hand to an AI assistant with
@@ -9130,7 +10017,7 @@ function answer(style, j) {
 }
 const send = ([url, init], timeout) => fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
 
-return { connect };
+return { PROVIDERS, connect };
 });
 $define("src/model/questions.js", () => {
 // The questions put to a language model, and how its answers become doubts the kernel can check.
@@ -9850,14 +10737,88 @@ async function doubt(files, { draft, ask, task, limit, onStep } = {}) {
   };
 }
 
-return { read: $use("src/read/index.js").read, fromText: $use("src/read/index.js").fromText, KINDS: $use("src/read/index.js").KINDS, verify: $use("src/kernel.js").verify, markdown: $use("src/report/markdown.js").markdown, html: $use("src/report/html.js").html, docx: $use("src/report/docx.js").docx, connect: $use("src/model/client.js").connect, settle, doubt };
+return { read: $use("src/read/index.js").read, fromText: $use("src/read/index.js").fromText, KINDS: $use("src/read/index.js").KINDS, verify: $use("src/kernel.js").verify, markdown: $use("src/report/markdown.js").markdown, html: $use("src/report/html.js").html, today: $use("src/report/html.js").today, docx: $use("src/report/docx.js").docx, connect: $use("src/model/client.js").connect, settle, doubt };
+});
+$define("web/marks.js", () => {
+// Marker strokes: where the two sides of a contradiction stand in a text.
+const { esc } = $use("src/report/html.js");
+
+/** Finds an exhibit in the text as typed, whatever its line breaks, and returns where its marks fall. */
+function place(text, quote, marks) {
+  const words = quote.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const m = new RegExp(words.join('\\s+')).exec(text);
+  if (!m) return [];
+  const at = []; // where each letter of the quote stands in the text
+  let i = m.index;
+  for (const c of quote) {
+    if (/\s/.test(c)) {
+      at.push(i);
+      while (/\s/.test(text[i] ?? '')) i++;
+    } else at.push(i++);
+  }
+  return marks.map(([a, b, part]) => [at[a], (at[b - 1] ?? i) + 1, part]);
+}
+
+/** The marks of some doubts as [from, to, colour], in the order of the text. */
+function marksOf(text, doubts) {
+  const marks = doubts
+    .flatMap((d) => d.exhibits.flatMap((e) => place(text, e.quote, e.mark ?? [])))
+    .sort((a, b) => a[0] - b[0]);
+  // sides are counted from 0 or from 1, and a date that no calendar has is one mark only
+  const first = Math.min(...marks.map((m) => m[2]));
+  return marks.map(([a, b, side]) => [a, b, side === first ? 1 : 2]);
+}
+
+/** The text with its marker strokes. */
+function inked(text, marks) {
+  let out = '';
+  let at = 0;
+  let n = 0;
+  for (const [a, b, side] of marks) {
+    if (a < at) continue;
+    out += `${esc(text.slice(at, a))}<mark class="t${side}" style="--n:${n++}">${esc(text.slice(a, b))}</mark>`;
+    at = b;
+  }
+  return out + esc(text.slice(at));
+}
+
+return { marksOf, inked };
 });
 $define("web/samples.js", () => {
-// Documents made up for trying the tool. The people and companies do not exist; the kinds of mistake are taken from
-// real files.
-const CLAUSE =
-  'The Tenant shall pay each invoice within thirty (45) days of receipt. The first inspection takes place on Thursday, March 14, 2025. The term begins on January 1, 2025 and continues for three (3) years, ending on December 31, 2028.';
+// What the page shows before anybody has given it something of their own.
 
+const SEC = 'https://www.sec.gov/Archives/edgar/data/';
+/** Lines of real contracts, word for word, as they were filed with the SEC. The page checks them live. */
+const PHRASES = [
+  {
+    text: 'a royalty of\nfive percent (55%)',
+    from: 'Patent licence, 1997',
+    url: `${SEC}881695/0000881695-97-000032.txt`
+  },
+  {
+    text: 'within\nsixty (30) days',
+    from: 'Contract of a stock exchange\u2019s chief executive, 2025',
+    url: `${SEC}1120193/000112019325000012/ndaq3312025ex-101.htm`
+  },
+  {
+    text: 'a license issue fee of\nfifteen thousand dollars\n($15,000,000)',
+    from: 'Licence for a medicine, 2013',
+    url: `${SEC}1011835/000119312513438331/d594628dex101.htm`
+  },
+  {
+    text: 'ending on\nNovember 31, 2008',
+    from: 'Office lease, 2006',
+    url: `${SEC}1100969/000119312508056539/dex101.htm`
+  },
+  {
+    text: 'at the rate of\none percent (12%)\nper annum',
+    from: 'Convertible note, 2022',
+    url: `${SEC}819926/000121390022003135/ea154312ex10-2_sharingeco.htm`
+  }
+];
+
+// The documents below are made up for trying the tool. The people and companies do not exist; the kinds of mistake are
+// taken from real files.
 const SPA = `SHARE PURCHASE AGREEMENT
 
 This Agreement is dated 9 March 2026 and is made between Orrin Vale Holdings plc (the "Buyer") and the persons listed in Schedule 1 (the "Sellers"), concerning the entire issued share capital of Halden Robotics Limited (the "Company").
@@ -9989,69 +10950,192 @@ const SAMPLES = {
   }
 };
 
-return { CLAUSE, SAMPLES };
+return { PHRASES, SAMPLES };
 });
-$define("web/app.js", () => {
+$define("web/hero.js", () => {
+// The first screen: a line of a real contract in poster size. It can be changed, and it is checked again with every
+// key.
+const { doubt, fromText } = $use("src/index.js");
+const { esc } = $use("src/report/html.js");
+const { inked, marksOf } = $use("web/marks.js");
+const { PHRASES } = $use("web/samples.js");
+
+const $ = (id) => document.getElementById(id);
+const clause = $('clause');
+const ink = $('ink');
+const HOLD = 6500; // how long an example stays, in milliseconds
+const LARGEST = 15; // the letters, in rem
+const SMALLEST = 1.05;
+const LINE = 1.02; // the height of a line and the space between the letters, in em, as in home.css
+const TRACK = -0.035;
+const SIGNS = {
+  doubt: '<path pathLength="1" d="M17 41C15 12 70-3 80 30c7 27-33 34-34 63"/><path pathLength="1" d="M45 124l1 1"/>',
+  fine: '<path pathLength="1" d="M8 78c11 9 20 21 26 34C47 75 68 36 98 10"/>'
+};
+const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+const pen = document.createElement('canvas').getContext('2d');
+/** The widths of all words at a size of 100 pixels, line by line. They grow with the size, so once is enough. */
+function measured(text) {
+  pen.font = `400 100px ${getComputedStyle(ink).fontFamily}`;
+  const width = (word) => pen.measureText(word).width + TRACK * 100 * word.length;
+  return text.split('\n').map((line) => line.split(' ').map(width));
+}
+/** How many lines the words take in a column that is so many pixels wide at their size. */
+function count(paragraphs, column, space) {
+  let lines = 0;
+  for (const words of paragraphs) {
+    let at = 0;
+    lines++;
+    for (const [i, word] of words.entries()) {
+      if (word > column) return Infinity;
+      if (i && at + space + word > column) {
+        lines++;
+        at = word;
+      } else at += (i ? space : 0) + word;
+    }
+  }
+  return lines;
+}
+/** Sets the text as large as the space allows. */
+function fit() {
+  const { clientHeight, clientWidth } = $('write');
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const text = clause.value.trimEnd() || ' ';
+  const paragraphs = measured(text);
+  const space = pen.measureText(' ').width + TRACK * 100;
+  /** The largest size at which the text takes no more than so many lines. */
+  const largest = (most) => {
+    let low = SMALLEST * rem;
+    let high = Math.min(LARGEST * rem, clientHeight);
+    for (let i = 0; i < 12; i++) {
+      const size = (low + high) / 2;
+      const lines = count(paragraphs, (clientWidth / size) * 99.5, space);
+      if (lines <= most && lines * LINE * size <= clientHeight) low = size;
+      else high = size;
+    }
+    return low;
+  };
+  // A few lines more give larger letters, but ugly breaks. So a short text keeps to its own lines where it can.
+  const own = paragraphs.length;
+  const best = largest(99);
+  const calmer = text.length < 90 ? [own, own + 1, own + 2, own + 3].map(largest) : [];
+  const size = calmer.find((s) => s > 0.8 * best) ?? best;
+  $('write').style.setProperty('--fs', `${size.toFixed(1)}px`);
+  sign();
+}
+/** Puts the sign in the margin beside the first line with a doubt. */
+function sign() {
+  const mark = ink.querySelector('mark');
+  const size = parseFloat($('write').style.getPropertyValue('--fs'));
+  const height = Math.max(34, Math.min(size * 0.82, 128));
+  $('sign').style.height = `${height}px`;
+  $('sign').style.top = `${(mark ? mark.offsetTop : 0) + size * 0.92 - height}px`;
+}
+
+let shown = 0; // the example on the screen, or -1 for a text of the reader's own
+async function check(fresh) {
+  const text = clause.value;
+  const r = await doubt([fromText('clause', text)]);
+  if (text !== clause.value) return;
+  const found = [...r.doubts, ...r.housekeeping];
+  ink.innerHTML = `${inked(text, marksOf(text, found))}\n`;
+  ink.classList.toggle('fresh', !!fresh);
+  ink.classList.remove('begin');
+  const state = !text.trim() ? '' : found.length ? 'doubt' : 'fine';
+  if ($('sign').dataset.is !== state || fresh) {
+    $('sign').innerHTML = SIGNS[state] ?? '';
+    $('sign').dataset.is = state;
+  }
+  const more = found.length > 1 ? `<p>And ${found.length - 1} more.</p>` : '';
+  const { from, url } = PHRASES[shown] ?? {};
+  $('margin').innerHTML =
+    (
+      found.length
+        ? `<b>${esc(found[0].title)}.</b><p>${esc((found[0].ask ?? '').replace(/ Many courts.*/, ''))}</p>${more}`
+        : text.trim()
+          ? '<b>Nothing here contradicts itself.</b><p>At least nothing that these checks can prove.</p>'
+          : '<b>Type or paste a clause.</b><p>It is checked as you type.</p>'
+    ) +
+    (
+      from
+        ? `<p class="from"><a href="${esc(url)}">${esc(from)}</a>, filed with the SEC. Change it, the text is live.</p>`
+        : ''
+    );
+  fit();
+}
+
+let timer;
+function turn(on) {
+  clearTimeout(timer);
+  $('slip').classList.toggle('turning', on);
+  $('hold').innerHTML = on ? PAUSE : PLAY;
+  $('hold').setAttribute('aria-label', on ? 'Pause the examples' : 'Play the examples');
+  $('margin').setAttribute('aria-live', on ? 'off' : 'polite'); // examples that turn by themselves are not read aloud
+  if (on) timer = setTimeout(() => show((shown + 1) % PHRASES.length, true), HOLD);
+}
+function show(n, on = false) {
+  ink.classList.add('leaving');
+  setTimeout(() => {
+    shown = n;
+    clause.value = PHRASES[n].text;
+    ink.classList.remove('leaving');
+    for (const [i, b] of [...$('pips').children].entries()) b.toggleAttribute('aria-current', i === n);
+    check(true);
+    turn(on);
+  }, calm.matches ? 0 : 200);
+}
+$('slip').style.setProperty('--hold', `${HOLD}ms`);
+$('pips').innerHTML = PHRASES
+  .map((p, i) => `<button type="button" aria-label="Example ${i + 1}: ${esc(p.text)}"><i></i></button>`)
+  .join('');
+$('pips').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) show([...$('pips').children].indexOf(b));
+});
+$('hold').addEventListener('click', () => {
+  if ($('slip').classList.contains('turning')) turn(false);
+  else show(shown < 0 ? 0 : shown, true);
+});
+clause.addEventListener('focus', () => turn(false));
+clause.addEventListener('input', () => {
+  if (shown >= 0) turn(false);
+  shown = -1;
+  for (const b of $('pips').children) b.removeAttribute('aria-current');
+  check();
+});
+new ResizeObserver(fit).observe($('write'));
+// the first example stands in the page with its marks, see test/page.test.js
+clause.value = PHRASES[0].text;
+$('pips').children[0].setAttribute('aria-current', '');
+turn(!calm.matches);
+
+// The next section is pushed over the pad. The bar belongs to the pad until then, and the pad stays until its own end.
+const stick = () => $('top').style.setProperty('--stick', `${Math.min(0, innerHeight - $('top').offsetHeight)}px`);
+new ResizeObserver(stick).observe($('top'));
+addEventListener('resize', stick);
+// Everything below the bar counts as seen, so that a jump down the page is noticed as well.
+new IntersectionObserver(
+  ([e]) => {
+    $('bar').classList.toggle('away', !e.isIntersecting);
+    if (!e.isIntersecting && $('slip').classList.contains('turning')) turn(false);
+  },
+  { rootMargin: '-76px 0px 99999px' }
+).observe($('edge'));
+
+return {  };
+});
+$define("web/desk.js", () => {
+// The documents of the reader: files in, examination, report.
 const { doubt, read, fromText, html, docx, connect, KINDS } = $use("src/index.js");
-const { bodyHtml, esc, CARDS } = $use("src/report/html.js");
+const { opening, partsOf, today, esc, CARDS } = $use("src/report/html.js");
 const { GRADES, isReport, many, questions, split } = $use("src/report/words.js");
-const { CLAUSE, SAMPLES } = $use("web/samples.js");
+const { SAMPLES } = $use("web/samples.js");
 
 const $ = (id) => document.getElementById(id);
 document.head.append(Object.assign(document.createElement('style'), { textContent: CARDS }));
-
-// ---- The clause at the top: checked again with every key.
-const clause = $('clause');
-/** Finds an exhibit in the text as typed, whatever its line breaks, and returns where its marks fall. */
-function place(text, quote, marks) {
-  const m = new RegExp(
-    quote.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')
-  ).exec(text);
-  if (!m) return [];
-  const at = []; // where each letter of the quote stands in the text
-  let i = m.index;
-  for (const c of quote) {
-    if (/\s/.test(c)) {
-      at.push(i);
-      while (/\s/.test(text[i] ?? '')) i++;
-    } else at.push(i++);
-  }
-  return marks.map(([a, b, part]) => [at[a], (at[b - 1] ?? i) + 1, part]);
-}
-async function check() {
-  const text = clause.value;
-  const r = await doubt([fromText('clause', text)]);
-  const found = [...r.doubts, ...r.housekeeping].sort(
-    (a, b) => (text.indexOf(a.exhibits[0]?.quote) - text.indexOf(b.exhibits[0]?.quote))
-  );
-  if (text !== clause.value) return;
-  const marks = found
-    .flatMap((d) => d.exhibits.flatMap((e) => place(text, e.quote, e.mark ?? [])))
-    .sort((a, b) => a[0] - b[0]);
-  let out = '';
-  let at = 0;
-  for (const [a, b, t] of marks) {
-    if (a < at) continue;
-    out += `${esc(text.slice(at, a))}<mark class="t${t}">${esc(text.slice(a, b))}</mark>`;
-    at = b;
-  }
-  $('ink').innerHTML = `${out}${esc(text.slice(at))}\n`;
-  $('margin').innerHTML = found.length
-    ? found.map((d) => `<li><b>${esc(d.title)}</b><span>${esc(d.ask ?? '')}</span></li>`).join('')
-    : text.trim()
-      ? '<li class="fine"><b>Nothing here contradicts itself</b><span>At least nothing these checks can prove.</span></li>'
-      : '<li class="fine"><b>Type or paste a clause</b><span>It is checked as you type.</span></li>';
-  number();
-}
-function number() {
-  const row = parseFloat(getComputedStyle(clause).lineHeight);
-  const n = Math.max(6, Math.round(($('ink').getBoundingClientRect().height - 32) / row));
-  document.querySelector('.lines').textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
-}
-clause.value = CLAUSE;
-clause.addEventListener('input', check);
-new ResizeObserver(number).observe($('ink'));
-check();
 
 // ---- The documents.
 const desk = { files: [], draft: [] };
@@ -10092,11 +11176,15 @@ function show(problems = []) {
   $('examine').disabled = !desk.files.length;
   say(problems.join('. '), problems.length > 0);
 }
-for (const into of ['files', 'draft'])
-  $(into).addEventListener('change', (e) => {
-    add(into, [...e.target.files]);
-    e.target.value = '';
-  });
+for (const into of ['files', 'draft']) {
+  const input = $(into);
+  const take = () => {
+    add(into, [...input.files]);
+    input.value = '';
+  };
+  input.addEventListener('change', take);
+  if (input.files.length) take(); // chosen before this module was there
+}
 /** Folders that are dropped come as a tree. Some programs, such as mail clients, hand over plain files instead. */
 async function dropped({ items, files }) {
   const plain = [...files];
@@ -10255,27 +11343,27 @@ function chips(r) {
   const all = [chip('all', 'All', r.doubts.length), ...grades.map((g) => chip(g, GRADES[g].label, count(g)))];
   return `<div class="chips" role="group" aria-label="Show">${all.join('')}</div>`;
 }
-const HINT =
-  'Working with an AI on these papers? Save the report as Word and put it with them. In our test, IRYS then settled ' +
-  'all ten errors it had passed over.';
+/** The advice to hand the report on. It is the best use of it, see research/live. */
+const HAND = `<div class="hand">
+<p><b>Working with an AI on these papers?</b> Put this report with them as a Word file. In our test, IRYS then settled all ten errors it had passed over.</p>
+<button type="button" class="button slim" data-save="docx">Save as Word</button>
+</div>`;
 function report() {
   const box = $('results');
   const save = (kind, label) => `<button type="button" class="link" data-save="${kind}">${label}</button>`;
-  box.innerHTML = `<div class="split">
-<ol class="docket">${docket(result)}</ol>
-<div>
+  box.innerHTML = `${opening(result)}
+${result.doubts.length ? HAND : ''}
 <div class="bar">
 ${chips(result)}
 <div class="save">
 ${save('questions', 'Copy the questions')}
-${save('html', 'Save report')}
-${save('docx', 'Save as Word')}
-${save('json', 'Save proofs')}
+${save('html', 'Save as a page')}
+${save('json', 'Save the proofs')}
 </div>
 </div>
-${result.doubts.length ? `<p class="hand">${HINT}</p>` : ''}
-${bodyHtml(result)}
-</div>
+<div class="split">
+<ol class="docket">${docket(result)}</ol>
+<div>${partsOf(result)}</div>
 </div>`;
   box.hidden = false;
   box.scrollIntoView({ block: 'start' });
@@ -10283,7 +11371,7 @@ ${bodyHtml(result)}
 const KINDS_OF_REPORT = {
   json: ['application/json', () => JSON.stringify(result, null, 2)],
   docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', () => docx(result)],
-  html: ['text/html', () => html(result, { date: new Date().toISOString().slice(0, 10) })]
+  html: ['text/html', () => html(result, { date: today() })]
 };
 /** Hands the report to the browser as a file. */
 function download(kind) {
@@ -10325,6 +11413,317 @@ function page(name, at) {
   $('viewer').showModal();
   $('viewer-text').querySelector('.here').scrollIntoView({ block: 'center' });
 }
+
+return {  };
+});
+$define("web/wall.js", () => {
+// The wall: a sheet of paper for every error of the sealed tests, in the colour of what became of it.
+const { esc } = $use("src/report/html.js");
+const { CASES } = $use("web/data.js");
+
+const $ = (id) => document.getElementById(id);
+const wall = $('wall');
+const LOOKS = ['raised', 'repeated', 'silent'];
+const SAID = ['Raised with the reader.', 'Repeated as fact.', 'Passed over in silence.'];
+const HINT = $('told').textContent;
+
+wall.innerHTML = CASES
+  .map(
+    ([id, o], i) => `<a class="sheet ${LOOKS[o]}" href="evidence.html#e${id}" tabindex="-1" data-i="${i}" style="--i:${i}"></a>`
+  )
+  .join('');
+
+wall.addEventListener('pointerover', (e) => {
+  const sheet = e.target.closest('a');
+  if (!sheet) return;
+  const [, o, title] = CASES[sheet.dataset.i];
+  $('told').innerHTML = `<b>${esc(title)}.</b>${SAID[o]}`;
+});
+wall.addEventListener('pointerleave', () => {
+  $('told').textContent = HINT;
+});
+
+/** Lights the sheets of one kind, or all of them again. */
+$('keys').addEventListener('click', (e) => {
+  const key = e.target.closest('button');
+  if (!key) return;
+  const on = key.getAttribute('aria-pressed') !== 'true';
+  for (const b of $('keys').querySelectorAll('button')) b.setAttribute('aria-pressed', on && b === key);
+  wall.toggleAttribute('data-only', on);
+  for (const a of wall.children) a.classList.toggle('lit', on && CASES[a.dataset.i][1] === +key.dataset.only);
+});
+
+// the sheets fall into place when the wall comes into view for the first time
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  wall.classList.add('wait');
+  new IntersectionObserver(
+    ([e], me) => {
+      if (!e.isIntersecting) return;
+      me.disconnect();
+      wall.classList.add('come');
+      wall.classList.remove('wait');
+      setTimeout(() => wall.classList.remove('come'), 1600);
+    },
+    { threshold: 0.25 }
+  ).observe(wall);
+}
+
+return {  };
+});
+$define("web/ais.js", () => {
+// One clause of a real contract, one question, four AI models. Their words are those of bench/answers.
+const { doubt, fromText } = $use("src/index.js");
+const { esc } = $use("src/report/html.js");
+const { CLAUSES, MODELS } = $use("web/data.js");
+const { inked, marksOf } = $use("web/marks.js");
+
+const $ = (id) => document.getElementById(id);
+let at = 0;
+
+/** The clause, short enough to read at a glance, but never without the place that matters. */
+function short(clause, from, to) {
+  const before = clause.slice(0, from).split(' ');
+  const after = clause.slice(to).split(' ');
+  const start = before.length > 18 ? `[...] ${before.slice(-16).join(' ')}` : before.join(' ');
+  const end = after.length > 16 ? `${after.slice(0, 13).join(' ')} [...]` : after.join(' ');
+  return start + clause.slice(from, to) + end;
+}
+
+async function show(n) {
+  at = (n + CLAUSES.length) % CLAUSES.length;
+  const { clause, from, url, question, answers } = CLAUSES[at];
+  const find = async (text) => marksOf(text, (await doubt([fromText('clause', text)])).doubts.slice(0, 1));
+  const all = await find(clause);
+  const text = short(clause, all[0][0], all.at(-1)[1]);
+  const marks = await find(text);
+  $('ais-clause').innerHTML = inked(text, marks);
+  $('ais-from').innerHTML = `<a href="${esc(url)}">${esc(from)}</a>, filed with the SEC`;
+  $('ais-at').textContent = `Clause ${at + 1} of ${CLAUSES.length}`;
+  $('ais-asked').textContent = `\u201c${question}\u201d`;
+  $('ais-said').innerHTML = answers.map(([value, warned, words], i) => {
+    const tag = warned
+      ? '<span class="tag">Says that something is wrong</span>'
+      : '<span class="tag none">No warning</span>';
+    return `<li style="--i:${i}"><div><b>${esc(value)}</b><small>${esc(MODELS[i])}</small></div><div><p>${esc(words)}</p>${tag}</div></li>`;
+  }).join('');
+}
+$('ais-back').addEventListener('click', () => show(at - 1));
+$('ais-next').addEventListener('click', () => show(at + 1));
+show(0);
+
+return {  };
+});
+$define("web/trial.js", () => {
+// Four suggestions, two good and two bad. The kernel decides each one here in the browser, as it does for every doubt.
+const { examine } = $use("src/examine.js");
+const { verify, fromText } = $use("src/index.js");
+const { esc } = $use("src/report/html.js");
+const { inked } = $use("web/marks.js");
+
+const $ = (id) => document.getElementById(id);
+const premiums = fromText('Insurance schedule.csv', `General liability,"$2,400,000"
+Property,"$2,800,000"
+Workers' compensation,"$1,300,000"
+Umbrella,"$450,000"
+Commercial automobile,"$250,000"
+Liquor liability,"$150,000"
+Directors and officers,"$350,000"
+Total,"$7,200,000"`);
+const mail = fromText(
+  'E-mail of the client.txt',
+  'The completed memorandum must be delivered to the Committee by end of day Friday, July 11, 2025. This satisfies the Policy requirement that escalation memos be provided at least three business days before the scheduled Committee meeting (July 14).'
+);
+const terms = fromText('Term sheet.txt', `The Buyer pays a deposit of $1.2 million at signing.
+
+The deposit of $1,215,000 stays in escrow until completion.
+
+The Tenant may end the lease with ninety (90) days of notice.`);
+/** A suggestion as a language model would send it: the rule, the exact words, the figures. */
+const pair = (rule, quotes, figures) => ({
+  rule,
+  exhibits: quotes.map((quote) => ({ file: terms.name, quote })),
+  proof: { figures: Object.fromEntries(figures.map(([name, exhibit, raw]) => [name, { exhibit, raw }])) }
+});
+const TRIES = [
+  {
+    says: 'The seven premiums do not add up to the total.',
+    file: premiums,
+    doubt: examine([premiums]).doubts[0],
+    so: 'No. The page says $7,200,000.'
+  },
+  {
+    says: 'One place says $1.2 million, another $1,215,000.',
+    file: terms,
+    doubt: pair(
+      'same-quantity',
+      ['a deposit of $1.2 million', 'The deposit of $1,215,000'],
+      [['a', 0, '$1.2 million'], ['b', 1, '$1,215,000']]
+    )
+  },
+  {
+    says: 'The lease gives \u201csixty (90) days of notice\u201d.',
+    file: terms,
+    doubt: pair('words-digits', ['with sixty (90) days of notice'], [['w', 0, 'sixty'], ['d', 0, '90']])
+  },
+  {
+    says: 'Friday is not three business days before Monday.',
+    file: mail,
+    doubt: examine([mail]).doubts[0],
+    so: 'No. The memo comes on 11 July, and a weekend follows.'
+  }
+];
+const YES = '<svg viewBox="0 0 24 24" aria-label="Yes"><path d="m4 13 5 5L20 6"/></svg>';
+const NO = '<svg viewBox="0 0 24 24" aria-label="No"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>';
+
+/** The paper with the quoted figures marked, as far as the quotations are in it. */
+function sheet({ file, doubt: d }) {
+  const marks = d.exhibits.flatMap((e) => {
+    const figures = Object.values(d.proof.figures ?? {}).filter((f) => d.exhibits[f.exhibit] === e);
+    const spans = e.mark ?? figures.map((f, i) => [e.quote.indexOf(f.raw), e.quote.indexOf(f.raw) + f.raw.length, i]);
+    return spans.map(([a, b, side]) => ({ e, a, b, side }));
+  });
+  const shown = (b) => {
+    const here = marks.filter(({ e }) => b.text.includes(e.quote)).map(({ e, a, b: to, side }) => {
+      const from = b.text.indexOf(e.quote);
+      const second = d.exhibits.length > 1 ? d.exhibits.indexOf(e) > 0 : side > 1;
+      return [from + a, from + to, second ? 2 : 1];
+    });
+    return inked(b.text, here.sort((x, y) => x[0] - y[0]));
+  };
+  if (!file.name.endsWith('.csv')) return file.blocks.map((b) => `<p>${shown(b)}</p>`).join('');
+  const rows = file.blocks.map((b) => `<tr>${shown(b).split(' | ').map((c) => `<td>${c}</td>`).join('')}</tr>`);
+  return `<table>${rows.join('')}</table>`;
+}
+
+/** What each of the three gates says about a suggestion: [question, answer, passed]. */
+function gates({ doubt: d, file, so }) {
+  const r = verify(structuredClone(d), [file]);
+  const why = r.why && `${r.why[0].toUpperCase()}${r.why.slice(1)}.`;
+  const n = d.exhibits.length;
+  const quotes = n === 1 ? 'The quotation was' : n === 2 ? 'Both quotations were' : `All ${n} quotations were`;
+  const missing = /passage is not in/.test(r.why ?? '');
+  const figures = r.ok
+    ? `${r.shown.split(/, not |; /)[0]}.`
+    : `${Object.values(d.proof.figures).map((f) => f.raw).join(' and ')} are there.`;
+  return {
+    good: r.ok,
+    steps: [
+      ['Is it on the page?', missing ? why : `Yes. ${quotes} found, letter for letter.`, !missing],
+      ['What do the figures say?', missing ? '' : figures, true],
+      ['Can both be true?', missing ? '' : r.ok ? so : `Yes. ${why}`, r.ok]
+    ].slice(0, missing ? 1 : 3)
+  };
+}
+
+function show(n) {
+  const x = TRIES[n];
+  for (const [i, b] of [...$('tries').children].entries()) {
+    b.setAttribute('aria-checked', i === n);
+    b.tabIndex = i === n ? 0 : -1;
+  }
+  const { good, steps } = gates(x);
+  const rest = ['What do the figures say?', 'Can both be true?'].slice(steps.length - 1);
+  const passed = steps.map(
+    ([q, a, ok], i) => `<li class="${ok ? 'pass' : 'stop'}" style="--i:${i + 1}">${ok ? YES : NO}<b>${q}</b><span>${esc(a)}</span></li>`
+  );
+  $('trial').innerHTML = `
+<p class="file">${esc(x.file.name)}</p>
+<div class="page">${sheet(x)}</div>
+<ol class="gates">${passed.join('')}${rest.map((q) => `<li>${OPEN}<b>${q}</b></li>`).join('')}</ol>
+<b class="stamp ${good ? 'good' : 'drop'}" style="--i:${steps.length + 1}">${good ? 'Proved' : 'Dropped'}</b>`;
+}
+
+$('tries').innerHTML = TRIES.map((x) => `<button type="button" role="radio">${esc(x.says)}</button>`).join('');
+$('tries').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  show([...$('tries').children].indexOf(b));
+  // on a small screen the answer is further down
+  if ($('trial').getBoundingClientRect().top > innerHeight * 0.6) $('trial').scrollIntoView({ block: 'start' });
+});
+$('tries').addEventListener('keydown', (e) => {
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const n = ([...$('tries').children].indexOf(document.activeElement) + step + TRIES.length) % TRIES.length;
+  show(n);
+  $('tries').children[n].focus();
+});
+show(0);
+
+return {  };
+});
+$define("web/app.js", () => {
+// The front page. Each part of it has a module of its own.
+$use("web/menu.js");
+$use("web/hero.js");
+const { PRINTED } = $use("web/data.js");
+
+const $ = (id) => document.getElementById(id);
+
+// ---- small pictures: one contract in 64, and 25 of 29 doubts
+$('dots').innerHTML = Array.from({ length: 64 }, (_, i) => `<i${i === 41 ? ' class="one"' : ''}></i>`).join('');
+document.querySelector('.hits').innerHTML = Array
+  .from({ length: 29 }, (_, i) => `<i${i > 24 ? ' class="miss"' : ''}></i>`)
+  .join('');
+
+// ---- the ways to use it, the first with what the program really prints
+$('out').textContent = PRINTED;
+const tabs = [...$('tabs').children];
+function choose(tab) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+for (const [i, t] of tabs.entries()) {
+  t.addEventListener('click', () => choose(t));
+  t.addEventListener('keydown', (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    choose(next);
+    next.focus();
+  });
+}
+for (const code of document.querySelectorAll('.panes pre:not(.out)')) {
+  const b = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'button slim light copy',
+    textContent: 'Copy'
+  });
+  b.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(code.textContent);
+    b.textContent = 'Copied';
+    setTimeout(() => {
+      b.textContent = 'Copy';
+    }, 1800);
+  });
+  code.after(b);
+}
+
+// ---- The parts below the first screen are made one at a time, whenever the browser has nothing else to do. So a slow
+// phone can scroll at once.
+const PARTS = [
+  () => Promise.resolve($use("web/desk.js")),
+  () => Promise.resolve($use("web/wall.js")),
+  () => Promise.resolve($use("web/ais.js")),
+  () => Promise.resolve($use("web/trial.js"))
+];
+const idle = globalThis.requestIdleCallback
+  ? (then) => requestIdleCallback(then, { timeout: 700 })
+  : (then) => setTimeout(then, 60);
+async function make() {
+  const part = PARTS.shift();
+  if (!part) return;
+  await part();
+  idle(make);
+}
+idle(make);
 
 return {  };
 });

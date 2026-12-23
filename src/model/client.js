@@ -1,6 +1,6 @@
 // Talks to whichever language model the user has a key for. Keys come from the environment and are never written
 // anywhere.
-const PROVIDERS = {
+export const PROVIDERS = {
   openai: { url: 'https://api.openai.com/v1', key: 'OPENAI_API_KEY', style: 'openai' },
   openrouter: { url: 'https://openrouter.ai/api/v1', key: 'OPENROUTER_API_KEY' },
   nvidia: {

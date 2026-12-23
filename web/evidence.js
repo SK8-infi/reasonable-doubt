@@ -1,7 +1,9 @@
 // Shows and hides the errors on the page of evidence. Without it the page still shows all of them.
+import './menu.js';
+
 const cards = [...document.querySelectorAll('.case')];
 const text = cards.map((c) => c.textContent.toLowerCase());
-const buttons = [...document.querySelectorAll('.filter button')];
+const buttons = [...document.querySelectorAll('[data-outcome], [data-also]')];
 const search = document.getElementById('search');
 const shown = document.getElementById('shown');
 const also = new Set();
