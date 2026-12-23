@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonable Doubt</title>
+<meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
+<meta property="og:title" content="Reasonable Doubt: the last check before an AI's memo leaves the building">
+<meta property="og:description" content="Finds the places where documents contradict themselves, and proves each one on the page. Nothing is uploaded.">
+<meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/reasonable-doubt.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23fff'/%3E%3Cpath d='M4 9h17v6H4z' fill='%23ffe169'/%3E%3Cpath d='M11 17h17v6H11z' fill='%23ffb4a6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#top">Reasonable <mark>Doubt</mark></a>
+  <nav><a href="#proof">How it proves</a><a href="#numbers">What it found</a><a href="doubt-test.html">Test yourself</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero" id="hero">
+    <div class="say">
+      <h1>Find where your documents contradict themselves</h1>
+      <p>Change this clause, or paste your own. The colours mark two statements that cannot both be true.</p>
+    </div>
+    <div class="paper">
+      <div class="lines" aria-hidden="true"></div>
+      <div class="sheet">
+        <div class="ink" id="ink" aria-hidden="true"></div>
+        <textarea id="clause" spellcheck="false" autocomplete="off" aria-label="A clause to check"></textarea>
+      </div>
+    </div>
+    <ol class="margin" id="margin" aria-live="polite"></ol>
+  </section>
+
+  <section class="desk" id="desk" aria-label="Check documents">
+    <div class="trays">
+      <div class="tray" id="tray-files" data-into="files">
+        <h2>Documents</h2>
+        <p>Contracts, spreadsheets, minutes, e-mails. Drop as many as you like.</p>
+        <label class="button">Choose files<input type="file" id="files" multiple></label>
+        <ul class="list" id="files-list"></ul>
+      </div>
+      <div class="tray quiet" id="tray-draft" data-into="draft">
+        <h2>A draft to check <small>optional</small></h2>
+        <p>Your memo, or an AI's answer. It is held against the documents: every quotation, every sum, every doubt it should have raised.</p>
+        <label class="button">Choose a draft<input type="file" id="draft"></label>
+        <button type="button" class="link" id="paste">or paste text</button>
+        <textarea id="pasted" hidden aria-label="Draft text" placeholder="Paste the memo or the AI's answer here"></textarea>
+        <ul class="list" id="draft-list"></ul>
+      </div>
+    </div>
+    <details class="model" id="model">
+      <summary>Ask a language model as well</summary>
+      <p>The checks above need no AI. A model also finds what patterns cannot: gaps, vague terms, two passages that disagree. It only suggests. Every quotation and every sum it names is checked here, and what does not hold is thrown away.</p>
+      <div class="fields">
+        <label>Provider<select id="provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama, on this computer</option></select></label>
+        <label>Model<input id="modelname" type="text" autocomplete="off" spellcheck="false"></label>
+        <label id="keyfield">API key<input id="key" type="password" autocomplete="off"></label>
+        <label class="wide">What are the documents for?<input id="task" type="text" placeholder="For example: we are buying this company"></label>
+      </div>
+      <p class="warn" id="where"></p>
+    </details>
+    <div class="go">
+      <button type="button" class="button main" id="examine" disabled>Examine</button>
+      <span class="or">or try <button type="button" class="link" data-sample="room">a small data room</button> or <button type="button" class="link" data-sample="memo">an AI's memo about it</button></span>
+      <p class="status" id="status" role="status"></p>
+    </div>
+    <p class="private">The documents stay on this computer. This page has no server, and it works without a connection.</p>
+  </section>
+
+  <section class="results" id="results" hidden></section>
+
+  <section class="about" id="proof">
+    <h2>Why you can trust a doubt</h2>
+    <div class="steps">
+      <div><h3>Something suggests it</h3><p>Patterns look for figures, dates, tables, references and quotations that do not fit. If you like, a language model reads along and suggests more.</p></div>
+      <div><h3>The page has to confirm it</h3><p>A small checker without AI finds every quotation again, letter for letter. It reads the figures from the page itself and works out the sum with the rounding included, so that "$1.2 million" never clashes with "$1,215,000".</p></div>
+      <div><h3>What cannot be confirmed is dropped</h3><p>You see the passage, the working, and any assumption it rests on. Save the report, and anyone who has the documents can run every proof again.</p></div>
+    </div>
+  </section>
+  <section class="about" id="numbers">
+    <h2>What it found</h2>
+    <div class="found">
+      <div>
+        <h3>In the finished work of an AI lawyer</h3>
+        <p>In random samples from the papers of a public legal benchmark, 143 contradictions turned out to be real: arithmetic or a calendar can prove them. An AI had been given the same papers. It told its reader about 15 of the 143.</p>
+        <div class="outcomes" role="img" aria-label="Of 143 errors, 15 were raised, 97 repeated as fact, and 31 passed over in silence."><span class="raised" style="flex:15">15</span><span class="repeated" style="flex:97">97</span><span class="silent" style="flex:31">31</span></div>
+        <ul class="keys"><li><i class="raised"></i>Raised</li><li><i class="repeated"></i>Repeated as fact</li><li><i class="silent"></i>Said nothing</li></ul>
+        <p>It is not the length of the papers. Shown one passage alone and asked to report its figures, five AI models raised the error in 0 of 492 answers.</p>
+        <p>That was the published run of IRYS, a legal AI company that puts all its results online. Its product has improved: tried again with 29 of these errors in December 2026, it raised 19 instead of 5. With this tool's Word report among the papers, it raised the other ten as well.</p>
+        <p><a href="evidence.html">See all 143, with the words of both sides</a></p>
+      </div>
+      <div>
+        <h3>In real contracts</h3>
+        <p>Of 18,192 contracts filed with the SEC, one in 64 contradicts itself or relies on a section that is not there. Four of them:</p>
+        <ul class="signed">
+          <li><q>One Hundred Twenty Dollars ($120,000,000.00)</q><a href="https://www.sec.gov/Archives/edgar/data/1496454/000119312513342110/d586271dex108.htm">Limit of a bank loan, 2013</a></li>
+          <li><q>within sixty (30) days</q><a href="https://www.sec.gov/Archives/edgar/data/1120193/000112019325000012/ndaq3312025ex-101.htm">Employment of a stock exchange's chief executive, 2025</a></li>
+          <li><q>WITHIN TWELVE (60) MONTHS</q><a href="https://www.sec.gov/Archives/edgar/data/356292/000118811210001259/ex10-4.htm">Mortgage, 2010</a></li>
+          <li><q>ending on November 31, 2008</q><a href="https://www.sec.gov/Archives/edgar/data/1100969/000119312508056539/dex101.htm">Office lease, 2006</a></li>
+        </ul>
+        <p>We asked four AI models about 30 such clauses, the way a client would. On 14 of them two models contradict each other, and on five neither of the two says that the contract says both. <a href="https://github.com/SK8-infi/reasonable-doubt/tree/main/bench">Would your AI tell you?</a></p>
+      </div>
+      <div>
+        <h3>How often it is wrong itself</h3>
+        <p>In its last sealed test, 25 of the 29 doubts it put first were real, and 4 of the 11 it filed under "Worth a look". So expect a false alarm now and then. The tests were fixed in writing before the papers were opened, and every result is published, the bad ones too.</p>
+        <p><a href="https://github.com/SK8-infi/reasonable-doubt/blob/main/research/NOTES.md">How it was tested</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="foot"><p>Free and open source under the MIT licence. It checks whether documents agree with themselves and with each other. It does not give legal advice, and it does not say that everything else is right.</p></footer>
+<dialog id="viewer"><form method="dialog"><h2 id="viewer-name"></h2><button class="link">Close</button></form><div id="viewer-text"></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

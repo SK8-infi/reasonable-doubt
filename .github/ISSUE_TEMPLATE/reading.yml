@@ -1,0 +1,29 @@
+name: I read a published case differently
+description: One of the errors on the evidence page is sorted wrongly, or is no error
+title: "Read differently: "
+body:
+  - type: input
+    id: case
+    attributes:
+      label: Which case?
+      description: Its number is in the corner of the card, for example "Round 2, no. 15".
+    validations:
+      required: true
+  - type: dropdown
+    id: reading
+    attributes:
+      label: How do you read it?
+      options:
+        - The paper does not contradict itself
+        - "Raised: the finished work tells the reader"
+        - "Repeated: it states the doubtful figure as fact"
+        - It says nothing about it
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: A sentence and the place in the paper or in the finished work.
+    validations:
+      required: true

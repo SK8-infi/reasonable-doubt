@@ -1,0 +1,100 @@
+// Finds figures and dates in text. Each one gets an interval that says what the page really tells us:
+// "$1.2 million" means anywhere from 1.15 to 1.25 million, so rounding can never look like a contradiction.
+import { wordsToNumber, WORDS } from './words.js';
+
+const MONTHS = 'january february march april may june july august september october november december'.split(' ');
+const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+const YEAR = '(?:1[89]|20)\\d\\d';
+const CUR = '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|₹|Rs\\.?\\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\\s?)';
+const SCALE = { thousand: 1e3, k: 1e3, million: 1e6, mm: 1e6, m: 1e6, billion: 1e9, bn: 1e9, b: 1e9, trillion: 1e12, crore: 1e7, lakh: 1e5 };
+const TIME = { day: 'day', days: 'day', week: 'week', weeks: 'week', month: 'month', months: 'month', year: 'year', years: 'year', hour: 'hour', hours: 'hour' };
+
+export const DATE = new RegExp(
+  `\\b(?<m1>${MONTH})\\.?\\s+(?<d1>\\d{1,2})(?:st|nd|rd|th)?,?\\s+(?<y1>${YEAR})\\b` +
+  `|\\b(?<d2>\\d{1,2})(?:st|nd|rd|th)?\\s+(?:day\\s+of\\s+)?(?<m2>${MONTH})\\.?,?\\s+(?<y2>${YEAR})\\b` +
+  `|\\b(?<y3>${YEAR})-(?<m3>\\d\\d)-(?<d3>\\d\\d)\\b` +
+  `|\\b(?<a4>\\d{1,2})/(?<b4>\\d{1,2})/(?<y4>${YEAR})\\b`, 'gi');
+const NUMBER = new RegExp(
+  `(?<neg>\\(|[-\\u2212\\u2013])?\\s?(?<cur>${CUR})?(?<n>\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)` +
+  `(?<x>\\s?(?:%|per\\s?cent\\b|bps\\b|basis points\\b|[x\\u00d7](?![A-Za-z0-9])|(?:thousand|million|billion|trillion|crore|lakh|mm|bn)\\b|[KMB](?![A-Za-z])))?`, 'gi');
+// Figures that name a place rather than an amount: "Section 5.3", "Form 10-K", "No. 4".
+const NAMES_A_PLACE = /(?:sections?|§+|articles?|clauses?|paragraphs?|paras?|exhibits?|schedules?|items?|parts?|nos?\.?|numbers?|rules?|forms?|chapters?|titles?|pages?|pp?\.|annex(?:es)?|appendix|tabs?|lines?|notes?|steps?|phases?|versions?|v\.|ein|suite|floor|tel|fax|id|zip|docket|case|file|invoice|#|u\.s\.c\.?|c\.f\.r\.?|f\.\d?d?|cir\.|stat\.|reg\.|[a-z]\.\s?(?:2d|3d|4th)|asc|ifrs|ias|lot|unit|apt\.?|box)\s*[§#:.]?\s*$/i;
+const LAW_REPORT = /^\s*(?:U\.?\s?S\.?\s?C|C\.?\s?F\.?\s?R|F\.\s?(?:2d|3d|4th|Supp)|Fed\.|S\.\s?Ct|Stat\.|A\.\s?[23]d|S\.W\.|N\.E\.|P\.\s?[23]d)/;
+const ROUGH = /(?:approximately|approx\.?|about|roughly|~|nearly|almost|around|circa|some|over|under|more than|less than|up to|at least)\s*$/i;
+
+export const day = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 864e5);
+export const fromDay = (n) => { const x = new Date(n * 864e5); return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), w: x.getUTCDay() }; };
+export const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+export const monthNumber = (name) => MONTHS.findIndex((m) => m.startsWith(name.toLowerCase().replace('.', '').slice(0, 3))) + 1;
+export const showDate = (n) => { const { y, m, d } = fromDay(n); return `${d} ${MONTHS[m - 1][0].toUpperCase()}${MONTHS[m - 1].slice(1)} ${y}`; };
+
+function readDate(g) {
+  const make = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= daysIn(y, m) ? day(y, m, d) : null);
+  if (g.m1) { const v = make(+g.y1, monthNumber(g.m1), +g.d1); return v === null ? null : [v, v]; }
+  if (g.m2) { const v = make(+g.y2, monthNumber(g.m2), +g.d2); return v === null ? null : [v, v]; }
+  if (g.y3) { const v = make(+g.y3, +g.m3, +g.d3); return v === null ? null : [v, v]; }
+  // 03/04/2024 is 4 March to an American and 3 April to everyone else. Keep both.
+  const both = [make(+g.y4, +g.a4, +g.b4), make(+g.y4, +g.b4, +g.a4)].filter((v) => v !== null).sort((a, b) => a - b);
+  return both.length ? [both[0], both.at(-1)] : null;
+}
+
+function readNumber(m, text, table) {
+  const g = m.groups, raw = g.n, x = (g.x ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const places = raw.includes('.') ? raw.split('.')[1].length : 0;
+  let factor = 1, kind = g.cur ? 'money' : 'number';
+  if (/^(%|per ?cent)$/.test(x)) { factor = 0.01; kind = 'percent'; } else if (/^(bps|basis points)$/.test(x)) { factor = 0.0001; kind = 'percent'; } else if (x === 'x' || x === '×') kind = 'multiple'; else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(g.x))) factor = SCALE[x]; // "296 m" is a length
+  const half = (10 ** -places * factor) / 2, end = m.index + m[0].length;
+  // "($750,000)" is a loss in a table, but in a sentence it only repeats the words before it.
+  const minus = g.neg === '-' || g.neg === '\u2212' || (g.neg === '\u2013' && g.cur && /(?:^|\|)\s*$/.test(text.slice(0, m.index))) || (table && g.neg === '(' && text[end] === ')' && (kind === 'money' || /[.,]/.test(raw)));
+  const v = (minus ? -1 : 1) * Number(raw.replace(/,/g, '')) * factor;
+  return { value: v, lo: v - half, hi: v + half, kind };
+}
+
+/** All figures and dates in a piece of text, left to right. */
+export function quantities(text, { table = false } = {}) {
+  const out = [];
+  for (const m of text.matchAll(DATE)) {
+    const v = readDate(m.groups);
+    if (v) out.push({ raw: m[0], start: m.index, end: m.index + m[0].length, value: v[0], lo: v[0], hi: v[1], kind: 'date' });
+  }
+  const dates = [...out];
+  for (const m of text.matchAll(NUMBER)) {
+    const g = m.groups, body = (g.cur ?? '') + g.n + (g.x ?? ''), end = m.index + m[0].length, start = end - body.length;
+    if (dates.some((d) => d.start < end && start < d.end)) continue;
+    const before = text.slice(Math.max(0, start - 24), start), after = text.slice(end, end + 24);
+    if (!g.cur && /[A-Za-z0-9][-–/.]$|[A-Za-z]$/.test(before)) continue;
+    if (!g.x && /^(?:[-–/][A-Za-z0-9]|[A-Za-z]|\.\d|\()/.test(after)) continue;
+    if (!g.cur && !g.x && (LAW_REPORT.test(after) || NAMES_A_PLACE.test(before))) continue;
+    const q = readNumber(m, text, table), unit = /^\)?[\s-]*(business |banking |trading |working |court )?(?:calendar |consecutive )?(days?|weeks?|months?|years?|hours?)\b/i.exec(after);
+    if (q.kind === 'number' && !table) {
+      const plain = !/[.,]/.test(g.n);
+      if (plain && q.value >= 1900 && q.value <= 2100) continue;
+      if (plain && Math.abs(q.value) < 10 && !unit) continue;
+    }
+    if (unit && q.kind === 'number') { q.unit = TIME[unit[2].toLowerCase()]; if (unit[1]) q.working = true; }
+    if (ROUGH.test(before)) { const w = Math.abs(q.value) * 0.005; q.lo -= w; q.hi += w; q.rough = true; }
+    out.push({ raw: text.slice(start, end), start, end, ...q });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+/** Reads one figure that is given on its own, such as "$1.2 million", "thirty" or "3 March 2024". Used by the checker. */
+export function readQuantity(raw) {
+  const all = quantities(raw, { table: true });
+  if (all.length === 1) return all[0];
+  if (all.length) return null;
+  const m = new RegExp(`^\\s*(${WORDS})\\s*(?:of\\s+(?:one|1)\\s+)?(per\\s?cent)?`, 'i').exec(raw), v = m && wordsToNumber(m[1]);
+  if (v === null || v === undefined) return null;
+  const f = m[2] ? 0.01 : 1;
+  return { raw, value: v * f, lo: v * f, hi: v * f, kind: m[2] ? 'percent' : 'number' };
+}
+
+/** Shows a computed value the way the page would. */
+export function show(value, kind = 'number') {
+  if (kind === 'date') return showDate(Math.round(value));
+  if (kind === 'percent') return `${trim(value * 100, 3)}%`;
+  if (kind === 'multiple') return `${trim(value, 3)}x`;
+  const s = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return `${value < 0 ? '-' : ''}${kind === 'money' ? '$' : ''}${s}`;
+}
+const trim = (v, d) => String(Number(v.toFixed(d)));

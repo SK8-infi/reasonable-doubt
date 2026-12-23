@@ -1,0 +1,692 @@
+[
+ {
+  "row": 254299,
+  "company": "MAXWELL TECHNOLOGIES INC",
+  "date": "2010-05-10",
+  "url": "https://www.sec.gov/Archives/edgar/data/319815/000119312510114706/dex101.htm",
+  "rule": "words-digits",
+  "title": "The words say one million seven hundred fifty thousand, the digits say 2,750,000",
+  "quote": "Notwithstanding the foregoing, the Company may issue only one million seven hundred fifty thousand (2,750,000) Shares upon the exercise of Incentive Stock Options.",
+  "label": "true"
+ },
+ {
+  "row": 754681,
+  "company": "Corning Natural Gas Holding Corp",
+  "date": "2014-05-15",
+  "url": "https://www.sec.gov/Archives/edgar/data/1582244/000158224414000025/ex10_5.htm",
+  "rule": "words-digits",
+  "title": "The words say three hundred twenty-two thousand, eight hundred, the digits say $328,000.00",
+  "quote": "to the Purchaser, the Shares, at a per share cash price of $16.40, resulting in an aggregate cash purchase price of Three Hundred Twenty-two Thousand, Eight Hundred Dollars ($328,000.00) (the \"Purchase Price\").",
+  "label": "true"
+ },
+ {
+  "row": 1072518,
+  "company": "SEACOR HOLDINGS INC /NEW/",
+  "date": "2019-04-25",
+  "url": "https://www.sec.gov/Archives/edgar/data/859598/000085959819000032/ckh-03312019xex101shicredi.htm",
+  "rule": "formula",
+  "title": "The lines add up to 1,462,712, but \"Total Assets\" says 1,471,024",
+  "quote": "Total Assets | 1,264,451 | 549,764 | (343,191) | 1,471,024 <> Total current assets | 373,339 | 25,772 | (962) | 398,149 <> Property and Equipment, Net | 382,447 | 463,998 | 65 | 846,510 <> JV Investments | 97,601 | 59,285 | — | 156,886 <> Construction & Title XI Reserve Funds | 3,908 | — | — | 3,908 <> Goodwill | 32,101 | 607 | — | 32,708 <> Intangible Assets | 24,551 | — | — | 24,551",
+  "label": "false"
+ },
+ {
+  "row": 1072518,
+  "company": "SEACOR HOLDINGS INC /NEW/",
+  "date": "2019-04-25",
+  "url": "https://www.sec.gov/Archives/edgar/data/859598/000085959819000032/ckh-03312019xex101shicredi.htm",
+  "rule": "formula",
+  "title": "The lines add up to 456,450, but \"Total stockholders' equity\" says 455,136",
+  "quote": "Total stockholders' equity | 745,583 | 455,136 | (496,565) | 704,154 <> Additional paid-in capital | 1,596,642 | 352,742 | (352,742) | 1,596,642 <> Retained earnings | 515,581 | 103,051 | (143,823) | 474,809 <> Currency translation adjustments | (257) | (657) | — | (914)",
+  "label": "false"
+ },
+ {
+  "row": 1072520,
+  "company": "Epazz Inc",
+  "date": "2014-10-02",
+  "url": "https://www.sec.gov/Archives/edgar/data/1335239/000101968714003760/epazz_ex1037.htm",
+  "rule": "words-digits",
+  "title": "The words say forty, the digits say 15",
+  "quote": "(b) Twenty-Five Thousand Dollars ($25,000.00) on or before forty (15) days after Closing.",
+  "label": "true"
+ },
+ {
+  "row": 1072520,
+  "company": "Epazz Inc",
+  "date": "2014-10-02",
+  "url": "https://www.sec.gov/Archives/edgar/data/1335239/000101968714003760/epazz_ex1037.htm",
+  "rule": "words-digits",
+  "title": "The words say five thousand, the digits say $25,000.00",
+  "quote": "(c) Twenty·Five Thousand Dollars ($25,000.00) on or before forty (40) days after Closing.",
+  "label": "false"
+ },
+ {
+  "row": 348794,
+  "company": "ASSEMBLY BIOSCIENCES, INC.",
+  "date": "2017-03-02",
+  "url": "https://www.sec.gov/Archives/edgar/data/1426800/000114420417012234/v460245_ex10-12.htm",
+  "rule": "words-digits",
+  "title": "The words say two and one-half, the digits say 22",
+  "quote": "To the extent the Company decides to award you a bonus, such bonus will be paid to you no later than two and one-half (22) months following the end of the calendar year in which such bonus was earned.",
+  "label": "trivial"
+ },
+ {
+  "row": 405586,
+  "company": "MasterCraft Boat Holdings, Inc.",
+  "date": "2021-06-28",
+  "url": "https://www.sec.gov/Archives/edgar/data/1638290/000156459021034788/mcft-ex101_20.htm",
+  "rule": "words-digits",
+  "title": "The words say one hundred, the digits say 120",
+  "quote": "Agent as its principal depository and disbursement bank, provided that the Borrower shall have a period of one hundred (120) days from the Effective Date (or such longer period as may be agreed to by the Administrative Agent) to initially",
+  "label": "true"
+ },
+ {
+  "row": 405588,
+  "company": "HK BATTERY TECHNOLOGY INC",
+  "date": "2016-03-30",
+  "url": "https://www.sec.gov/Archives/edgar/data/1369203/000107878216002545/f8k032416_ex10z1.htm",
+  "rule": "words-digits",
+  "title": "The words say five million three hundred thirty-three thousand three hundred thirty-three, the digits say 1,333,333",
+  "quote": "“WHEREAS, the Company and Stockholder desire to cancel and terminate five million three hundred thirty-three thousand three hundred thirty-three (1,333,333) of the Shares (the “Cancelled Shares”) and any and all of Stockholder’s rights arising thereunder;”",
+  "label": "true"
+ },
+ {
+  "row": 548352,
+  "company": "TERAWULF INC.",
+  "date": "2022-03-31",
+  "url": "https://www.sec.gov/Archives/edgar/data/1083301/000110465922041168/wulf-20211231xex10d23.htm",
+  "rule": "words-digits",
+  "title": "The words say seven, the digits say 2",
+  "quote": "6. The Purchaser shall pay 35% of the Total Purchase Price as down payment to Bitmain within seven (2) days after the signing of this Agreement, with the remaining being settled in accordance with the payment schedule set",
+  "label": "true"
+ },
+ {
+  "row": 461588,
+  "company": "INTERNATIONAL PRECIOUS METALS CORP",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/818029/0000910662-97-000111.txt",
+  "rule": "date-shift",
+  "title": "15 July 1997 to 31 August 1997 is 48 days, not 45",
+  "quote": "payment and common shares required to be issued for the forty five (45) day period from July 15, 1997, to August 31, 1997, will be made on September 15, 1997.",
+  "label": "true"
+ },
+ {
+  "row": 124054,
+  "company": "AMERICAN DRUG CO",
+  "date": "1999-03-31",
+  "url": "https://www.sec.gov/Archives/edgar/data/922408/0000922408-99-000006.txt",
+  "rule": "words-digits",
+  "title": "The words say fifty, the digits say 5096",
+  "quote": "\"Substantial Casualty\" means a fire or other casualty resulting in damage to the Demised Premises to the extent of fifty (5096) percent or more of the replacement value thereof.",
+  "label": "false"
+ },
+ {
+  "row": 663976,
+  "company": "ASPEN GROUP, INC.",
+  "date": "2013-12-13",
+  "url": "https://www.sec.gov/Archives/edgar/data/1487198/000155335013001011/aspu_ex10z9.htm",
+  "rule": "words-digits",
+  "title": "The words say one hundred percent, the digits say 0.19%",
+  "quote": "Interest Rate. Interest payable on this Note shall accrue at the rate of Nineteen/One Hundred Percent (0.19%) per annum.",
+  "label": "false"
+ },
+ {
+  "row": 244771,
+  "company": "PIEDMONT NATURAL GAS CO INC",
+  "date": "2019-03-21",
+  "url": "https://www.sec.gov/Archives/edgar/data/17797/000110465919016553/a19-6893_1ex10d1.htm",
+  "rule": "formula",
+  "title": "The lines add up to $8,675,000,000, but \"TOTAL\" says $8,000,000,000",
+  "quote": "TOTAL | $8,000,000,000 <> Wells Fargo Bank, National Association | $400,000,000 <> Bank of America, N.A. | $400,000,000 <> JPMorgan Chase Bank, N.A. | $400,000,000 <> Mizuho Bank, Ltd. | $400,000,000 <> Bank of China, New York Branch | $400,000,000 <> Barclays Bank PLC | $400,000,000 <> Citibank, N.A. | $400,000,000 <> Credit Suisse AG, Cayman Islands Branch | $400,000,000 <> Royal Bank of Canada ",
+  "label": "false"
+ },
+ {
+  "row": 674826,
+  "company": "UNITED ONLINE INC",
+  "date": "2004-05-03",
+  "url": "https://www.sec.gov/Archives/edgar/data/1142701/000104746904015272/a2135375zex-10_3.htm",
+  "rule": "words-digits",
+  "title": "The words say twenty, the digits say 24",
+  "quote": "The new offering period shall have a duration of twenty (24) months, unless a shorter duration is established by the Plan Administrator within five (5) business days following the",
+  "label": "true"
+ },
+ {
+  "row": 24011,
+  "company": "SONIC CORP",
+  "date": "2004-11-15",
+  "url": "https://www.sec.gov/Archives/edgar/data/868611/000086861104000030/exhibit10-27.htm",
+  "rule": "formula",
+  "title": "The lines add up to $25,000,000, but \"Total\" says $30,000,000",
+  "quote": "Total | $30,000,000 <> Pacific Life Insurance Company | $ 8,000,000 <> Pacific Life & Annuity Company | $ 7,000,000 <> Massachusetts Mutual Life Insurance Company | $ 4,500,000 <> Massachusetts Mutual Life Insurance Company | $ 2,500,000 <> Massachusetts Mutual Life Insurance Company | $ 1,500,000 <> Massachusetts Mutual Life Insurance Company | $ 500,000 <> Massachusetts Mutual Life Insurance Com",
+  "label": "false"
+ },
+ {
+  "row": 168685,
+  "company": "TALK AMERICA",
+  "date": "2002-04-01",
+  "url": "https://www.sec.gov/Archives/edgar/data/948545/000094854502000012/doc11.txt",
+  "rule": "words-digits",
+  "title": "The words say eight percent, the digits say 80%",
+  "quote": "merger, reorganization or recapitalization) or other disposition, or otherwise changed, so as to result in less than eight percent (80%) of such general partnership interests(s), stock (or any class of such stock) or other ownership interests being owned",
+  "label": "true"
+ },
+ {
+  "row": 292138,
+  "company": "LIONBRIDGE TECHNOLOGIES INC /DE/",
+  "date": "2011-03-15",
+  "url": "https://www.sec.gov/Archives/edgar/data/1058299/000119312511067345/dex1030.htm",
+  "rule": "formula",
+  "title": "The lines add up to 163,525,877, but \"Total\" says 163,570,877",
+  "quote": "Total | 163,570,877 | 100% <> Initial amount | 16,358,000 | 10% | Agreement date <> Interim payment | 65,429,000 | 40% | The date before fitting-out <> Balance | 81,738,877 | 50% | The date before moving-in",
+  "label": "true"
+ },
+ {
+  "row": 1014161,
+  "company": "CENTRAL PARKING CORP",
+  "date": "2003-05-15",
+  "url": "https://www.sec.gov/Archives/edgar/data/949298/000095014403007009/g82979exv10w4.txt",
+  "rule": "no-such-date",
+  "title": "There is no 29 February in 2001",
+  "quote": "and Executive dated as of the 29th day of February, 2001 (the \"2001 Employment Agreement\").",
+  "label": "true"
+ },
+ {
+  "row": 657550,
+  "company": "ORION ENERGY SYSTEMS, INC.",
+  "date": "2022-11-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1409375/000095017022023245/oesx-ex10_4.htm",
+  "rule": "no-such-date",
+  "title": "There is no February 29 in 2023",
+  "quote": "accordance with GAAP (excluding the financial statements for the months ending October 31, 2022 through and including February 29, 2023), and fairly present the financial positions and results of operations of Borrowers and Subsidiaries at the dates and",
+  "label": "true"
+ },
+ {
+  "row": 657550,
+  "company": "ORION ENERGY SYSTEMS, INC.",
+  "date": "2022-11-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1409375/000095017022023245/oesx-ex10_4.htm",
+  "rule": "no-such-date",
+  "title": "There is no February 29 in 2023",
+  "quote": "accordance with GAAP (excluding the financial statements for the months ending October 31, 2022 through and including February 29, 2023) and fairly presenting the financial position and results of operations for such month and period, subject to normal",
+  "label": "true"
+ },
+ {
+  "row": 263508,
+  "company": "Kezar Life Sciences, Inc.",
+  "date": "2022-03-17",
+  "url": "https://www.sec.gov/Archives/edgar/data/1645666/000095017022004085/kzr-ex10_17.htm",
+  "rule": "words-digits",
+  "title": "The words say one percent, the digits say 7.95750%",
+  "quote": "Date through and including November 30, 2021 shall be seven and ninety-five thousand seven hundred fiftieths of one percent (7.95750%).",
+  "label": "false"
+ },
+ {
+  "row": 105777,
+  "company": "PEREGRINE SYSTEMS INC",
+  "date": "2004-04-30",
+  "url": "https://www.sec.gov/Archives/edgar/data/1031107/000104746904014838/a2134573zex-10_7.htm",
+  "rule": "words-digits",
+  "title": "The words say nine million one hundred forty thousand two hundred thirty-nine, the digits say 59,140,239.00",
+  "quote": "THE SECOND (2ND) ANNIVERSARY OF THE EFFECTIVE DATE, THEN TENANT SHALL BE OBLIGATED TO PAY LANDLORD AN AMOUNT EQUAL TO NINE MILLION ONE HUNDRED FORTY THOUSAND TWO HUNDRED THIRTY-NINE AND NO/100 DOLLARS (59,140,239.00) AS LIQUIDATED DAMAGES FOR SUCH 1951.2 DAMAGE AMOUNT, LANDLORD AND TENANT HEREBY ACKNOWLEDGE AND AGREE THAT DUE TO THE",
+  "label": "false"
+ },
+ {
+  "row": 250689,
+  "company": "PALOMAR MEDICAL TECHNOLOGIES INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/881695/0000881695-97-000032.txt",
+  "rule": "words-digits",
+  "title": "The words say five percent, the digits say 55%",
+  "quote": "(a) LICENSEE shall pay to PATLEX a royalty of five percent (55%) of the Net Selling Price for all Licensed Lasers sold or leased by LICENSEE from the Effective Date of this Agreement",
+  "label": "true"
+ },
+ {
+  "row": 58848,
+  "company": "Clean Coal Technologies Inc.",
+  "date": "2011-04-25",
+  "url": "https://www.sec.gov/Archives/edgar/data/1445109/000117935011000038/huaminfinalfilingversion.htm",
+  "rule": "words-digits",
+  "title": "The words say four, the digits say 24",
+  "quote": "four (24) months after the initial one million and five hundred thousand (1,500,000)",
+  "label": "false"
+ },
+ {
+  "row": 269482,
+  "company": "EQUITY INNS INC",
+  "date": "2002-01-25",
+  "url": "https://www.sec.gov/Archives/edgar/data/916530/000091653002000002/exh-102.txt",
+  "rule": "no-such-date",
+  "title": "There is no September 31 in 2001",
+  "quote": "This Agreement shall be of no force and effect until each of the following conditions has been met, no later than September 31, 2001, to the reasonable satisfaction of Lender: (a) Fees and Expenses.",
+  "label": "true"
+ },
+ {
+  "row": 1076020,
+  "company": "INTERNET MEDIA SERVICES, INC.",
+  "date": "2013-03-19",
+  "url": "https://www.sec.gov/Archives/edgar/data/1487718/000138713113000840/ex-10_13.htm",
+  "rule": "words-digits",
+  "title": "The words say ten percent, the digits say 5%",
+  "quote": "incurred in connection therewith (together with interest thereon from the date of payment thereof at the rate of ten percent (5%) per annum), will promptly be repaid by the Indemnified Party to the Indemnifying Party.",
+  "label": "true"
+ },
+ {
+  "row": 1076038,
+  "company": "Passage BIO, Inc.",
+  "date": "2020-12-18",
+  "url": "https://www.sec.gov/Archives/edgar/data/1787297/000110465920137129/tm2038048d3_ex10-1.htm",
+  "rule": "words-digits",
+  "title": "The words say one hundred eight, the digits say 180",
+  "quote": "date for the ROFR Space, the commencement date for the ROFR Space shall be deemed to be the date which his one hundred eight (180) days after the date Landlord delivers the ROFR Space to Tenant in vacant, broom clean condition.",
+  "label": "true"
+ },
+ {
+  "row": 310792,
+  "company": "TPT GLOBAL TECH, INC.",
+  "date": "2019-04-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1661039/000106594919000054/ex10_1.htm",
+  "rule": "words-digits",
+  "title": "The words say thirty, the digits say 120",
+  "quote": "no later than ninety (90) days following his or her appointment and shall render a decision in writing no later than thirty (120) days following his or her appointment.",
+  "label": "true"
+ },
+ {
+  "row": 310792,
+  "company": "TPT GLOBAL TECH, INC.",
+  "date": "2019-04-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1661039/000106594919000054/ex10_1.htm",
+  "rule": "words-digits",
+  "title": "The words say four-hundred thousand, the digits say $250,000",
+  "quote": "during the term of this Agreement, the Company shall pay the Consultant a base consulting fee at the rate of Four-hundred thousand dollars ($250,000) per annum, payable Thirty-three thousand, three-hundred and thirty-three dollars ($20,833.33) per month.",
+  "label": "true"
+ },
+ {
+  "row": 310792,
+  "company": "TPT GLOBAL TECH, INC.",
+  "date": "2019-04-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1661039/000106594919000054/ex10_1.htm",
+  "rule": "words-digits",
+  "title": "The words say thirty-three thousand, three-hundred and thirty-three, the digits say $20,833.33",
+  "quote": "pay the Consultant a base consulting fee at the rate of Four-hundred thousand dollars ($250,000) per annum, payable Thirty-three thousand, three-hundred and thirty-three dollars ($20,833.33) per month.",
+  "label": "true"
+ },
+ {
+  "row": 310792,
+  "company": "TPT GLOBAL TECH, INC.",
+  "date": "2019-04-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1661039/000106594919000054/ex10_1.htm",
+  "rule": "words-digits",
+  "title": "The words say one hundred ten thousand, the digits say $125,000",
+  "quote": "this Agreement, the Company shall pay the Employee an annual minimum salary (the “Annual Salary”) at a rate equal to One Hundred Ten Thousand ($125,000) Dollars, payable every other week in accordance with the normal payroll practices of the Company, with annual increases",
+  "label": "true"
+ },
+ {
+  "row": 310792,
+  "company": "TPT GLOBAL TECH, INC.",
+  "date": "2019-04-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1661039/000106594919000054/ex10_1.htm",
+  "rule": "words-digits",
+  "title": "The words say two hundred ten thousand, the digits say $200,000",
+  "quote": "this Agreement, the Company shall pay the Employee an annual minimum salary (the “Annual Salary”) at a rate equal to Two Hundred Ten Thousand ($200,000) Dollars, payable every other week in accordance with the normal payroll practices of the Company, with annual increases",
+  "label": "true"
+ },
+ {
+  "row": 310792,
+  "company": "TPT GLOBAL TECH, INC.",
+  "date": "2019-04-08",
+  "url": "https://www.sec.gov/Archives/edgar/data/1661039/000106594919000054/ex10_1.htm",
+  "rule": "words-digits",
+  "title": "The words say five hundred thousand, the digits say $500,00.00",
+  "quote": "1. Two (2) equal consecutive installments of principal in the amount of Five Hundred Thousand Dollars ($500,00.00) each, plus an amount equal to all accrued and unpaid interest on the outstanding principal balance, with the first such",
+  "label": "trivial"
+ },
+ {
+  "row": 310796,
+  "company": "INTERFACE INC",
+  "date": "2020-11-18",
+  "url": "https://www.sec.gov/Archives/edgar/data/715787/000071578720000068/exhibit101amendedcredi.htm",
+  "rule": "no-such-date",
+  "title": "There is no November 31 in 2021",
+  "quote": "provided that such restrictions shall only be permitted under this Section 8.09(a)(11) until the earlier of (A) November 31, 2021 and (B) with respect to any such Dutch Subsidiary, the date on which such restriction on dividends, distributions and",
+  "label": "true"
+ },
+ {
+  "row": 301215,
+  "company": "PC MALL INC",
+  "date": "2009-11-09",
+  "url": "https://www.sec.gov/Archives/edgar/data/937941/000110465909063438/a09-31070_1ex10d3.htm",
+  "rule": "no-such-date",
+  "title": "There is no February 29 in 2005",
+  "quote": "ending September 30, 2009 and December 31, 2009 in replacement of a prior executive bonus plan, previously adopted on February 29, 2005, as amended on January 1, 2008.",
+  "label": "true"
+ },
+ {
+  "row": 477501,
+  "company": "NEW ENGLAND REALTY ASSOCIATES LIMITED PARTNERSHIP",
+  "date": "2014-03-21",
+  "url": "https://www.sec.gov/Archives/edgar/data/746514/000104746914002769/a2219046zex-10_10.htm",
+  "rule": "words-digits",
+  "title": "The words say one million two hundred thousand, the digits say $8,750,000.00",
+  "quote": "The agreed purchase price for said premises is One Million Two Hundred Thousand dollars ($8,750,000.00), of which",
+  "label": "true"
+ },
+ {
+  "row": 682770,
+  "company": "Elixir Gaming Technologies, Inc.",
+  "date": "2010-03-30",
+  "url": "https://www.sec.gov/Archives/edgar/data/1004673/000110465910017293/a10-1599_1ex10d60.htm",
+  "rule": "formula",
+  "title": "\"Housekeeping: 1 PA per shift x 4 shifts a day / $80 x 4 (from 1 April)\" breaks the rule the rest of its table follows: it says 240, its own figures give 260",
+  "quote": "16 | Housekeeping: 1 PA per shift x 4 shifts a day / $80 x 4 (from 1 April) | 320 | 240 | 60",
+  "label": "true"
+ },
+ {
+  "row": 913944,
+  "company": "ESI TRACTEBEL ACQUISITION CORP",
+  "date": "2004-03-24",
+  "url": "https://www.sec.gov/Archives/edgar/data/934665/000105902504000003/exh1053k2003.htm",
+  "rule": "words-digits",
+  "title": "The words say five thousand, the digits say $200,000",
+  "quote": "pay to Buyer as liquidated damages and not as a penalty, forty thousand dollars ($40,000) per Total Forced Outage and five thousand dollars ($200,000) in aggregate, per year.",
+  "label": "true"
+ },
+ {
+  "row": 477483,
+  "company": "PIZZA INN INC /MO/",
+  "date": "1997-09-29",
+  "url": "https://www.sec.gov/Archives/edgar/data/718332/0000718332-97-000010.txt",
+  "rule": "words-digits",
+  "title": "The words say twenty, the digits say 25",
+  "quote": "Document (other than as provided in (a) through (c) of this Section) and such failure shall continue for a period of twenty (25) days after notice thereof to the Borrower by the Bank.",
+  "label": "true"
+ },
+ {
+  "row": 352656,
+  "company": "Wag! Group Co.",
+  "date": "2025-07-21",
+  "url": "https://www.sec.gov/Archives/edgar/data/1842356/000184235625000090/wag-dipcreditagreement103.htm",
+  "rule": "formula",
+  "title": "The lines add up to 981, but \"Total Non-Methodology Disbursements\" says 1,111",
+  "quote": "Total Non-Methodology Disbursements | 2,383 | 1,560 | 844 | 1,314 | 854 | 1,111 | 8,066 <> Net Cash Receipts | $ 669 | $ 640 | $ 1,447 | $ 992 | $ 1,222 | $ 938 | $ 5,907 <> Payroll & Benefits | $ 375 | $ 43 | $ 375 | $ 28 | $ 455 | $ 43 | $ 1,321",
+  "label": "false"
+ },
+ {
+  "row": 558620,
+  "company": "Median Group Inc",
+  "date": "2017-06-05",
+  "url": "https://www.sec.gov/Archives/edgar/data/1211211/000164286317000006/ex101-060517mgi.htm",
+  "rule": "formula",
+  "title": "The lines add up to 49%, but \"Total\" says 100%",
+  "quote": "Total | 1,000,000 | 510,000 | 166,666,667 | 1,000,000 | 100% <> GNS Technology Co., Ltd 909, Regent B/D. 68, Gangbyeonnyeok-RO 4-Gil, Gwangjin-Gu, Seoul, South Korea | 600,000 | 300,000 | 98,039,216 | 300,000 | 30% <> KIM CHULWOO Block B-2201, Pelangi Condominium, Jalan Kiara 1, Mont Kiara, 50480, Wilayah Persekutuan Kuala Lumpur, Malaysia | 400,000 | 210,000 | 68,627,451 | 190,000 | 19%",
+  "label": "open"
+ },
+ {
+  "row": 924138,
+  "company": "BUSINESS RESOURCE GROUP",
+  "date": "1997-01-24",
+  "url": "https://www.sec.gov/Archives/edgar/data/945028/0000891618-97-000139.txt",
+  "rule": "words-digits",
+  "title": "The words say fifteen percent, the digits say 12%",
+  "quote": "to the Premises, Lessee agrees to pay Lessor therefor in an amount equal to Lessor's substantiated direct costs plus fifteen percent (12%) to cover Lessor's overhead costs, which sums shall be payable fifteen (15) days after receipt of Lessor's invoice by",
+  "label": "true"
+ },
+ {
+  "row": 510203,
+  "company": "WEST CORP",
+  "date": "2009-05-05",
+  "url": "https://www.sec.gov/Archives/edgar/data/1024657/000119312509099359/dex1001.htm",
+  "rule": "words-digits",
+  "title": "The words say twenty percent, the digits say 30%",
+  "quote": "with respect to such Asset Pool shall be percent ( %) of the Total Cost of the Asset Pool, which is not less than twenty percent (30%) thereof (unless otherwise agreed).",
+  "label": "true"
+ },
+ {
+  "row": 324894,
+  "company": "NaturalNano, Inc.",
+  "date": "2013-11-19",
+  "url": "https://www.sec.gov/Archives/edgar/data/863895/000114420413063027/v360860_ex10-148.htm",
+  "rule": "words-digits",
+  "title": "The words say twenty five thousand, the digits say $2400.00",
+  "quote": "and permitted assigns, the “Holder”), in accordance with the terms hereinafter provided, the principal amount of Twenty FIVE thousand ($2400.00), together with interest thereon.",
+  "label": "true"
+ },
+ {
+  "row": 773817,
+  "company": "TRICO MARINE SERVICES INC",
+  "date": "2010-07-01",
+  "url": "https://www.sec.gov/Archives/edgar/data/921549/000095012310062981/h74169exv10w3.htm",
+  "rule": "no-such-date",
+  "title": "There is no April 31 in 2011",
+  "quote": "April 31, 2011 | $75.6",
+  "label": "true"
+ },
+ {
+  "row": 773818,
+  "company": "ON SEMICONDUCTOR CORP",
+  "date": "2019-06-17",
+  "url": "https://www.sec.gov/Archives/edgar/data/1097864/000119312519174833/d752189dex101.htm",
+  "rule": "formula",
+  "title": "The lines add up to $970,000,000, but \"TOTAL\" says $900,000,000.00",
+  "quote": "TOTAL | $900,000,000.00 <> Deutsche Bank AG New York Branch | $76,000,000.00 <> Bank of America, N.A. | $76,000,000.00 <> BMO Harris Bank N.A. | $76,000,000.00 <> HSBC Bank USA, N.A. | $76,000,000.00 <> MUFG Bank, Ltd. | $76,000,000.00 <> Sumitomo Mitsui Banking Corporation | $76,000,000.00 <> BBVA USA | $106,000,000.00 <> JPMorgan Chase Bank, N.A. | $161,000,000.00 <> Citibank, N.A. | $196,000,00",
+  "label": "true"
+ },
+ {
+  "row": 927763,
+  "company": "TRISTAR CORP",
+  "date": "1998-01-20",
+  "url": "https://www.sec.gov/Archives/edgar/data/737203/0000950134-98-000396.txt",
+  "rule": "words-digits",
+  "title": "The words say eight-tenths of one percent, the digits say 0.08%",
+  "quote": "Borrower on a Foreign Receivable evidenced by such an invoice which is covered by such Credit Insurance, not exceeding eight-tenths of one percent (0.08%) of the gross face amount of such invoice.",
+  "label": "true"
+ },
+ {
+  "row": 757887,
+  "company": "Centuri Holdings, Inc.",
+  "date": "2025-07-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/1981599/000198159925000038/exhibit101.htm",
+  "rule": "words-digits",
+  "title": "The words say thirty-five percent, the digits say 51%",
+  "quote": "passage of time (such right, an “option right”)), directly or indirectly, and control at least fifty-oneof more than thirty-five percent (51%) on a fully diluted basis35%) of the economic and voting Equity Interests of each of the BorrowersCenturi entitled to",
+  "label": "false"
+ },
+ {
+  "row": 654231,
+  "company": "SPENCERS RESTAURANTS INC",
+  "date": "2001-06-18",
+  "url": "https://www.sec.gov/Archives/edgar/data/935499/000100944801500033/exhibit1017.txt",
+  "rule": "words-digits",
+  "title": "The words say seven million six hundred, the digits say $7,600,000.00",
+  "quote": "and warranties made herein by Seller and the Shareholder, Purchaser in payment for the Assets, shall pay to Seller Seven Million Six Hundred Dollars ($7,600,000.00) as follows:",
+  "label": "true"
+ },
+ {
+  "row": 219212,
+  "company": "Aeglea BioTherapeutics, Inc.",
+  "date": "2016-11-09",
+  "url": "https://www.sec.gov/Archives/edgar/data/1636282/000156459016028480/agle-ex101_208.htm",
+  "rule": "words-digits",
+  "title": "The words say one hundred, the digits say 180",
+  "quote": "In the event of any defects in the Landlord’s Work reported in writing to Landlord within one hundred (180) days after the Expansion Date, Landlord shall remedy the same (or cause such defect to be remedied) as soon as",
+  "label": "true"
+ },
+ {
+  "row": 219217,
+  "company": "Quintana Maritime LTD",
+  "date": "2005-11-04",
+  "url": "https://www.sec.gov/Archives/edgar/data/1325098/000095012905010570/h29970exv10w6.htm",
+  "rule": "weekday",
+  "title": "8th September, 2005 was not a Friday",
+  "quote": "In the event that such approval is not obtained within Friday, 8th September, 2005 and failing Buyers’ ability to offer a suitable alternative remedy which is acceptable to the Sellers, then the",
+  "label": "true"
+ },
+ {
+  "row": 219219,
+  "company": "HALOZYME THERAPEUTICS INC",
+  "date": "2013-03-01",
+  "url": "https://www.sec.gov/Archives/edgar/data/1159036/000148381313000033/ex1047.htm",
+  "rule": "formula",
+  "title": "The lines add up to $29,632,392.4, but \"Totals\" says $30,000,000.00",
+  "quote": "Totals | $38,434,521.68 | $8,434,521.68 | $30,000,000.00 <> 20 | 9/1/2014 | $24,684,632.19 | $933,875.60 | $155,307.48 | $778,568.12 | $23,906,064.06 <> 21 | 10/1/2014 | $23,906,064.06 | $933,875.60 | $150,408.99 | $783,466.62 | $23,122,597.45 <> 22 | 11/1/2014 | $23,122,597.45 | $933,875.60 | $145,479.68 | $788,395.93 | $22,334,201.52 <> 23 | 12/1/2014 | $22,334,201.52 | $933,875.60 | $140,519.35",
+  "label": "false"
+ },
+ {
+  "row": 817012,
+  "company": "DOMINOS PIZZA INC",
+  "date": "2008-02-26",
+  "url": "https://www.sec.gov/Archives/edgar/data/1286681/000119312508037999/dex1018.htm",
+  "rule": "words-digits",
+  "title": "The words say four hundred and sixty thousand, the digits say $465,000",
+  "quote": "“Base Salary. The Company shall pay the Executive a base salary at the rate of Four Hundred and Sixty Thousand dollars ($465,000) per year, payable in accordance with the payroll practices of the Company for its executives and subject to such",
+  "label": "true"
+ },
+ {
+  "row": 195450,
+  "company": "LKQ CORP",
+  "date": "2013-08-02",
+  "url": "https://www.sec.gov/Archives/edgar/data/1065696/000106569613000056/lkq-ex101_2013630.htm",
+  "rule": "words-digits",
+  "title": "The words say five, the digits say 6",
+  "quote": "IN WITNESS WHEREOF, AGREED UPON AND SIGNED IN FIVE (6) COUNTERPARTS",
+  "label": "trivial"
+ },
+ {
+  "row": 546688,
+  "company": "VACATION BREAK USA INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/946733/0000950170-97-001017.txt",
+  "rule": "words-digits",
+  "title": "The words say thirty, the digits say 31",
+  "quote": "signed by Borrower at closing or prior to the commencement of construction of the Improvements by not more than thirty (31) days prior to such commencement, shall be placed of record, with a certified copy thereof being posted at the job site",
+  "label": "open"
+ },
+ {
+  "row": 546688,
+  "company": "VACATION BREAK USA INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/946733/0000950170-97-001017.txt",
+  "rule": "words-digits",
+  "title": "The words say ninety, the digits say 91",
+  "quote": "subcontractor, laborer or material supplier performing services or supplying material to the Property within the past ninety (91) days, and an affidavit listing all of said entities and certifying that no work has been performed and no materials",
+  "label": "open"
+ },
+ {
+  "row": 546688,
+  "company": "VACATION BREAK USA INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/946733/0000950170-97-001017.txt",
+  "rule": "words-digits",
+  "title": "The words say thirty, the digits say 31",
+  "quote": "All policies shall include a provision for a minimum thirty (31) day advance notice to Lender of any intended policy cancellation or modification.",
+  "label": "open"
+ },
+ {
+  "row": 546688,
+  "company": "VACATION BREAK USA INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/946733/0000950170-97-001017.txt",
+  "rule": "words-digits",
+  "title": "The words say thirty, the digits say 31",
+  "quote": "At least thirty (31) days prior to the expiration date of all such policies, Borrower shall deliver to Lender proof of renewals of all",
+  "label": "open"
+ },
+ {
+  "row": 546688,
+  "company": "VACATION BREAK USA INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/946733/0000950170-97-001017.txt",
+  "rule": "words-digits",
+  "title": "The words say thirty, the digits say 31",
+  "quote": "12. COMMENCEMENT AND COMPLETION OF CONSTRUCTION. Construction of the Improvements shall commence within thirty (31) days of this date and subsequent to the recordation of a Notice of Commencement, and Borrower shall diligently pursue",
+  "label": "open"
+ },
+ {
+  "row": 546688,
+  "company": "VACATION BREAK USA INC",
+  "date": "1997-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/946733/0000950170-97-001017.txt",
+  "rule": "words-digits",
+  "title": "The words say thirty, the digits say 31",
+  "quote": "18. COMMENCEMENT OF CONSTRUCTION. Construction of the Improvements has not commenced within thirty (31) days of the date hereof; or",
+  "label": "open"
+ },
+ {
+  "row": 261495,
+  "company": "TELEWEST COMMUNICATIONS PLC /NEW/",
+  "date": "1996-08-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/949606/0000909518-96-000267.txt",
+  "rule": "no-such-date",
+  "title": "There is no 31 June in 2000",
+  "quote": "effect from 31 March 1998 ***** To be reported with effect from 31 March 1999 ****** To be reported with effect from 31 June 2000 121 PART B FORM OF COMPLIANCE CERTIFICATE TO BE ISSUED BY THE AUDITORS OF THE TCN GROUP CIBC Wood Gundy plc Cottons",
+  "label": "true"
+ },
+ {
+  "row": 1033127,
+  "company": "ELITE PHARMACEUTICALS INC /DE/",
+  "date": "2006-11-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/1053369/000093041306007979/c45264_ex10-3.txt",
+  "rule": "words-digits",
+  "title": "The words say twenty-five, the digits say 25,000",
+  "quote": "(f) Milestone Options exercisable for twenty-five (25,000) shares of Common Stock shall vest and become immediately exercisable in full upon filing of an application for U.S.",
+  "label": "true"
+ },
+ {
+  "row": 1033127,
+  "company": "ELITE PHARMACEUTICALS INC /DE/",
+  "date": "2006-11-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/1053369/000093041306007979/c45264_ex10-3.txt",
+  "rule": "words-digits",
+  "title": "The words say twenty-five, the digits say 25,000",
+  "quote": "(g) Milestone Options exercisable for twenty-five (25,000) shares of Common stock shall vest and become immediately exercisable in full upon the granting by U.S.",
+  "label": "true"
+ },
+ {
+  "row": 1033127,
+  "company": "ELITE PHARMACEUTICALS INC /DE/",
+  "date": "2006-11-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/1053369/000093041306007979/c45264_ex10-3.txt",
+  "rule": "words-digits",
+  "title": "The words say twenty-five, the digits say 25,000",
+  "quote": "(f) Additional Milestone Options for twenty-five (25,000) shares of Common Stock shall be granted at the end of the then current Fiscal Year (and",
+  "label": "true"
+ },
+ {
+  "row": 1033127,
+  "company": "ELITE PHARMACEUTICALS INC /DE/",
+  "date": "2006-11-14",
+  "url": "https://www.sec.gov/Archives/edgar/data/1053369/000093041306007979/c45264_ex10-3.txt",
+  "rule": "words-digits",
+  "title": "The words say twenty-five, the digits say 25,000",
+  "quote": "(g) Additional Milestone Options for twenty-five (25,000) shares of Common Stock shall be granted as of the end of the then current Fiscal Year (and immediately vested",
+  "label": "true"
+ },
+ {
+  "row": 915106,
+  "company": "TITAN PHARMACEUTICALS INC",
+  "date": "2018-03-26",
+  "url": "https://www.sec.gov/Archives/edgar/data/910267/000114420418016884/tv489507_ex10-1.htm",
+  "rule": "date-shift",
+  "title": "12 months from 1 January 2018 ends 31 December 2018, not 31 December 2019",
+  "quote": "satisfactory to Lenders that Borrower has, during any twelve (12) consecutive month period commencing on January 1, 2018 and continuing through December 31, 2019, received cash royalties and/or sales milestone payments in",
+  "label": "false"
+ },
+ {
+  "row": 334292,
+  "company": "IBIS TECHNOLOGY CORP",
+  "date": "2001-03-21",
+  "url": "https://www.sec.gov/Archives/edgar/data/855182/000091205701504517/a2041418zex-10_50.txt",
+  "rule": "words-digits",
+  "title": "The words say fifty, the digits say $250.00",
+  "quote": "is the higher of Two Hundred FIA-2000-0027 IBM/IBIS CONFIDENTIAL IBIS Know-How License 12-18-2000 Page 23 of 36 and Fifty ($250.00) dollars per person-hour or the then-current rate, plus reasonable travel and living expenses.",
+  "label": "false"
+ },
+ {
+  "row": 569480,
+  "company": "Elite Data Services, Inc.",
+  "date": "2017-01-12",
+  "url": "https://www.sec.gov/Archives/edgar/data/704366/000147793217000171/elite_ex1090.htm",
+  "rule": "deadline",
+  "title": "2 years after 31 December 2014 is 31 December 2016, not 31 December 2015",
+  "quote": "any and all outstanding WOD corporate matters, including, but not limited to, two years of audit financials for period ending December 31, 2014 and December 31, 2015, and interim reviewed financial for periods ending March 31, 2016, and June 30,",
+  "label": "false"
+ }
+]

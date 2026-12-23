@@ -1,0 +1,27 @@
+// A small forward-only scanner for XML and HTML. It yields [kind, name, attributes] for tags and ['text', text] for text.
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', ndash: '\u2013', mdash: '\u2014', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', sect: '§', para: '¶', bull: '•', middot: '·', hellip: '…', copy: '©', reg: '®', trade: '™', pound: '£', euro: '€', yen: '¥', cent: '¢', deg: '°', times: '×', divide: '÷', plusmn: '±', frac12: '½', frac14: '¼', frac34: '¾', shy: '\u00ad', ensp: ' ', emsp: ' ', thinsp: ' ', zwnj: '', zwj: '', dagger: '†', Dagger: '‡', eacute: 'é', egrave: 'è', uuml: 'ü', ouml: 'ö', auml: 'ä', ccedil: 'ç', ntilde: 'ñ', oacute: 'ó', aacute: 'á', iacute: 'í' };
+// Old web pages number these characters by the Windows-1252 table.
+const WIN = { 128: '€', 130: '‚', 132: '„', 133: '…', 134: '†', 135: '‡', 145: '‘', 146: '’', 147: '“', 148: '”', 149: '•', 150: '–', 151: '—', 153: '™' };
+
+export const decode = (s) => !s.includes('&') ? s : s.replace(/&(?:#x([\da-f]+)|#(\d+)|([a-z]\w*));?/gi, (all, hex, dec, name) => {
+  if (name) return NAMED[name] ?? NAMED[name.toLowerCase()] ?? all;
+  const n = hex ? parseInt(hex, 16) : +dec;
+  return WIN[n] ?? (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '');
+});
+
+const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<[!?][^>]*>|<(\/?)([A-Za-z][\w:.-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+|<)/g;
+export function* scan(source) {
+  for (const m of source.matchAll(TOKEN)) {
+    if (m[3]) {
+      yield [m[2] ? 'close' : 'open', m[3], m[4]];
+      if (m[5] && !m[2]) yield ['close', m[3], ''];
+    } else if (m[1] !== undefined) yield ['text', m[1]];
+    else if (m[6]) yield ['text', decode(m[6])];
+  }
+}
+
+export function attr(raw, name) {
+  const m = raw && new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(raw);
+  return m ? decode(m[1] ?? m[2] ?? m[3]) : null;
+}
+export const tidy = (s) => s.replace(/[ \t\r\n\f\v\u00a0\u2002-\u200a\u202f\u3000]+/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '').trim();

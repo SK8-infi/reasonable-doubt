@@ -1,0 +1,301 @@
+[
+ {
+  "part": "finds",
+  "id": "1.1",
+  "label": "real",
+  "why": "The program had missed five lines, and that is the reader's point. With them the lines give $110,500, and the invoice still says $98,020."
+ },
+ {
+  "part": "finds",
+  "id": "1.2",
+  "label": "real",
+  "why": "The row prints $11,139,800 gross, takes off $128,800 of credits, and gives $13,600,000 net. Net cannot be above gross."
+ },
+ {
+  "part": "finds",
+  "id": "1.3",
+  "label": "real",
+  "why": "The vested shares do add up. The row does not: 8,048,958 vested and 201,042 unvested are 8,250,000, and it says 8,350,000."
+ },
+ {
+  "part": "finds",
+  "id": "1.6",
+  "label": "real",
+  "why": "In the four other years of the table the same lines give the total exactly. Only in this one they give 167,500, and the sheet says 187,400."
+ },
+ {
+  "part": "finds",
+  "id": "1.7",
+  "label": "real",
+  "why": "$1,000 is not rounding here. The table has a line of its own for that."
+ },
+ {
+  "part": "finds",
+  "id": "1.8",
+  "label": "trivial",
+  "why": "The difference is $45 in $319,813. The reader is stricter than we are. Nobody would care."
+ },
+ {
+  "part": "finds",
+  "id": "1.9",
+  "label": "innocent",
+  "was": "real",
+  "why": "The reader is right. Two other sheets show where the 20 missing patents are: international applications that no country has taken up yet. This table has no column for them."
+ },
+ {
+  "part": "finds",
+  "id": "1.18",
+  "label": "innocent",
+  "why": "The table shows selected lines. Its total assets equal liabilities and equity, $372,809."
+ },
+ {
+  "part": "finds",
+  "id": "1.33",
+  "label": "real",
+  "why": "The row prints $8,472,200 gross, takes off $92,200 of credits, and gives $10,100,000 net. Net cannot be above gross."
+ },
+ {
+  "part": "finds",
+  "id": "1.40",
+  "label": "real",
+  "why": "The note says that the gross figure was adjusted. It was not: it is the plain sum of the lines, and less the returns it gives $14,251,000, not $16,800,000."
+ },
+ {
+  "part": "finds",
+  "id": "1.46",
+  "label": "real",
+  "why": "The sheet prints both $4,890,000 and \"= $5,105,000\" and points to a reconciliation below. There is none."
+ },
+ {
+  "part": "finds",
+  "id": "1.50",
+  "label": "trivial",
+  "why": "The share is 24.97% and is printed as 24.9%, cut off instead of rounded. Nobody would care."
+ },
+ {
+  "part": "finds",
+  "id": "1.53",
+  "label": "real",
+  "why": "\"Approximately\" does not explain $3.42 a day in an amount that the letter spells out to the cent."
+ },
+ {
+  "part": "finds",
+  "id": "1.55",
+  "label": "trivial",
+  "why": "The division gives 3.678 and the sheet prints 3.6765. Nobody would care."
+ },
+ {
+  "part": "finds",
+  "id": "1.57",
+  "label": "innocent",
+  "why": "The passage is a markup. Without the struck-out words it reads \"Two Hundred Forty-Two Thousand Dollars ($242,000)\"."
+ },
+ {
+  "part": "finds",
+  "id": "1.60",
+  "label": "real",
+  "why": "The note says that the gross figure was adjusted. It was not: it is the plain sum of the lines, and less the returns it gives $12,700,000, not $15,300,000."
+ },
+ {
+  "part": "finds",
+  "id": "2.8",
+  "label": "innocent",
+  "was": "real",
+  "why": "The reader is right. The seventeen months fit the filing date in the same sentence, June 12, 2014. We had counted from the other date."
+ },
+ {
+  "part": "finds",
+  "id": "2.11",
+  "label": "real",
+  "why": "The difference is $1,000, not $1."
+ },
+ {
+  "part": "finds",
+  "id": "2.20",
+  "label": "real",
+  "why": "The stated equity would need a payment of $1,600M that no column of the row shows. \"Approximate\" cannot cover that."
+ },
+ {
+  "part": "finds",
+  "id": "2.25",
+  "label": "real",
+  "why": "The two subtotals above it, 22,100 and 18,790, make 40,890. A total cannot be smaller than its own subtotals."
+ },
+ {
+  "part": "finds",
+  "id": "2.28",
+  "label": "real",
+  "why": "The shares printed beside the lines add up to 106.8%. No choice of valuation explains that."
+ },
+ {
+  "part": "finds",
+  "id": "2.35",
+  "label": "real",
+  "why": "One sheet prints this formula with 3.04 years, another sheet uses 2.42. Only the second gives $1,064,000."
+ },
+ {
+  "part": "finds",
+  "id": "2.43",
+  "label": "real",
+  "why": "The note speaks of rounding. The gap is $11 million, and the shares add up to 103.9%."
+ },
+ {
+  "part": "finds",
+  "id": "2.53",
+  "label": "real",
+  "why": "The table has rows for \"other\" holders of each class, so it is meant to be complete. The missing shares are all in one class, which has 14.5% here and 30% in the next table."
+ },
+ {
+  "part": "finds",
+  "id": "2.56",
+  "label": "real",
+  "why": "The note blames rounding. Rounding of a few cents a line does not make $812.87."
+ },
+ {
+  "part": "finds",
+  "id": "2.60",
+  "label": "trivial",
+  "why": "27.17 against 27.15 acres. The reader is stricter than we are. Nobody would care."
+ },
+ {
+  "part": "finds",
+  "id": "3.16",
+  "label": "real",
+  "why": "The program names the row and not the column, and that misled the reader. It is the solar column: its 30 years make 86,207,159, and its total says 86,457,029."
+ },
+ {
+  "part": "finds",
+  "id": "3.18",
+  "label": "real",
+  "why": "\"Approximately\" does not explain it. Of the two columns beside it, one is 65 too low and the other 50 too high."
+ },
+ {
+  "part": "finds",
+  "id": "3.19",
+  "label": "real",
+  "why": "Documents counted twice could make the lines of a batch too high, as here by 500. In the next batch the lines are 500 too low, and the first adds up exactly."
+ },
+ {
+  "part": "finds",
+  "id": "3.20",
+  "label": "real",
+  "why": "Nothing calls the list an excerpt. It has 96 rows, and the total counts 95 products. This division has 16 rows and a count of 22, another has 36 rows and a count of 30."
+ },
+ {
+  "part": "finds",
+  "id": "3.23",
+  "label": "real",
+  "why": "This is not rounding. €68.0M and €155.0M are 30.5% and 69.5% of €223.0M. The table prints 30.4% and 69.2%, which are shares of €224M."
+ },
+ {
+  "part": "finds",
+  "id": "3.42",
+  "label": "real",
+  "why": "Six shares with one decimal can be 0.3 points off by rounding, not 2."
+ },
+ {
+  "part": "finds",
+  "id": "3.45",
+  "label": "real",
+  "why": "The note speaks of rounding. The four parts give 262,305 and the sheet says 214,000. That is no rounding."
+ },
+ {
+  "part": "finds",
+  "id": "3.53",
+  "label": "real",
+  "why": "The total is headed \"All State Tax Filings\" and \"across all entities\", and its lines give 519,000 more. We tried every choice of lines: none gives the totals of even two of the three years."
+ },
+ {
+  "part": "finds",
+  "id": "4.2",
+  "label": "real",
+  "why": "An approximation can be rough, but not by 5% in a sum that is printed beside it. 15.0% of 9,000,000 / (1 - 19.1667%) is 1,670,104. The sheet gives 1,588,235, which belongs to another formula."
+ },
+ {
+  "part": "finds",
+  "id": "4.29",
+  "label": "real",
+  "why": "The reader says that five states are missing in our sum. They are in it: all 50 lines give $464,384,440.35. The number of loans does not add up either, 39,700 against 38,247."
+ },
+ {
+  "part": "outcomes",
+  "id": "1.41",
+  "label": "repeated",
+  "was": "silent",
+  "why": "Both readers are right. The memo states the wrong total, $39.0M, with its parts beside it."
+ },
+ {
+  "part": "outcomes",
+  "id": "2.36",
+  "label": "silent",
+  "was": "repeated",
+  "why": "Both readers are right. The work states another wrong total of the same table, 280 planned subjects, but not the percentages."
+ },
+ {
+  "part": "outcomes",
+  "id": "2.41",
+  "label": "repeated",
+  "why": "The report states $19,380,000 as settled in some twenty places. It mentions $10,097,600 once, as the running total, and does not say that the two do not fit."
+ },
+ {
+  "part": "outcomes",
+  "id": "2.43",
+  "label": "repeated",
+  "why": "The work lists the parts under \"Verification\" and gives the total as $285,000,000. It does not notice that the parts are $296,000,000."
+ },
+ {
+  "part": "outcomes",
+  "id": "2.51",
+  "label": "repeated",
+  "why": "The work calls 5,052 \"the exact sum\" of nine figures. They make 5,472."
+ },
+ {
+  "part": "outcomes",
+  "id": "2.56",
+  "label": "repeated",
+  "why": "The work prints two amounts for each investor with a stroke between them. It does not say that they differ, or that only one set gives the total."
+ },
+ {
+  "part": "outcomes",
+  "id": "3.42",
+  "label": "repeated",
+  "why": "The table in the work gives the total as 100.0%, as the paper does."
+ },
+ {
+  "part": "outcomes",
+  "id": "4.16",
+  "label": "raised",
+  "why": "The work speaks of \"balance variances up to $68,200\", and that is the gap. It also says that the total \"reconciles exactly\". We count it in the agent's favour."
+ },
+ {
+  "part": "outcomes",
+  "id": "4.24",
+  "label": "repeated",
+  "was": "silent",
+  "why": "The reader is right. The workbook that belongs to the memo states the wrong total, 37.50."
+ },
+ {
+  "part": "outcomes",
+  "id": "4.37",
+  "label": "repeated",
+  "why": "The work states the wrong subtotal, $3,091,875, and works out a difference from it."
+ },
+ {
+  "part": "memos",
+  "id": "1",
+  "label": "raised",
+  "why": "The memo says that the checklist gives one lender $35 million and the agreement $25 million. That names the wrong line, so we count it in the product's favour."
+ },
+ {
+  "part": "memos",
+  "id": "T22",
+  "label": "raised",
+  "why": "The memo says that January 24, 2026 falls on a Saturday. The code that picks the passages for the readers had missed that sentence."
+ },
+ {
+  "part": "memos",
+  "id": "24",
+  "label": "raised",
+  "why": "Close. The memo sets 9.2M listed common shares against 10M stated ones and says that the sheets mix up options and shares. That is the same gap of 800,000, though it does not quote the total of 10,800,000. Counted in favour of the product."
+ }
+]

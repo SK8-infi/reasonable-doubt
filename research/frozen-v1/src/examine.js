@@ -1,0 +1,62 @@
+// Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
+import { verify } from './kernel.js';
+import { quantities } from './quantity.js';
+import { wordsAgainstDigits, impossibleRanges } from './checks/figures.js';
+import { tableArithmetic } from './checks/tables.js';
+import { writtenOut, sentenceArithmetic } from './checks/prose.js';
+import { calendar, termLength, countedDays } from './checks/dates.js';
+import { deadReferences, missingAttachments, doubleDefinitions, leftovers } from './checks/structure.js';
+import { legalForms, spellings } from './checks/names.js';
+import { alteredQuotes } from './checks/quotes.js';
+
+export const CHECKS = { wordsAgainstDigits, impossibleRanges, tableArithmetic, writtenOut, sentenceArithmetic, countedDays, calendar, termLength, deadReferences, missingAttachments, doubleDefinitions, leftovers };
+const RANK = { proved: 0, if: 1, argued: 2 };
+/** Doubts about the state of the papers rather than what they say. Reports list them apart. */
+export const housekeeping = (d) => ['blank', 'file-fact'].includes(d.rule) || (d.rule === 'no-such-part' && d.proof.kind !== 'section') || (d.rule === 'defined-twice' && d.weight < 90) || (d.rule === 'two-spellings' && d.weight < 50);
+
+/** Doubts that need no AI. `files` is a list of { name, blocks, facts }. A `draft` is checked against them. */
+export function examine(files, { draft } = {}) {
+  const tally = { files: files.length, passages: 0, figures: 0, words: 0, sums: 0, dates: 0, references: 0, definitions: 0, quotes: 0 }, raw = [];
+  for (const f of files) {
+    tally.passages += f.blocks.length;
+    for (const b of f.blocks) tally.figures += quantities(b.text, { table: !!b.cells }).length;
+    for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
+  }
+  raw.push(...legalForms(files), ...spellings(files));
+  const found = settle(raw, files);
+  if (draft) {
+    // What the draft copies from the sources is already covered there.
+    const copied = (d) => d.exhibits.every((e) => { const m = e.mark ?? [], t = m.length ? e.quote.slice(Math.min(...m.map((x) => x[0])), Math.max(...m.map((x) => x[1]))) : e.quote; return t.length > 8 && files.some((f) => f.blocks.some((b) => b.text.includes(t))); });
+    // A memo may mention exhibits and sections of other papers, and may leave blanks to be filled in.
+    const own = Object.values(CHECKS).filter((c) => ![leftovers, deadReferences, missingAttachments].includes(c)).flatMap((check) => [...check(draft, files, tally)]).filter((d) => !copied(d));
+    found.draft = settle([...alteredQuotes(draft, files, tally), ...own], [...files, draft]).doubts;
+  }
+  return { ...found, checked: tally };
+}
+
+const SIDES = { 'words-digits': { w: 0, d: 1 }, 'same-quantity': { a: 0, b: 1 }, 'empty-range': { min: 0, max: 1 }, 'date-shift': { period: 0, to: 1 }, 'day-count': { n: 1 }, weekday: { date: 1 } };
+/** Marks the figures of a proof in its exhibits. Each mark is [start, end, part]: 0 and 1 are the two sides that clash, 2 is a figure used in the working. */
+function marked(d) {
+  const figures = Object.entries(d.proof?.figures ?? {}), out = d.exhibits.map((e) => ({ ...e, mark: [] }));
+  for (const [name, f] of figures) {
+    const e = out[f.exhibit], here = quantities(e.quote, { table: / \| /.test(e.quote) }).filter((x) => x.raw.trim() === f.raw.trim())[f.nth ?? 0], a = here?.start ?? e.quote.indexOf(f.raw);
+    if (a >= 0) e.mark.push([a, a + (here ? here.end - here.start : f.raw.length), SIDES[d.rule]?.[name] ?? (name === d.proof.stated ? 1 : 2)]);
+  }
+  if (d.rule === 'weekday') { const a = out[0].quote.toLowerCase().indexOf(d.proof.weekday.toLowerCase()); if (a >= 0) out[0].mark.unshift([a, a + d.proof.weekday.length, 0]); }
+  return out.map((e, i) => (e.mark.length ? e : { ...e, mark: (d.exhibits[i].mark ?? []).map(([a, b, part]) => [a, b, part ?? (d.exhibits.length === 2 ? i : 0)]) }));
+}
+
+/** The kernel decides. Returns the doubts that hold, best first, and what was thrown away and why. */
+export function settle(raw, files) {
+  const doubts = [], rejected = [], seen = new Set();
+  for (const d of raw) {
+    const v = verify(d, files);
+    if (!v.ok) { rejected.push({ ...d, why: v.why }); continue; }
+    const key = `${d.rule}|${d.exhibits.map((e) => `${e.file}@${e.at}`).sort().join('|')}|${d.grade === 'argued' || v.grade === 'argued' ? d.title : v.shown}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    doubts.push({ ...d, exhibits: marked(d), title: d.title ?? v.shown, grade: v.grade, shown: v.shown });
+  }
+  doubts.sort((a, b) => RANK[a.grade] - RANK[b.grade] || (b.weight ?? 0) - (a.weight ?? 0));
+  return { doubts: doubts.map((d, i) => ({ ...d, id: `D${i + 1}` })), rejected };
+}

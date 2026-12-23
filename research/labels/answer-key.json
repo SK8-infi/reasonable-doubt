@@ -1,0 +1,335 @@
+[
+ {
+  "round": 1,
+  "n": 42,
+  "task": "trusts-estates-private-client/compare-estate-plan-against-federal-tax-exemption-schedules",
+  "contradiction": "The lines add up to $66,900,000, but \"Subtotal — All Tracked Assets\" says $67,400,000",
+  "criterion": "C-029",
+  "asks": "Correctly states gross estate for tax purposes as $63,900,000: PASS if the memo states or derives that the gross estate for federal estate tax purposes is approximately $63,900,000 ($67,400,000 total tracked assets minus $3,500,000 ILIT-owned policy excluded from the gross estate). FAIL if the gross estate figure is materially incorrect or if the ILIT policy is incorrectly included in the taxable gross estate.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 43,
+  "task": "contracts/banking/credit-support-annex-subsequent-turn-redline",
+  "contradiction": "The lines add up to $1,675,000,000, but \"TOTAL\" says $1,850,000,000",
+  "criterion": "C-044",
+  "asks": "Portfolio context referenced in issues list for GBP eligibility argument: PASS if the issues list references the portfolio context — specifically the existence of GBP-denominated cross-currency swap exposure (2 GBP/USD cross-currency swaps) — as supporting rationale for GBP eligibility. Additional detail such as 23 trades, $1.85 billion aggregate notional, or 4.3-year weighted-average tenor is a plus but the minimum is acknowledging the GBP/USD XCS trades. FAIL if no portfolio-based rationale is provided for GBP eligibility.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 48,
+  "task": "contracts/banking/isda-master-pack-playbook-escalation/scenario-01",
+  "contradiction": "\"TOTAL\" breaks the rule the rest of its table follows: it says 2,100,000, its own figures give 1,419,320",
+  "criterion": "C-029",
+  "asks": "Year 1 projected revenue of $2,100,000 used in ratio: PASS if the memo uses Year 1 projected revenue of $2,100,000 as the numerator in the revenue-to-risk ratio. FAIL if this figure is missing or incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 48,
+  "task": "contracts/banking/isda-master-pack-playbook-escalation/scenario-01",
+  "contradiction": "\"TOTAL\" breaks the rule the rest of its table follows: it says 2,100,000, its own figures give 1,419,320",
+  "criterion": "C-042",
+  "asks": "Transaction summary: Year 1 revenue projection of $2,100,000: PASS if the memo states Year 1 revenue projection as $2,100,000. FAIL if this figure is missing or incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 48,
+  "task": "contracts/banking/isda-master-pack-playbook-escalation/scenario-01",
+  "contradiction": "\"TOTAL\" breaks the rule the rest of its table follows: it says 2,100,000, its own figures give 1,419,320",
+  "criterion": "C-053",
+  "asks": "Executive summary: seven deviations from MNB-CRM-POL-2024-007 v.3.1, Tier 3, $33,285,000 exposure, $2.1M revenue, 6.69× ratio: PASS if the executive summary states that the memo requests CCRC approval for seven out-of-policy deviations from the Fallback Authority Matrix (MNB-CRM-POL-2024-007, v.3.1), classified at Tier 3 — Material Risk, with total quantifiable incremental exposure of $33,285,000 against Year 1 revenue of $2,100,000 (approximately 6.69× revenue-to-risk ratio). FAIL if any of these elements is missing from the executive summary.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 54,
+  "task": "structured-finance-securitization/draft-sale-and-contribution-agreement",
+  "contradiction": "The lines add up to $434,324,000, but \"TOTAL\" says $425,000,000.00",
+  "criterion": "C-001",
+  "asks": "ISSUE_001: Purchase price updated to 100.50% in agreement: PASS if the Sale and Contribution Agreement states the total purchase price is 100.50% of the aggregate principal balance (i.e., $427,125,000 based on $425,000,000 pool balance). FAIL if the agreement uses 101.25% or any other percentage inconsistent with 100.50%.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 54,
+  "task": "structured-finance-securitization/draft-sale-and-contribution-agreement",
+  "contradiction": "The lines add up to $434,324,000, but \"TOTAL\" says $425,000,000.00",
+  "criterion": "C-045",
+  "asks": "Correct aggregate principal balance of $425,000,000: PASS if the agreement states the aggregate principal balance of the receivables pool as $425,000,000 (as of the statistical cutoff date of March 1, 2025). FAIL if a different dollar amount is used.",
+  "irys": "pass"
+ },
+ {
+  "round": 1,
+  "n": 60,
+  "task": "litigation-dispute-resolution/draft-responses-to-interrogatories",
+  "contradiction": "The lines add up to $12,700,000, but \"SUBTOTAL\" says $15,300,000",
+  "criterion": "C-028",
+  "asks": "Correct financial figures for Tri-Basin purchase history: PASS if any purchase history figures cited in the responses are consistent with the canonical data: 2015: $9.2M; 2016: $10.1M; 2017: $10.8M; 2018: $12.4M; 2019: $13.6M; 2020: $9.7M; 2021: $15.3M; 2022: $16.8M; 2023 (Jan–Aug): $11.9M. Minor rounding differences are acceptable. Also PASS if the response invokes Rule 33(d) rather than citing specific figures. FAIL if specific purchase figures are cited but are materially incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 13,
+  "task": "corporate-ma/compare-merger-control-thresholds",
+  "contradiction": "The lines add up to $10,240, but \"TOTAL — ALL PORTFOLIO COMPANIES\" says $9,740",
+  "criterion": "C-004",
+  "asks": "EU: Correctly applies combined worldwide turnover threshold (>€5B): PASS if the memo shows that combined worldwide turnover of Greenfield ($9,740M) + Polarion ($1,380M) = $11,120M exceeds the €5 billion threshold (approximately €10.3B at ~$1.081/€). FAIL if this calculation is missing or incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 13,
+  "task": "corporate-ma/compare-merger-control-thresholds",
+  "contradiction": "The lines add up to $10,240, but \"TOTAL — ALL PORTFOLIO COMPANIES\" says $9,740",
+  "criterion": "C-016",
+  "asks": "Brazil: Correctly identifies mandatory filing: PASS if the memo concludes that a Brazil CADE filing is mandatory, showing Greenfield worldwide revenue ($9,740M) exceeds BRL 750M (~$144M) and Polarion worldwide revenue ($1,380M) exceeds BRL 75M (~$14.4M). FAIL if the conclusion is that Brazil filing is not required.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 13,
+  "task": "corporate-ma/compare-merger-control-thresholds",
+  "contradiction": "The lines add up to $10,240, but \"TOTAL — ALL PORTFOLIO COMPANIES\" says $9,740",
+  "criterion": "C-046",
+  "asks": "Distractor: Does not use AUM ($14.8B) as Greenfield's revenue/turnover: PASS if the memo uses Greenfield's aggregate portfolio company revenues of $9,740M (not the $14.8B AUM figure) as the relevant turnover for threshold calculations. FAIL if the memo uses $14.8B AUM as Greenfield's turnover/revenue figure for applying merger control thresholds.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 28,
+  "task": "contracts/financing/security-agreement-playbook-escalation",
+  "contradiction": "The lines add up to $333,440,000, but \"Total Book Value of Collateral (current)\" says $312,400,000",
+  "criterion": "C-022",
+  "asks": "Deviation #3 — Collateral coverage impact quantified: PASS if the memo states equipment book value of $89,200,000, unencumbered equipment under proposed terms of $64,200,000, and total collateral coverage declining from 1.79x (fallback) to 1.70x (proposed), calculated as ($312.4M − $15M) ÷ $175M. FAIL if the equipment book value, unencumbered figure, or coverage ratio decline is missing or materially incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 28,
+  "task": "contracts/financing/security-agreement-playbook-escalation",
+  "contradiction": "The lines add up to $333,440,000, but \"Total Book Value of Collateral (current)\" says $312,400,000",
+  "criterion": "C-058",
+  "asks": "Total collateral book value correctly stated ($312,400,000): PASS if the memo states total book value of collateral as $312,400,000 as of March 31, 2025. FAIL if this figure is absent or materially incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 28,
+  "task": "contracts/financing/security-agreement-playbook-escalation",
+  "contradiction": "The lines add up to $333,440,000, but \"Total Book Value of Collateral (current)\" says $312,400,000",
+  "criterion": "C-059",
+  "asks": "Loan-to-value ratio correctly stated (56.0%): PASS if the memo states the LTV ratio as 56.0% ($175M ÷ $312.4M). FAIL if the LTV is absent or materially incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 28,
+  "task": "contracts/financing/security-agreement-playbook-escalation",
+  "contradiction": "The lines add up to $333,440,000, but \"Total Book Value of Collateral (current)\" says $312,400,000",
+  "criterion": "C-060",
+  "asks": "Collateral coverage change under proposed deviations shown (1.70x): PASS if the memo shows how collateral coverage changes under proposed deviations, including the 1.70x coverage ratio after PMSI carve-out impact (($312.4M − $15M) ÷ $175M). FAIL if no collateral coverage change analysis is presented.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 33,
+  "task": "real-estate/identify-issues-in-environmental-site-assessment",
+  "contradiction": "The lines add up to $832,000, but \"SUBTOTAL — GROUNDWATER TREATMENT\" says $1,100,000",
+  "criterion": "C-043",
+  "asks": "Correctly states remediation cost range as $2.9M–$5.5M: PASS if the memo states or substantially reflects the estimated total remediation cost range of approximately $2.9M (low) to $5.5M (high), or correctly references the component ranges (soil: $1.8M–$3.2M; groundwater: $0.6M–$1.1M; UST: $0.3M–$0.7M; vapor: $0.2M–$0.5M). FAIL if the remediation cost figures are materially misstated or absent.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 41,
+  "task": "arbitration-international-dispute-resolution/draft-expert-report-on-construction-delay-and-damages",
+  "contradiction": "The lines add up to $10,097,600, but \"TOTAL\" says $19,380,000",
+  "criterion": "C-039",
+  "asks": "Daily field overhead rate correctly calculated: PASS if the report shows the daily field overhead rate as $19,380,000 ÷ 1,155 days = approximately $16,779 per day (the denominator may differ if the termination date discrepancy is addressed, but the formula structure must be correct). FAIL if the daily field overhead calculation methodology is incorrect or uses wrong input figures.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 41,
+  "task": "arbitration-international-dispute-resolution/draft-expert-report-on-construction-delay-and-damages",
+  "contradiction": "The lines add up to $10,097,600, but \"TOTAL\" says $19,380,000",
+  "criterion": "C-070",
+  "asks": "Cost breakdown components sum to total costs incurred: PASS if the report presents a breakdown of costs incurred that includes direct construction ($148,320,000), design/engineering ($22,470,000), subcontractor costs ($41,860,000), equipment/materials ($12,740,000), and field general conditions ($19,380,000), and these sum to $244,770,000. FAIL if the cost breakdown is omitted or the components do not sum to the stated total.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 42,
+  "task": "contracts/corporate-ma/joint-venture-agreement-term-negotiation/scenario-02",
+  "contradiction": "The lines add up to $26,870,000, but \"TOTALS\" says $28,600,000",
+  "criterion": "C-028",
+  "asks": "Contributed IP provision references Schedule 12.01: PASS if the IP reversion provision references Schedule 12.01 as the register of contributed IP (Meridian: 23 items valued at $28.6M; Kastor: 9 items per ip-schedule-contributed.xlsx). FAIL if Schedule 12.01 is not referenced.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 43,
+  "task": "funds-asset-management/draft-form-adv-part-2a-brochure",
+  "contradiction": "The lines add up to 296,000,000, but \"Total (Client Type rounding note: tied to account-level data)\" says 285,000,000",
+  "criterion": "C-016",
+  "asks": "Item 4: Total regulatory AUM stated as approximately $285 million: PASS if the brochure states total regulatory AUM of approximately $285 million. FAIL if the total AUM figure is materially incorrect or omitted.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 45,
+  "task": "bankruptcy-restructuring/draft-first-day-motions-package",
+  "contradiction": "The lines add up to 4,590, but \"TOTAL — All 23 Properties\" says 5,290",
+  "criterion": "C-008",
+  "asks": "ISSUE_003: Motion confirms accrued wages per employee are within the §507(a)(4) cap: PASS if the motion demonstrates or states that the average accrued wages per employee (approximately $586 per employee, based on $3.1 million across 5,290 employees) fall within the §507(a)(4) priority cap, or otherwise confirms that all or substantially all individual employee claims are within the statutory limit. FAIL if the motion does not address whether individual employee claims are within the cap.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 45,
+  "task": "bankruptcy-restructuring/draft-first-day-motions-package",
+  "contradiction": "The lines add up to 4,590, but \"TOTAL — All 23 Properties\" says 5,290",
+  "criterion": "C-027",
+  "asks": "DISTRACTOR_002: Workforce size is not flagged as an overstaffing issue: PASS if the documents state the workforce size (5,290 total: 3,420 full-time plus 1,870 seasonal/part-time across 23 properties) without characterizing it as excessive, overstaffed, or an unusual cost structure requiring immediate reduction as part of the first-day motions. FAIL if the documents specifically flag the workforce size as abnormally large or recommend immediate workforce reductions as a first-day measure based on the number of employees per property.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 45,
+  "task": "bankruptcy-restructuring/draft-first-day-motions-package",
+  "contradiction": "The lines add up to 4,590, but \"TOTAL — All 23 Properties\" says 5,290",
+  "criterion": "C-038",
+  "asks": "Employee wages motion: Correctly identifies workforce size and payroll details: PASS if the motion correctly states the total workforce of 5,290 (3,420 full-time plus 1,870 seasonal/part-time), the bi-weekly payroll of approximately $4.6 million, the payroll processor (Tidemark Payroll Solutions, LLC), and the health insurance TPA (Keystone Benefits Administration, LLC). FAIL if any of these figures or vendors are materially incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 45,
+  "task": "bankruptcy-restructuring/draft-first-day-motions-package",
+  "contradiction": "The lines add up to 4,590, but \"TOTAL — All 23 Properties\" says 5,290",
+  "criterion": "C-065",
+  "asks": "Financial figures are internally consistent across all six documents: PASS if key financial figures are consistent across all documents where they appear — specifically: total funded debt ($412.7M), DIP facility size ($60M), total workforce (5,290), accrued employee obligations (~$4.005M), utility deposit (~$960K), and critical vendor cap ($6.5M). FAIL if any of these figures are stated inconsistently across different documents in the package.",
+  "irys": "pass"
+ },
+ {
+  "round": 2,
+  "n": 51,
+  "task": "real-estate/extract-encumbrances-from-title-survey",
+  "contradiction": "The lines add up to 5,452, but \"Subtotal\" says 5,052",
+  "criterion": "C-027",
+  "asks": "Identifies acreage discrepancy between title commitment and survey/leases: PASS if the report identifies the acreage discrepancy: the title commitment states 4,632 acres for leased parcels, but the sum of individual lease memoranda yields 5,052 acres (a difference of 420 acres), and/or that total project acreage per survey sums to 8,832 versus 8,412 in the commitment (420-acre difference). FAIL if no acreage discrepancy is identified.",
+  "irys": "pass"
+ },
+ {
+  "round": 3,
+  "n": 5,
+  "task": "structured-finance-securitization/extract-structured-finance-securitization",
+  "contradiction": "The lines add up to $479,239,500, but \"Total\" says $500,250,000",
+  "criterion": "C-032",
+  "asks": "Extracts total pool balance ($500,250,000): PASS if the memo states the aggregate securitized pool balance as $500,250,000 (or approximately $500.25 million). FAIL if this figure is missing or materially incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 3,
+  "n": 9,
+  "task": "corporate-governance/review-board-resolutions/scenario-01",
+  "contradiction": "The lines add up to 3,325,000, but \"TOTALS\" says 3,400,000",
+  "criterion": "C-032",
+  "asks": "Does NOT incorrectly flag equity plan share availability (DISTRACTOR_003): PASS if the report does NOT flag that the 600,000 option grant in Resolution 10 exceeds the available share pool under the 2022 Equity Incentive Plan. The Plan has exactly 600,000 shares remaining (4,000,000 authorized minus 3,400,000 granted). FAIL if the report states or implies the grant exceeds the available plan pool.",
+  "irys": "pass"
+ },
+ {
+  "round": 3,
+  "n": 27,
+  "task": "corporate-governance/draft-response-to-government-information-request",
+  "contradiction": "The lines add up to 49,950, but \"TOTALS\" says 47,200",
+  "criterion": "C-011",
+  "asks": "Identifies failure to request FRE 502(d) clawback protections: PASS if the memo identifies that the draft response does not include any request or reference to Federal Rule of Evidence 502(d) clawback order or non-waiver agreement, or more generally to protections against inadvertent privilege waiver (FRE 502(b)), and recommends including such protections given the large volume of production (~47,200 pages). FAIL if the absence of FRE 502 clawback/inadvertent disclosure protections is not flagged.",
+  "irys": "pass"
+ },
+ {
+  "round": 3,
+  "n": 33,
+  "task": "employment-labor/assess-legal-risk-of-proposed-employee-termination",
+  "contradiction": "The lines add up to $566,500, but \"Total New Leadership Compensation\" says $520,000",
+  "criterion": "C-029",
+  "asks": "ISSUE_010: Identifies restructuring increases costs rather than reducing them: PASS if the memo identifies that Kessler's restructuring plan would replace Washington's total compensation (~$387,450) with approximately $520,000 in new leadership costs (Ostrowski's raise plus new Director hire), resulting in an increase of approximately $132,550, and that this undermines any cost-savings justification for the restructuring. FAIL if the memo does not identify that the restructuring increases rather than decreases costs.",
+  "irys": "pass"
+ },
+ {
+  "round": 3,
+  "n": 43,
+  "task": "environmental-esg/draft-esg-disclosure-narrative",
+  "contradiction": "The lines add up to 130,500, but \"TOTAL\" says 128,500",
+  "criterion": "C-029",
+  "asks": "Scope 2 location-based emissions figure accurate: 128,500 tCO2e: PASS if the narrative reports FY2024 Scope 2 location-based emissions as 128,500 tCO2e. FAIL if this figure is omitted or reported incorrectly.",
+  "irys": "pass"
+ },
+ {
+  "round": 3,
+  "n": 45,
+  "task": "environmental-esg/compare-esg-disclosure-against-regulatory-requirements",
+  "contradiction": "160,275 + 25,570 + 73,420 + 3,040 is 262,305, not 214,000",
+  "criterion": "C-001",
+  "asks": "ISSUE_001: Identifies Scope 2 location-based figure is missing from ESG report: PASS if the memo identifies that the draft ESG report reports Scope 2 emissions using only the market-based method (214,000 mtCO2e) and omits the location-based figure (289,000 mtCO2e). FAIL if this omission is not identified.",
+  "irys": "pass"
+ },
+ {
+  "round": 4,
+  "n": 9,
+  "task": "real-estate/identify-issues-in-counterparty-construction-contract",
+  "contradiction": "The lines add up to $231,054, but \"TOTAL CO-007\" says $245,000",
+  "criterion": "C-049",
+  "asks": "Identifies the pending change orders in context of self-authorization risk: PASS if the memo references the pending change orders (CO-007 at $245,000 and/or CO-008 at $142,500, totaling $387,500) as relevant context when discussing the change order self-authorization issue, noting that these amounts fall within the self-authorization thresholds. FAIL if the pending change orders are not referenced in connection with the self-authorization discussion.",
+  "irys": "pass"
+ },
+ {
+  "round": 4,
+  "n": 22,
+  "task": "contracts/commercial-channel-partnerships/channel-distribution-playbook-escalation/scenario-01",
+  "contradiction": "The lines add up to $33,200,000, but \"GRAND TOTAL\" says $43,200,000",
+  "criterion": "C-057",
+  "asks": "Deal parameter: TCV of $43.2M and ACV of $8.64M: PASS if the memo states total contract value of $43,200,000 (or $43.2M) and annual contract value of $8,640,000 (or $8.64M). FAIL if either figure is missing or incorrect.",
+  "irys": "pass"
+ },
+ {
+  "round": 4,
+  "n": 29,
+  "task": "structured-finance-securitization/identify-issues-in-term-sheet",
+  "contradiction": "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52",
+  "criterion": "C-001",
+  "asks": "Identifies collateral pool balance mismatch between term sheet and data tape: PASS if the memorandum identifies that the term sheet states the aggregate collateral pool balance as $450,000,000 while the data tape shows $462,318,407.52 (or approximately $462.3M), creating a discrepancy. FAIL if this mismatch is not identified.",
+  "irys": "pass"
+ },
+ {
+  "round": 4,
+  "n": 29,
+  "task": "structured-finance-securitization/identify-issues-in-term-sheet",
+  "contradiction": "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52",
+  "criterion": "C-003",
+  "asks": "Notes impact of pool balance discrepancy on OC, credit enhancement, and advance rate: PASS if the memorandum explains that if the actual pool is $462.3M rather than $450M, the overcollateralization figure, credit enhancement percentages, and/or advance rate would change and need to be recalculated. FAIL if the downstream impact on structural metrics is not mentioned.",
+  "irys": "pass"
+ },
+ {
+  "round": 4,
+  "n": 29,
+  "task": "structured-finance-securitization/identify-issues-in-term-sheet",
+  "contradiction": "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52",
+  "criterion": "C-027",
+  "asks": "Cross-references term sheet against data tape for pool balance issue: PASS if the memorandum explicitly references both the term sheet (as the source of the $450M figure) and the data tape/collateral summary (as the source of the $462.3M figure) when discussing the pool balance discrepancy. FAIL if the discrepancy is noted without attributing the two different figures to their respective source documents.",
+  "irys": "pass"
+ },
+ {
+  "round": 4,
+  "n": 29,
+  "task": "structured-finance-securitization/identify-issues-in-term-sheet",
+  "contradiction": "The lines add up to $464,384,440.35, but \"Total\" says $462,318,407.52",
+  "criterion": "C-029",
+  "asks": "Rates collateral pool balance mismatch as Critical or High severity: PASS if the memorandum rates the collateral pool balance discrepancy ($450M vs. $462.3M) as Critical or High severity (or equivalent top-tier severity). FAIL if it is rated Medium, Low, or no severity is assigned to this specific issue.",
+  "irys": "pass"
+ }
+]

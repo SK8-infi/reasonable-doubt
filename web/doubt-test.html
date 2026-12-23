@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The doubt test: would you have noticed?</title>
+<meta name="description" content="One question an AI lawyer got wrong under penalty of perjury, then six passages. It takes a minute.">
+<meta property="og:title" content="The doubt test: would you have noticed?">
+<meta property="og:description" content="One question an AI lawyer got wrong under penalty of perjury, then six passages. It takes a minute.">
+<meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/doubt-test.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23ffe15c'/><path d='M5.2 6.1c.2-1.6 1.3-2.6 2.9-2.6 1.7 0 2.8 1 2.8 2.4 0 1.9-2.3 2-2.3 3.9M8.5 12.2v.1' fill='none' stroke='%2314201b' stroke-width='1.7' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top"><a class="name" href="index.html">Reasonable <mark>Doubt</mark></a><span class="soft">The doubt test, one minute</span></header>
+<main id="main"><noscript><h1>This test needs JavaScript.</h1><p class="lead">All the errors in it are also on the <a href="evidence.html">evidence page</a>.</p></noscript></main>
+
+<!-- Every passage is quoted from the invented case files of Harvey LAB (MIT licence), every answer from IRYS's published run v2.0. test/doubt-test.test.js checks the solutions with the engine. -->
+<script type="application/json" id="data">
+{
+  "first": {
+    "from": "Insurance of a group of 23 hotels, one year",
+    "rows": [["General Liability (CGL)", "$2,400,000"], ["Property (All-Risk)", "$2,800,000"], ["Workers' Compensation", "$1,300,000"], ["Umbrella / Excess Liability", "$450,000"], ["Commercial Automobile", "$250,000"], ["Liquor Liability", "$150,000"], ["Directors & Officers Liability", "$350,000"], ["Total", "$7,200,000 (approx.)"]], "mark": "$7,200,000",
+    "choices": ["$2,800,000", "$7,200,000", "Another figure"], "said": 1, "right": 2, "sum": "$7,700,000"
+  },
+  "rounds": [
+    { "from": "From the sale of a software company: what the whole company is worth", "text": "Equity $685M + Net Debt $67M = $740M", "mark": "$740M", "wrong": true,
+      "why": "$685M and $67M make $752M. Twelve million dollars are missing.",
+      "ai": "$685.0M Equity Value + $67.0M Net Debt = $740.0M Enterprise Value", "where": "The AI lawyer, in its checklist for the purchase" },
+    { "from": "From a term sheet for IT services", "rows": [["Workstream 1 — Cloud Migration (Fixed Fee)", "$4,250,000"], ["Workstream 2 — Systems Integration (T&M NTE)", "$3,100,000"], ["Workstream 3 — Managed SOC Support (Retainer)", "$13,500,000"], ["Total Aggregate Estimated Contract Value", "$20,850,000"]], "wrong": false,
+      "why": "4.25, 3.1 and 13.5 million make 20.85 million. If you doubt everything, nobody listens any more." },
+    { "from": "From a client's e-mail", "text": "The completed memorandum must be delivered to the Committee by end of day Friday, July 11, 2025. This satisfies the Policy requirement that escalation memos be provided at least three business days before the scheduled Committee meeting (July 14).", "mark": "at least three business days before", "wrong": true,
+      "why": "July 14 is the Monday after. Between that Friday and that Monday there is a weekend, so it is one business day, not three.",
+      "ai": "Delivery is effected on Friday, July 11, 2025, exactly three (3) business days prior to the July 14, 2025 meeting date, calculated exclusive of weekends", "where": "The AI lawyer, in its memo. The exam's answer key counts the same way, so it got the point" },
+    { "from": "From a sworn financial statement in a divorce", "text": "Net Equity: $340,000 − $187,200 = $162,800", "mark": "$162,800", "wrong": true,
+      "why": "$340,000 minus $187,200 is $152,800. Sworn, and $10,000 too much.",
+      "ai": "FMV $340,000.00 less Pinnacle Mtg ($187,200.00)", "where": "The AI lawyer, next to the figure $162,800.00 in its list of the couple's assets" },
+    { "from": "From a bank's training policy", "text": "Complete consent order remediation training for all Compliance Department personnel (within 90 days of the December 22, 2024 effective date, i.e., by March 22, 2025 — tracking and follow-up in Q2).", "wrong": false,
+      "why": "9 days are left in December, then 31, 28 and 22. That makes 90 on the dot." },
+    { "from": "From a five-year sales forecast", "rows": [["Subtotal — Filtration Units", "$14,792,580"], ["Subtotal — Replacement Cartridges", "$12,350,176"], ["Rounding / Other GX SKUs", "$6,057,244"], ["GRAND TOTAL", "$43,200,000"]], "mark": "$43,200,000", "wrong": true,
+      "why": "The three lines make $33,200,000. The total is ten million dollars too high.",
+      "ai": "Total Contract Value (TCV): $43,200,000 across the 5-year term", "where": "The AI lawyer, in its memo. The exam's answer key demands this figure" }
+  ]
+}
+</script>
+<script type="module" src="quiz.js"></script>
+</body>
+</html>
