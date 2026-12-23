@@ -2,8 +2,9 @@
 // cells.
 //
 // A table is kept as a list of bands until all its pages are known. A band is what stands between two drawn lines, or a
-// part of the page without such lines: { lines, walls, one, title, cut }. `walls` are the places of upright lines. `one`
-// says that drawn lines enclose the band, so that it should be one row. `cut` says that the page ended inside of it.
+// part of the page without such lines: { lines, walls, one, title, cut }. `walls` are the places of upright lines.
+// `one` says that drawn lines enclose the band, so that it should be one row. `cut` says that the page ended inside of
+// it.
 import { cellsOf, covered, isRow, middle, runsOf } from './line.js';
 
 /** Goes over all stretches from left to right and notes where no more than `may` of them lie above each other. */
@@ -44,8 +45,8 @@ function between(stretches, least, may = 0) {
   const { free, first, last } = sweep(stretches, least, may);
   if (!may) return free;
   if (first === null) return between(stretches, least);
-  // The first and the last columns can have text in only a few rows. Such text stands beside that of the next column. If
-  // not, it is a heading above figures that keep to the other side of their column.
+  // The first and the last columns can have text in only a few rows. Such text stands beside that of the next column.
+  // If not, it is a heading above figures that keep to the other side of their column.
   const beside = (own, from, to) => own.some(([, , i]) => stretches.some(([a, b, j]) => i === j && a < to && b > from));
   const before = stretches.filter(([, b]) => b <= first - least);
   const after = stretches.filter(([a]) => a >= last + least);
@@ -59,7 +60,8 @@ function between(stretches, least, may = 0) {
 }
 
 /**
- * The empty strips that run down through all these lines, as { from, to }. Up to `may` lines may run over a strip, as the
+ * The empty strips that run down through all these lines, as { from, to }. Up to `may` lines may run over a strip, as
+ * the
  * text of a cell does that is joined with its neighbours.
  */
 export const strips = (lines, least, may) =>
@@ -74,7 +76,9 @@ export const at = (strip, wall) => strip.from <= wall + 2 && strip.to >= wall - 
 /** The strips between the columns of a table. */
 export function columnsOf(bands) {
   const size = bands[0].lines[0].size;
-  const open = inCells(bands.filter((b) => !b.walls.length && !b.title).flatMap((b) => b.lines.filter((l) => !l.title)));
+  const open = inCells(
+    bands.filter((b) => !b.walls.length && !b.title).flatMap((b) => b.lines.filter((l) => !l.title))
+  );
   const rows = open.filter(isRow).length;
   const free = strips(open, 0.4 * size, rows < 4 ? 0 : Math.ceil(rows / 12));
   const walls = [];
@@ -129,13 +133,18 @@ function loses(a, b) {
 
 // ---- The cells of a line
 
-/** Sorts the text of a line into the columns of a table: { y, size, page, parts: Map of column to cell }. */
+/**
+ * Sorts the text of a line into the columns of a table: { y, size, page, parts: Map of column to cell }. `over` says
+ * that
+ * the text of a cell runs over the strip behind it.
+ */
 export function split(line, columns, walls) {
   const parts = new Map();
   const own = runsOf(line);
   const put = (c, k) => {
     const old = parts.get(k);
-    parts.set(k, old ? { ...old, end: c.end, text: `${old.text} ${c.text}` } : c);
+    const over = c.end > (columns[k]?.to ?? Infinity) - 1;
+    parts.set(k, old ? { ...old, end: c.end, over, text: `${old.text} ${c.text}` } : { ...c, over });
   };
   if (walls.length)
     for (let i = 0; i <= walls.length; i++) {
@@ -145,8 +154,7 @@ export function split(line, columns, walls) {
     }
   else {
     const apart = (gap, end, x) => gap > 0.3 * line.size && columns.some((s) => s.from < x && s.to > end);
-    for (const c of cellsOf(own, line.size, apart))
-      put(c, columns.filter((s) => (s.from + s.to) / 2 < c.x + 1).length);
+    for (const c of cellsOf(own, line.size, apart)) put(c, columns.filter((s) => (s.from + s.to) / 2 < c.x + 1).length);
   }
   return { y: line.y, size: line.size, page: line.page, parts };
 }

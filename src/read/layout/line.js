@@ -127,7 +127,9 @@ function together(runs) {
   return lines.sort((a, b) => b.y - a.y);
 }
 
-/** Puts pieces of text into lines from top to bottom, each cut into cells: { y, size, x, end, cells, text, left, right } */
+/**
+ * Puts pieces of text into lines from top to bottom, each cut into cells: { y, size, x, end, cells, text, left, right }
+ */
 export function linesOf(runs) {
   const lines = together(runs)
     .map((l) => {
@@ -143,33 +145,36 @@ export function linesOf(runs) {
 }
 
 /**
- * Cuts lines also at narrower gaps, where a table has its columns close together: in at least three lines under each
- * other the text behind the gap begins, or ends, at the same place.
+ * Cuts lines also at narrower gaps, where a table has its columns close together: the text behind the gap begins, or
+ * ends, at the same place in three lines under each other, or below or above a gap that is wide.
  */
 function cutNarrow(lines) {
   const cuts = new Map(); // the places at which each line is cut
-  let above = []; // the gaps of the line before: { from, x, end, line, up, n }
+  let above = []; // the last gaps above: { from, x, end, line, wide, up, n }
   lines.forEach((line, i) => {
     const parts = covered(line);
     const near = i && lines[i - 1].y - line.y < 2.6 * line.size;
-    const gaps = parts
-      .slice(1)
-      .map(([x, end], k) => ({ from: parts[k][1], x, end, line, n: 1 }))
-      .filter((g) => g.x - g.from > 0.8 * line.size);
+    const all = parts.slice(1).map(([x, end], k) => ({ from: parts[k][1], x, end, line, wide: x - parts[k][1] }));
+    const wide = all.map((g) => g.wide);
+    // stretched to fill the line
+    const even = all.length > 1 && Math.max(...wide) - Math.min(...wide) < 0.1 * line.size;
+    const gaps = all.filter((g) => g.wide > 0.8 * line.size);
+    for (const g of gaps) g.n = g.wide > WIDE * line.size && !even ? 2 : 1;
     for (const g of near ? gaps : []) {
       g.up = above.find(
         (o) =>
           (Math.abs(o.x - g.x) < 1.5 || Math.abs(o.end - g.end) < 1.5) &&
           Math.min(o.x, g.x) - Math.max(o.from, g.from) > 0.5 * line.size
       );
-      if (g.up) g.n = g.up.n + 1;
+      if (g.up) g.n += g.up.n;
       if (g.n < 3) continue;
       for (let o = g; o && !cuts.get(o.line)?.has(o.x); o = o.up) {
         if (!cuts.has(o.line)) cuts.set(o.line, new Set());
         cuts.get(o.line).add(o.x);
       }
     }
-    above = gaps;
+    const inside = (g) => parts.some(([x, end]) => x < g.x && end > g.from); // text where the gap was above
+    above = gaps.length ? gaps : above.filter((g) => near && !inside(g));
   });
   for (const [line, places] of cuts) {
     const at = (x) => [...places].some((p) => Math.abs(p - x) < 1);

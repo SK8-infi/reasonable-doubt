@@ -85,7 +85,8 @@ function lengthOf(items, start) {
 }
 
 /**
- * Is this line above a table its heading? In a heading the gaps can be nearly as narrow as those between words. But every
+ * Is this line above a table its heading? In a heading the gaps can be nearly as narrow as those between words. But
+ * every
  * part of it begins, or ends, where a column does.
  */
 function isHeading(line, lines) {

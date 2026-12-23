@@ -5,11 +5,14 @@ import { inOrder } from './order.js';
 
 /** The text in a box of a divided page. It is a small page of its own, with the lines that are drawn inside. */
 function inside(box, table, marks) {
-  const runs = table.bands[0].runs.filter((r) => middle(r) > box.from && middle(r) < box.to);
-  const own = marks.filter((m) =>
-    m.level
-      ? m.at > table.low + 3 && m.at < table.y - 3 && m.from > box.from - 3 && m.to < box.to + 3
-      : m.at > box.from + 3 && m.at < box.to - 3 && m.from > table.low - 3 && m.to < table.y + 3
+  // Text on the edge of the table belongs to its first or last box.
+  const holds = (x) => (x >= box.from || box.from === table.x) && (x < box.to || box.to === table.end);
+  const runs = table.bands[0].runs.filter((r) => holds(middle(r)));
+  const own = marks.filter(
+    (m) =>
+      m.level
+        ? m.at > table.low + 3 && m.at < table.y - 3 && m.from > box.from - 3 && m.to < box.to + 3
+        : m.at > box.from + 3 && m.at < box.to - 3 && m.from > table.low - 3 && m.to < table.y + 3
   );
   return runs.length ? layOut(runs, own) : [];
 }

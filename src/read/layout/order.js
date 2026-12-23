@@ -63,7 +63,8 @@ export function inOrder(runs, deep = 0) {
     const top = Math.max(...some.map((l) => l.y + 0.5 * l.size));
     const low = Math.min(...some.map((l) => l.y - 0.3 * l.size));
     const own = runs.filter((r) => r.y < top && r.y > low);
-    for (const side of [own.filter((r) => r.x < x - 1), own.filter((r) => r.x >= x - 1)]) out.push(...inOrder(side, deep + 1));
+    for (const side of [own.filter((r) => r.x < x - 1), own.filter((r) => r.x >= x - 1)])
+      out.push(...inOrder(side, deep + 1));
     some = [];
   };
   for (const l of lines)

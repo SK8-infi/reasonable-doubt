@@ -1,22 +1,20 @@
 // Puts the text of PDF pages in order: lines, columns, tables, paragraphs. A PDF does not say what belongs together. It
 // only says where each piece of text stands and where lines and areas are drawn.
 //
-//   layOut(runs, marks)   the lines and tables of one page (page.js)
-//   blocksOf(pages)       paragraphs and tables of all pages, each with its address
-//
-// The parts: line.js makes lines and cells, order.js finds columns of running text, drawn.js and spaced.js find tables,
-// columns.js and rows.js sort their text into cells, turn.js follows them over the end of a page, paragraphs.js and
+// One page: margin.js takes out the numbers of the lines, line.js makes lines and cells, order.js finds columns of
+// running text, drawn.js and spaced.js find tables, and page.js puts all of it in order. Then the pages are joined:
+// turn.js follows tables over the end of a page, columns.js and rows.js sort their text into cells, paragraphs.js and
 // words.js join lines to sentences.
 import { tidy } from '../xml.js';
 import { completed } from './drawn.js';
 import { isFigure, isRow } from './line.js';
+import { withoutLineNumbers } from './margin.js';
+import { layOut } from './page.js';
 import { goesOn, measure, stepsOf, usualStep } from './paragraphs.js';
 import { rowsOfTable } from './rows.js';
 import { withSpaced } from './spaced.js';
 import { continues, takeFirstCell, takeRest, takeTop } from './turn.js';
 import { flow, vocabulary } from './words.js';
-
-export { layOut } from './page.js';
 
 /**
  * Finds headers, footers and page numbers. Headers and footers return on most pages at the same height. "Page 3 of 12"
@@ -28,9 +26,11 @@ function repeatedLines(pages) {
   if (pages.length > 2)
     for (const p of pages)
       for (const k of new Set([...p.slice(0, 3), ...p.slice(-3)].map(key))) count.set(k, (count.get(k) ?? 0) + 1);
-  const isNumber = (l) => /^(?:page\s+)?\W*\d{1,4}\W*(?:of\s+\d+)?$/i.test(l.text);
+  // not "$500"
+  const isNumber = (l) => /^(?:page\s+)?[\s([|–—-]*\d{1,4}[\s)\]|.–—-]*(?:(?:of|\/)\s*\d+)?$/i.test(l.text);
   return (l, page) =>
-    count.get(key(l)) > Math.max(2, pages.length * 0.5) || ((l === page[0] || l === page.at(-1)) && isNumber(l));
+    count.get(key(l)) > Math.max(2, pages.length * 0.5) ||
+    ((l === page[0] || l === page.at(-1)) && isNumber(l));
 }
 
 /** Collects paragraphs and tables. Both can go on over the end of a page. */
@@ -38,7 +38,7 @@ class Blocks {
   all = [];
   tables = 0;
   table = null; // the table that is being read
-  paragraph = null; // the paragraph that is being read: { page, n, text, last }
+  paragraph = null; // the paragraph that is being read: { at, text, last }
   title = null; // text below a table that may be a title inside of it: { table, tables, lines, blocks, x, y, low }
 
   constructor(pages) {
@@ -50,7 +50,7 @@ class Blocks {
   /** The paragraph or the table has ended. */
   end() {
     const { all, paragraph, table } = this;
-    if (paragraph) all.push({ at: `page ${paragraph.page}, paragraph ${paragraph.n}`, text: tidy(paragraph.text) });
+    if (paragraph) all.push({ at: paragraph.at, text: tidy(paragraph.text) });
     if (table) {
       let n = ++this.tables;
       let row = 0;
@@ -69,7 +69,8 @@ class Blocks {
     const { title } = this;
     const [band] = next.bands;
     const rows = band.one ? band.lines : band.lines.filter(isRow).slice(0, 1);
-    if (!title || !rows.some((l) => l.cells.some((c) => isFigure(c.text))) || !continues(title.table, next)) return false;
+    if (!title || !rows.some((l) => l.cells.some((c) => isFigure(c.text))) || !continues(title.table, next))
+      return false;
     const { lines, low, table } = title;
     this.all.length = title.blocks; // the title is no paragraph
     Object.assign(this, { table, tables: title.tables, paragraph: null, title: null });
@@ -94,17 +95,26 @@ class Blocks {
     if (this.table) takeTop(this.table, items);
     measure(items);
     let n = 0; // paragraphs on this page
+    const used = new Set(); // two boxes side by side can begin at the same line
+    const place = (line) => {
+      n++;
+      const beside = page.lineAt?.(line.y);
+      const at = beside && !used.has(beside) ? `line ${beside}` : `paragraph ${n}`;
+      used.add(beside);
+      return `page ${number}, ${at}`;
+    };
     items.forEach((x, i) => {
       if (x.bands) this.addTable(x, i === 0);
       else if (this.addLine(x, items[i - 1], step)) {
         this.end();
-        this.paragraph = { page: number, n: ++n, text: x.text, last: x };
+        this.paragraph = { at: place(x), text: x.text, last: x };
       }
     });
   }
 
   addTable(next, first) {
-    if (this.joinsTitle(next) || (first && this.table && continues(this.table, next))) this.table.bands.push(...next.bands);
+    if (this.joinsTitle(next) || (first && this.table && continues(this.table, next)))
+      this.table.bands.push(...next.bands);
     else {
       this.end();
       this.table = next;
@@ -133,10 +143,17 @@ class Blocks {
   }
 }
 
-/** Joins the lines of all pages to paragraphs and tables. */
+/**
+ * The paragraphs and tables of all pages, each with its address. `pages` are [{ runs, marks }]. A piece of text ("run")
+ * is { t, x, y, w, size }, a drawn line ("mark") is { level, at, from, to }. Heights are counted from the bottom.
+ */
 export function blocksOf(pages) {
-  const blocks = new Blocks(pages);
-  pages.forEach((page, i) => blocks.read(page, i + 1));
+  const all = withoutLineNumbers(pages).map(({ parts, lineAt }) => {
+    const [page, ...small] = parts.map((p) => layOut(p.runs, p.marks));
+    return small.length ? Object.assign([page, ...small].flat(), { line: page.line }) : Object.assign(page, { lineAt });
+  });
+  const blocks = new Blocks(all);
+  all.forEach((page, i) => blocks.read(page, i + 1));
   blocks.end();
   return blocks.all;
 }

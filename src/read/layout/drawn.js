@@ -58,8 +58,7 @@ function groupsOf(level, upright) {
   level.forEach((h, i) =>
     level.slice(0, i).forEach((o, k) => {
       if ((h.bare || o.bare) && near(h.from, o.from) && near(h.to, o.to)) join(i, k);
-    })
-  );
+    }));
   const groups = () => {
     const out = new Map();
     all.forEach((r, i) => {
@@ -209,12 +208,10 @@ function tablesOf(bands, west, east, pageHeight) {
     gap = b.title;
   }
   end();
-  const done = tables
-    .filter((x) => columnsOf(x).length)
-    .map((x) => {
-      const weak = x.filter((b) => b.open).length < 2 && !x.some((b) => b.walls.length); // one row between two lines
-      return { bands: x, y: x[0].top, low: x.at(-1).low, x: west, end: east, weak };
-    });
+  const done = tables.filter((x) => columnsOf(x).length).map((x) => {
+    const weak = x.filter((b) => b.open).length < 2 && !x.some((b) => b.walls.length); // one row between two lines
+    return { bands: x, y: x[0].top, low: x.at(-1).low, x: west, end: east, weak };
+  });
   return [...done, ...parts];
 }
 
@@ -272,7 +269,8 @@ export function completed(items) {
     const fits = (l) => l && !l.bands && l.x > t.x - 3 && l.end < t.end + 3 && within(columns, l);
     for (const way of [-1, 1]) {
       const edge = t.bands.at(way < 0 ? 0 : -1);
-      if (edge.walls.length && (way < 0 || t.bands.length > 1)) continue; // only a shaded heading can have rows below it
+      // only a shaded heading can have rows below it
+      if (edge.walls.length && (way < 0 || t.bands.length > 1)) continue;
       const own = out.indexOf(t);
       const lines = [];
       let y = way < 0 ? edge.roof : edge.floor;

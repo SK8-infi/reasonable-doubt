@@ -2,7 +2,7 @@
 // piece of text and each line was drawn. layout/ makes lines, paragraphs and tables of it.
 import { western } from './xml.js';
 import { inflate, ReadError } from './zip.js';
-import { blocksOf, layOut } from './layout/index.js';
+import { blocksOf } from './layout/index.js';
 
 const latin = (bytes) => {
   let s = '';
@@ -441,8 +441,7 @@ async function font(pdf, ref) {
     const base = enc?.name ?? pdf.get(enc?.BaseEncoding)?.name;
     const mac = base === 'MacRomanEncoding' && new TextDecoder('macintosh');
     const letter = (c) => (mac ? mac.decode(Uint8Array.of(c)) : western([c]));
-    for (let c = 32; c < 256; c++)
-      if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : letter(c));
+    for (let c = 32; c < 256; c++) if (!map.has(c)) map.set(c, !base && STANDARD[c] ? STANDARD[c] : letter(c));
     let c = 0;
     for (const x of pdf.get(enc?.Differences) ?? [])
       if (typeof x === 'number') c = x;
@@ -673,9 +672,7 @@ async function draw(pdf, source, resources, ctm, out, fonts, deep = 0) {
 }
 
 const written = (s) =>
-  s.startsWith('\xfe\xff')
-    ? new TextDecoder('utf-16be').decode(toBytes(s.slice(2)))
-    : western(toBytes(s));
+  s.startsWith('\xfe\xff') ? new TextDecoder('utf-16be').decode(toBytes(s.slice(2))) : western(toBytes(s));
 
 /**
  * What people typed into the fields of a form, or onto the page itself, is kept apart from the page. This adds it to
@@ -769,11 +766,13 @@ export async function pdf(bytes) {
     out.marks = [];
     let source = '';
     for (const c of parts) source += `${await doc.drawing(c, out)}\n`;
-    const base = {
-      90: [0, -1, 1, 0, 0, box[2]],
-      180: [-1, 0, 0, -1, box[2], box[3]],
-      270: [0, 1, -1, 0, box[3], 0]
-    }[turn] ?? [1, 0, 0, 1, 0, 0];
+    const base =
+      {
+        90: [0, -1, 1, 0, 0, box[2]],
+        180: [-1, 0, 0, -1, box[2], box[3]],
+        270: [0, 1, -1, 0, box[3], 0]
+      }[turn] ??
+      [1, 0, 0, 1, 0, 0];
     await draw(doc, source, p.Resources, base, out, fonts);
     const [wide, high] = [box[2] - box[0], box[3] - box[1]];
     const tall = turn % 180 ? wide : high;
@@ -784,7 +783,7 @@ export async function pdf(bytes) {
     drawn += letters(out);
     if (scan) unread.push(pages.length + 1);
     else if (out.broken || (out.lost > 20 && out.lost > 0.05 * letters(out))) partly.push(pages.length + 1);
-    pages.push(layOut(out.filter((r) => !r.turned && r.size > 0.5), out.marks));
+    pages.push({ runs: out.filter((r) => !r.turned && r.size > 0.5), marks: out.marks });
   }
   if (!pages.length) throw new ReadError('no pages could be read from this PDF');
   const pictures = /\/Subtype\s*\/Image\b/.test(doc.s);
@@ -801,6 +800,11 @@ export async function pdf(bytes) {
     );
   return {
     blocks: blocksOf(pages),
-    facts: { pages: pages.length, unread, ...(partly.length && { partly }), ...(list.missing && { missing: list.missing }) }
+    facts: {
+      pages: pages.length,
+      unread,
+      ...(partly.length && { partly }),
+      ...(list.missing && { missing: list.missing })
+    }
   };
 }

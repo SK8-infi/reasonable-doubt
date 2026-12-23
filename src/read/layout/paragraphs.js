@@ -44,7 +44,8 @@ export function goesOn(old, line, prev, step) {
   const short = last.end < right - 0.25 * (right - last.left);
   // A line that still had room for the next word was the last one of its paragraph.
   const full = right - last.end - 0.25 * size - firstWord(line.cells[0], size) < 0.5 * size;
-  const chance = full && Math.abs(last.x - line.x) < 2 && !START.test(last.text); // "(b)" that only happens to begin a line
+  // "(b)" that only happens to begin a line
+  const chance = full && Math.abs(last.x - line.x) < 2 && !START.test(last.text);
   const starts = START.test(text);
   const signed = SIGNED.test(text) && (/_{3}/.test(text) || last.end < last.right - 2 * size);
   const toWriteOn = /^[_\s]+$/.test(text) && /[.:;]$/.test(old.text); // a line below a sentence

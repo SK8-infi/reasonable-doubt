@@ -1,5 +1,5 @@
-// The rows of a table. Long text in a cell goes on in the next line, so that a line is not always a row, and a row can go
-// on at the top of the next page.
+// The rows of a table. Long text in a cell goes on in the next line, so that a line is not always a row, and a row can
+// go on at the top of the next page.
 import { columnsOf, split } from './columns.js';
 import { covered, firstWord, isFigure, isLabel, isTotal, isWhole } from './line.js';
 import { flow } from './words.js';
@@ -10,8 +10,7 @@ const up = (a, b) => a - b;
 export function widths(lines, columns) {
   const out = [];
   for (const l of lines)
-    for (const [k, c] of l.parts)
-      if (!(c.end > columns[k]?.from + 1)) out[k] = Math.max(out[k] ?? 0, c.end - c.x);
+    for (const [k, c] of l.parts) if (!(c.end > columns[k]?.from + 1)) out[k] = Math.max(out[k] ?? 0, c.end - c.x);
   return Array.from({ length: columns.length + 1 }, (_, k) => out[k] ?? 0);
 }
 
@@ -20,7 +19,12 @@ const spare = (cell, next, room, size) => room - (cell.end - cell.x) - 0.25 * si
 
 /** Are these two figures? Not if they are the two ends of a period: "06/15/2019", "– 11/15/2019". */
 const twoFigures = (a, b) =>
-  isWhole(a) && isWhole(b) && !/^\W+$/.test(a) && !/^\W+$/.test(b) && !/[–—-]$/.test(a) && !/^[–—-]\s*\d+\/\d/.test(b);
+  isWhole(a) &&
+  isWhole(b) &&
+  !/^\W+$/.test(a) &&
+  !/^\W+$/.test(b) &&
+  !/[–—-]$/.test(a) &&
+  !/^[–—-]\s*\d+\/\d/.test(b);
 
 /** Do two figures stand under each other, or two numbers of rows? */
 const clash = (above, parts) =>
@@ -30,7 +34,8 @@ const clash = (above, parts) =>
   });
 
 /**
- * Does one of these cells go on in the middle of a sentence? At the top of a page only this tells the rest of a row from
+ * Does one of these cells go on in the middle of a sentence? At the top of a page only this tells the rest of a row
+ * from
  * the next row. `above(k)` is the text of the cell above.
  */
 const OPEN = /(?:[—–×+=/,&(-]|\b(?:an?|and|at|by|for|from|in|of|on|or|the|to|with))$/i;
@@ -63,8 +68,7 @@ function joined(lines, room, { tight, loose, slack }) {
   const goesOn = (l) => {
     const parts = [...l.parts];
     const two = clash(row.parts, parts);
-    const fits = ([k, c]) =>
-      row.parts.has(k) && c.end - c.x < room[k] + 1 && spare(row.parts.get(k), c, room[k], l.size) < 0.2 * l.size;
+    const fits = ([k, c]) => row.parts.has(k) && !c.over && spare(row.parts.get(k), c, room[k], l.size) < 0.2 * l.size;
     const title = parts.length === 1 && !parts[0][0] && /:$|^[–—*=-]+ .*[–—*=-]$/.test(parts[0][1].text);
     const follows = !two && !title && parts.length < row.width && parts.every(fits);
     if (row.page !== l.page) return follows && midway(parts, (k) => row.parts.get(k).text);
@@ -137,7 +141,10 @@ function severalRows(lines, room) {
     const parts = [...l.parts];
     if (clash(above, parts)) {
       two++;
-      const early = ([k, c]) => above.has(k) && !isWhole(c.text) && spare(above.get(k), c, room[k], l.size) > 0.5 * l.size;
+      const early = ([k, c]) =>
+        above.has(k) &&
+        !isWhole(c.text) &&
+        spare(above.get(k), c, room[k], l.size) > 0.5 * l.size;
       named += parts.some(early);
     }
     for (const [k, c] of parts) above.set(k, c);
@@ -146,8 +153,10 @@ function severalRows(lines, room) {
 }
 
 /**
- * Sorts the lines of all bands into rows: [{ lines, band }]. Between drawn lines stands one row. Other lines, also those
- * of several pages, are sorted by their distances. Such a row gets a band of its own that only says whether an empty row
+ * Sorts the lines of all bands into rows: [{ lines, band }]. Between drawn lines stands one row. Other lines, also
+ * those
+ * of several pages, are sorted by their distances. Such a row gets a band of its own that only says whether an empty
+ * row
  * stands above it.
  */
 function rowsOfBands(bands, cut, room) {
@@ -166,9 +175,13 @@ function rowsOfBands(bands, cut, room) {
     });
   }
   const steps = open.flatMap((g) => g.steps).filter((s) => s > 0).sort(up);
-  const usual = steps[Math.floor(0.3 * steps.length)]; // how far two rows stand apart that have no empty row between them
-  return groups.flatMap((g) =>
-    g.band ? [{ lines: g.lines, band: g.band }] : g.rows.map((lines, i) => ({ lines, band: { blank: g.steps[i] > 1.8 * usual } }))
+  // how far two rows stand apart that have no empty row between them
+  const usual = steps[Math.floor(0.3 * steps.length)];
+  return groups.flatMap(
+    (g) =>
+      g.band
+        ? [{ lines: g.lines, band: g.band }]
+        : g.rows.map((lines, i) => ({ lines, band: { blank: g.steps[i] > 1.8 * usual } }))
   );
 }
 
@@ -230,7 +243,8 @@ class Rows {
   }
 
   /**
-   * The page before ended inside a row: does this belong to its cells? A figure in the middle of its cell stands on only
+   * The page before ended inside a row: does this belong to its cells? A figure in the middle of its cell stands on
+   * only
    * one of the two pages. If lines close the row on both pages, the text has to show that it goes on.
    */
   isRest(cells, lines, band) {
