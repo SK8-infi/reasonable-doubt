@@ -193,9 +193,8 @@ Write only these lines.`;
 
 /**
  * Puts the doubts in order of importance and joins those that say the same thing. The model compares all of them in one
- * list,
- * because a score given to each point alone comes out high for nearly everything. The list is read in several orders,
- * since models favour what comes first.
+ * list, because a score given to each point alone comes out high for nearly everything. The list is read in several
+ * orders, since models favour what comes first.
  */
 export async function order(doubts, ask, { task = '', top = 40, rounds = 3, onStep } = {}) {
   if (doubts.length < 2) return doubts;

@@ -111,7 +111,7 @@ IRYS's product has become much better at this: its published run had raised 5 of
 | Terms defined twice, names spelled two ways, blanks, attachments that are missing | |
 | **In a draft:** changed quotations, own slips, and doubtful points of the sources that it repeats as fact | |
 
-It reads Word, Excel, PowerPoint, PDF, e-mail, HTML, CSV and plain text. What was typed into a PDF form is read too. It cannot read pictures. What it could not read, it says: a scanned page, a page that breaks off, a formula without its result. A locked file, a damaged one and one without any text are refused, so that nobody takes them for clean.
+It reads Word, Excel, PowerPoint, PDF, e-mail, HTML, CSV and plain text. A PDF has no tables, only letters at places, so the reader puts them together again. In a blind test with 100 papers, printed in three looks, 98 to 100 of 100 rows came back with the right cells, and no doubt was lost ([numbers](research/pdf.md)). What was typed into a PDF form is read too. It cannot read pictures. What it could not read, it says: a scanned page, a page that breaks off, a formula without its result. A locked file, a damaged one and one without any text are refused, so that nobody takes them for clean.
 
 ## Why you can trust a doubt
 

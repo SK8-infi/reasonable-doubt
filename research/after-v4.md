@@ -14,6 +14,8 @@ The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in th
 
 The readers were changed as well. They do not touch what the checks find, only what the report says about the papers: a file without any text, a picture and any other file that is no document are refused instead of counted as "0 doubts". Pages of a PDF or a Word file that are only pictures are listed as not read, and so are pages that break off or are missing, and formulas whose results were never stored. A damaged or locked Office file is refused with the reason, never read in part. Text files in UTF-16, as Notepad and Excel can save them, are read, and so is what was typed into a PDF form.
 
+The reader of PDFs was built anew. Tables in a PDF used to come back torn, and with them more than four in ten doubts were lost. [`pdf.md`](pdf.md) has the numbers before and after, from two blind draws. The papers of the benchmark and the contracts from the SEC are Word, Excel, mail and text files, so none of the numbers in [`NOTES.md`](NOTES.md) depends on it.
+
 The source was also laid out anew, with shorter lines and one declaration on each, and some long expressions were taken apart. That changes no find.
 
 **The effect:** both engines were run over all 1,749 tasks of the benchmark, the last time after all of this. One find differs, the first one in the table: the same place, the same wrong total, another sum of the lines. One was gained, the e-mail in the last row. None was lost.

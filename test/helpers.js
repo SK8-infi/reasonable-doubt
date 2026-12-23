@@ -1,4 +1,4 @@
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, deflateSync } from 'node:zlib';
 
 /** The remainder of the bits when divided by the polynomial of ZIP, bit by bit and without a table. */
 export function crc(bytes) {
@@ -72,3 +72,66 @@ export const dice = (seed) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+
+export const bytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+export const packed = (s) => deflateSync(Buffer.from(s, 'latin1')).toString('latin1');
+export const FONT =
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /FirstChar 32 /Widths [' +
+  Array(224).fill(500).join(' ') +
+  '] >>';
+
+/**
+ * Writes a small PDF. `pages` are drawing instructions. With `modern`, objects sit in compressed streams, as most
+ * programs write them today.
+ */
+export function pdf(pages, { modern = false, font = FONT, more = [], page = '', wrap = (s) => [s, ''], trailer = '' } = {}) {
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + more.length + 2 * i} 0 R`).join(' ')}] /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> >>`,
+    font,
+    ...more
+  ];
+  const streams = new Set();
+  pages.forEach((c, i) => {
+    const [body, how] = wrap(c);
+    objs.push(`<< /Type /Page /Parent 2 0 R ${page} /Contents ${5 + more.length + 2 * i} 0 R >>`);
+    streams.add(objs.length);
+    objs.push(`<< /Length ${body.length} ${how} >>\nstream\n${body}\nendstream`);
+  });
+  let out = '%PDF-1.7\n%\xe2\xe3\n';
+  const at = {};
+  const inside = objs.map((o, i) => [i + 1, o]).filter(([n, o]) => modern && !/\nstream\n/.test(o));
+  const put = (n, o) => {
+    at[n] = out.length;
+    out += `${n} 0 obj\n${o}\nendobj\n`;
+  };
+  objs.forEach((o, i) => {
+    if (!inside.some(([n]) => n === i + 1)) put(i + 1, o);
+  });
+  if (!modern) {
+    const x = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${objs.map((_, i) => `${String(at[i + 1]).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R ${trailer} >>\nstartxref\n${x}\n%%EOF`;
+    return bytes(out);
+  }
+  let head = '';
+  let body = '';
+  for (const [n, o] of inside) {
+    head += `${n} ${body.length} `;
+    body += `${o} `;
+  }
+  const n = objs.length + 1;
+  const z = packed(head + body);
+  put(
+    n,
+    `<< /Type /ObjStm /N ${inside.length} /First ${head.length} /Filter /FlateDecode /Length ${z.length} >>\nstream\n${z}\nendstream`
+  );
+  const rows = '\x02' + '\0'.repeat(5);
+  const x = packed(rows);
+  put(
+    n + 1,
+    `<< /Type /XRef /Size ${n + 2} /W [1 3 1] /Root 1 0 R /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 5 >> /Length ${x.length} >>\nstream\n${x}\nendstream`
+  );
+  return bytes(`${out}startxref\n${at[n + 1]}\n%%EOF`);
+}
+/** Text in a PDF: every letter is half as wide as the font is high. */
+export const line = (x, y, s, size = 10) => `BT /F1 ${size} Tf 1 0 0 1 ${x} ${y} Tm (${s}) Tj ET\n`;
