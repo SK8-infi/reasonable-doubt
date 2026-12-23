@@ -1,8 +1,8 @@
 // Reads a PDF: objects, streams, fonts, and the drawing instructions of each page. What comes out here is where each
-// piece of text and each line was drawn. layout.js makes lines, paragraphs and tables of it.
+// piece of text and each line was drawn. layout/ makes lines, paragraphs and tables of it.
 import { western } from './xml.js';
 import { inflate, ReadError } from './zip.js';
-import { blocksOf, layOut } from './layout.js';
+import { blocksOf, layOut } from './layout/index.js';
 
 const latin = (bytes) => {
   let s = '';
