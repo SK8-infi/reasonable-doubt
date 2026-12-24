@@ -315,7 +315,8 @@ function judge(r) {
   );
   const value = evaluate(formula, each(exact)).lo;
   // "$425,000 represents 0.23% of the price" describes, and the percentage is rounded. "18% of $85,000 is $15,500"
-  // computes: in 23,000 papers no such percentage was a rounded one. The doubt names this as its premise.
+  // computes: in none of 222 such sentences of our papers was the percentage a rounded one. The doubt names this as
+  // its premise.
   const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
   const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0ZM/6FhZlz3yzGeHub96jgUkWlfAa5CjVtraKvhxuBE='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UeAwnrfyqLw9vMS+r9fz3bHyiqB4kjuUE0IuRtMvxx8='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -7703,7 +7703,8 @@ function judge(r) {
   );
   const value = evaluate(formula, each(exact)).lo;
   // "$425,000 represents 0.23% of the price" describes, and the percentage is rounded. "18% of $85,000 is $15,500"
-  // computes: in 23,000 papers no such percentage was a rounded one. The doubt names this as its premise.
+  // computes: in none of 222 such sentences of our papers was the percentage a rounded one. The doubt names this as
+  // its premise.
   const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
   const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);
