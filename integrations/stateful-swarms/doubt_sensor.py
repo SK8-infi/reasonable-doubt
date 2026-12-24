@@ -1,15 +1,21 @@
-"""A doubt sensor for IRYS Stateful Swarms.
+"""Doubt sensor: contradictions in the source papers that arithmetic, a calendar or a search can prove.
 
-Before the first controller call it puts the contradictions that a calculator or a calendar can prove on the board,
-as verified claims with their quotes, and opens a target for each so that the loop has to settle them.
-After synthesis it checks the finished work against the source documents.
+It runs twice and makes no model calls:
 
-It makes no model calls. It needs Node 20 or later and the `doubt` command of Reasonable Doubt. If the tool is missing
-or cannot read a file, that is logged and the run goes on.
+1. `seed` runs before the first working round. It puts each proven contradiction on the board, with its exact
+   quotes, and opens a target (src/loop) or a question (src/swarm) for it, so that the run has to say which
+   figure it relies on.
+2. `check` runs after the deliverables are written. It compares them with the sources and writes
+   `doubt_report.json`: sums and deadlines that are wrong, quotations that were changed, and contradictions that
+   the work repeats.
+
+The contradictions come from Reasonable Doubt (https://github.com/SK8-infi/reasonable-doubt, MIT), a command line
+tool without dependencies that needs Node.js 20 or later. If it is missing, too slow or cannot read a file, that
+is logged and the run goes on.
 
     SWARM_ENABLE_DOUBT_SENSOR=1   turn it on (off by default, like the other sensors)
     SWARM_DOUBT_COMMAND           how to start the tool (default: doubt)
-    SWARM_DOUBT_LIMIT             how many doubts may open a target or a question (default: 12)
+    SWARM_DOUBT_LIMIT             how many contradictions may open a target or a question (default: 12)
 """
 from __future__ import annotations
 
@@ -18,12 +24,10 @@ import os
 import shlex
 import shutil
 import subprocess
-import sys
-import tempfile
 from pathlib import Path
 
 NAME = "reasonable-doubt"
-FAILURES = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
+TASK = "Do not repeat either figure as settled; say which one is relied on and why."
 
 
 def enabled() -> bool:
@@ -35,44 +39,62 @@ def examine(sources, draft=None, timeout: int = 120) -> dict:
     command = shlex.split(os.getenv("SWARM_DOUBT_COMMAND", "doubt"), posix=os.name != "nt")
     command[0] = shutil.which(command[0]) or command[0]
     args = [*command, *map(str, sources), "--format", "json", *(["--draft", str(draft)] if draft else [])]
-    done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
+    done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     if done.returncode not in (0, 1) or not done.stdout.strip():
         raise RuntimeError(f"{NAME}: {done.stderr.strip() or 'no report'}")
     return json.loads(done.stdout)
 
 
 def seed(board, report: dict | None = None) -> dict:
-    """Puts proven doubts on a loop Board or a swarm Blackboard. Returns what was added, for the log."""
-    if report is None:
-        try:
-            with tempfile.TemporaryDirectory() as folder:
-                report = examine(_files(board, Path(folder)))
-        except FAILURES as e:
-            _log(board, f"skipped: {e}", {})
-            return {"doubts": 0, "opened": 0, "rules": [], "error": str(e)}
-    doubts = [d for d in report.get("doubts", []) if d.get("grade") in ("proved", "if")]
-    limit = int(os.getenv("SWARM_DOUBT_LIMIT", "12"))
-    add = _on_loop if hasattr(board, "add_claim") else _on_swarm
-    for i, d in enumerate(doubts):
-        add(board, d, i < limit)
-    summary = {"doubts": len(doubts), "opened": min(len(doubts), limit), "rules": sorted({d["rule"] for d in doubts})}
-    _log(board, f"{summary['doubts']} contradictions proven in the sources", summary)
+    """Puts the proven contradictions on a loop Board or a swarm Blackboard. Returns what was added."""
+    summary = {"doubts": 0, "opened": 0, "rules": []}
+    try:
+        files = _paths(getattr(board, "sources", None) or getattr(board, "documents", []))
+        if report is None and not files:
+            return summary
+        found = (report or examine(files)).get("doubts", [])
+        # what is only argued, or only "worth a look", stays off the board
+        strong = [d for d in found if d.get("grade") in ("proved", "if") and not d.get("loose")]
+        limit = int(os.getenv("SWARM_DOUBT_LIMIT", "12"))
+        add = _on_loop if hasattr(board, "add_claim") else _on_swarm
+        quotes: dict[tuple, str] = {}
+        for i, d in enumerate(strong):
+            add(board, d, i < limit, quotes)
+        summary = {
+            "doubts": len(strong), "opened": min(len(strong), limit), "rules": sorted({d["rule"] for d in strong}),
+        }
+        _log(board, f"{summary['doubts']} contradictions proven in the sources", summary)
+    except Exception as exc:  # an optional sensor never ends a run
+        summary["error"] = str(exc)
+        _log(board, f"skipped: {exc}", summary)
     return summary
 
 
-def check(sources, deliverables, output_dir=None) -> dict:
-    """Checks finished work against its sources: figures, dates and quotations. Writes doubt_report.json when given a folder."""
+def check(documents, deliverables, output_dir=None) -> dict:
+    """Checks finished work against its sources, and writes doubt_report.json when it is given a folder."""
     out = {}
     for path in map(Path, deliverables):
         try:
-            report = examine(sources, draft=path)
-        except FAILURES as e:
-            out[path.name] = {"slips": [], "open": [], "error": str(e)}
-            continue
-        out[path.name] = {"slips": (report.get("draft") or {}).get("doubts", []), "open": report.get("doubts", [])}
+            report = examine(_paths(documents), draft=path)
+            slips = (report.get("draft") or {}).get("doubts", [])
+            out[path.name] = {"slips": slips, "open": report.get("doubts", [])}
+        except Exception as exc:
+            out[path.name] = {"slips": [], "open": [], "error": str(exc)}
     if output_dir:
-        Path(output_dir, "doubt_report.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+        report_path = Path(output_dir, "doubt_report.json")
+        report_path.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     return out
+
+
+def _paths(items) -> list[Path]:
+    """The files of sources, documents or plain paths. What has no file on disk is left out."""
+    paths = []
+    for x in items:
+        place = getattr(x, "path", "") or getattr(x, "source_path", "") or getattr(x, "metadata", {}).get("path", "")
+        path = x if isinstance(x, Path) else Path(str(place)) if place else None
+        if path and path.is_file():
+            paths.append(path)
+    return paths
 
 
 def _log(board, text: str, detail: dict) -> None:
@@ -85,46 +107,63 @@ def _say(d: dict) -> str:
     return f"{d['title']}. Working: {d['shown']}.{premise}"
 
 
-def _need(d: dict) -> str:
-    where = ", ".join(dict.fromkeys(x["file"] for x in d["exhibits"]))
-    return f"The papers contradict themselves ({where}): {d['title']}. {d.get('ask') or 'Which is right?'} Do not repeat either figure as settled; say which one is relied on and why."
+def _where(d: dict) -> str:
+    return ", ".join(dict.fromkeys(x["file"] for x in d["exhibits"]))
 
 
-def _on_loop(board, d: dict, opens: bool) -> None:
-    kinds = sys.modules[type(board).__module__]
+def _in_doubt(d: dict) -> list[int]:
+    """The exhibits that a doubt speaks against: the one with the stated figure, or both sides if none is stated."""
+    proof = d.get("proof") or {}
+    stated = (proof.get("figures") or {}).get(proof.get("stated") or "")
+    return [stated["exhibit"]] if stated else list(range(len(d["exhibits"])))
+
+
+def _on_loop(board, d: dict, opens: bool, quotes: dict[tuple, str]) -> None:
+    from .loop.state import Claim, Target
+
     targets = []
     if opens:
-        target = kinds.Target(need=_need(d), materiality="high" if d["grade"] == "proved" else "medium", proposed_by=NAME)
+        materiality = "high" if d["grade"] == "proved" else "medium"
+        ask = d.get("ask") or "Which is right?"
+        need = f"The papers contradict themselves ({_where(d)}): {d['title']}. {ask} {TASK}"
+        target = Target(need=need, materiality=materiality, proposed_by=NAME)
         board.add_target(target)
         targets = [target.id]
-    quotes = []
+    common = {"confidence": 1.0, "verified": True, "created_by": NAME}
+    refs = []
     for x in d["exhibits"]:
-        c = kinds.Claim(kind="observation", content=f"{x['file']}, {x['at']}, says: {x['quote']}", source_doc=x["file"], source_section=x["at"],
-                        evidence=x["quote"], target_refs=list(targets), confidence=1.0, verified=True, created_by=NAME)
-        if board.add_claim(c):
-            quotes.append(c.id)
-    board.add_claim(kinds.Claim(kind="contradiction", content=_say(d), evidence=d["shown"], support_refs=quotes, target_refs=list(targets),
-                                confidence=1.0, verified=True, created_by=NAME))
+        key = (x["file"], x["at"], x["quote"])
+        if key in quotes:  # two contradictions about one passage share its claim
+            board.bind_claim(quotes[key], targets)
+        else:
+            c = Claim(
+                kind="observation", content=f"{x['quote']} ({x['file']}, {x['at']})", source_doc=x["file"],
+                source_section=x["at"], evidence=x["quote"], target_refs=list(targets), **common,
+            )
+            if board.add_claim(c):
+                quotes[key] = c.id
+        refs.append(quotes.get(key))
+    board.add_claim(Claim(
+        kind="contradiction", content=_say(d), evidence=d["shown"], support_refs=[r for r in refs if r],
+        contradicts_refs=[refs[i] for i in _in_doubt(d) if refs[i]], target_refs=list(targets), **common,
+    ))
 
 
-def _on_swarm(board, d: dict, opens: bool) -> None:
-    entry = sys.modules[type(board).__module__].Entry
-    kinds, first = sys.modules[entry.__module__], d["exhibits"][0]
-    quotes = " | ".join(f"{x['file']}, {x['at']}: \"{x['quote']}\"" for x in d["exhibits"])
-    board.add_entry(entry(
-        type="gap", content=f"{_say(d)} Quotes: {quotes}", source=kinds.EntrySource(first["file"], first["at"], first["quote"]),
-        created_by=kinds.WorkerRecord("doubt_sensor", d["rule"], getattr(board, "iteration", 0)), confidence=1.0, verified=True,
-        tags=["debt_sensor", "debt_type:doubt", f"debt_subtype:{d['rule']}", "missing_work:compare", f"materiality:{'high' if d['grade'] == 'proved' else 'medium'}"],
-        opens_questions=[_need(d)] if opens else []))
+def _on_swarm(board, d: dict, opens: bool, quotes: dict[tuple, str]) -> None:
+    from .swarm.models import Entry, EntrySource, WorkerRecord, gen_entry_id
 
-
-def _files(board, folder: Path) -> list[Path]:
-    """The source files on disk. A source without one is written out as text, so that its passages can still be quoted."""
-    files = []
-    for s in getattr(board, "sources", None) or getattr(board, "documents", []):
-        path = Path(str(getattr(s, "path", "") or getattr(s, "source_path", "") or ""))
-        if not path.is_file():
-            path = folder / (Path(s.name).name + ".md")
-            path.write_text(s.text, encoding="utf-8")
-        files.append(path)
-    return files
+    first = d["exhibits"][0]
+    said = " | ".join(f"{x['file']}, {x['at']}: \"{x['quote']}\"" for x in d["exhibits"])
+    # A gap reaches the synthesis as an open issue. `contradicts_entries` would mark the passages as disputed, and
+    # disputed entries are left out of the synthesis.
+    board.add_entry(Entry(
+        id=gen_entry_id(), type="gap", content=f"{_say(d)} {TASK} Quotes: {said}",
+        source=EntrySource(first["file"], first["at"], first["quote"]),
+        created_by=WorkerRecord("doubt_sensor", d["rule"], board.iteration), confidence=1.0, verified=True,
+        tags=[
+            "debt_sensor", "debt_type:doubt", f"debt_subtype:{d['rule']}", "missing_work:compare",
+            f"materiality:{'high' if d['grade'] == 'proved' else 'medium'}",
+        ],
+        # short, because the board takes questions with much the same words for one
+        opens_questions=[f"{d['title']} ({_where(d)}). Which is right?"] if opens else [],
+    ))

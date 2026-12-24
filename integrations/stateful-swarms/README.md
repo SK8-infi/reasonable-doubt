@@ -4,7 +4,7 @@
 
 It does two things, and makes no model calls:
 
-- **Before the first controller call** it reads the source papers and puts every contradiction it can prove on the board, as verified claims with their exact quotes. For each it opens a target: the papers contradict themselves, do not repeat either figure as settled, say which one is relied on and why. The loop then has to settle it like any other target.
+- **Before the first working round** it reads the source papers and puts every contradiction it can prove on the board, with its exact quotes. For each it opens a target or a question: the papers contradict themselves, do not repeat either figure as settled, say which one is relied on and why. The run then has to settle it like any other. Doubts that are only "worth a look" stay off the board.
 - **After synthesis** it checks the finished work against the sources and writes `doubt_report.json`: changed quotations, sums and deadlines that are wrong, and doubtful points that the work repeats as fact.
 
 ## Turn it on
@@ -20,7 +20,7 @@ export SWARM_ENABLE_DOUBT_SENSOR=1
 export SWARM_DOUBT_COMMAND="npx -y github:SK8-infi/reasonable-doubt"
 ```
 
-It is off by default, like the other sensors. If the tool is missing or cannot read a file, that is logged and the run goes on.
+It is off by default, like the other sensors. Whatever goes wrong with it is logged, and the run goes on.
 
 | Variable | Meaning | Default |
 |---|---|---|
@@ -28,12 +28,12 @@ It is off by default, like the other sensors. If the tool is missing or cannot r
 | `SWARM_DOUBT_COMMAND` | how to start the tool | `doubt` |
 | `SWARM_DOUBT_LIMIT` | how many doubts may open a target | 12 |
 
-The patch adds five lines in two files, `src/loop/__init__.py` and `src/runner.py`. The sensor works with both blackboards of the project: `src/loop/state.py` (claims and targets) and `src/swarm/blackboard.py` (entries).
+The patch adds eleven lines in three files and changes none: `src/swarm/__init__.py` and `src/loop/__init__.py`, the two ways of running, and `src/runner.py`, which writes the finished work. It was made from commit `df49048`.
 
 ## Tests
 
 ```
-python -m unittest discover -s integrations/stateful-swarms
+STATEFUL_SWARMS=<irys-stateful-swarms, with the sensor in place> python -m unittest discover -s integrations/stateful-swarms
 ```
 
-They run against small stand-ins for the two blackboards. Set `STATEFUL_SWARMS` to a checkout of the project to run them against the real classes.
+They use the project's own boards, both ways of running and its runner, and call no model. GitHub runs them on every change, inside the project at the commit above. We have not measured what the sensor does for the score of the benchmark.
