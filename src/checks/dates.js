@@ -1,6 +1,7 @@
 // Checks on dates that need nothing but a calendar: weekdays, days that do not exist, and terms with both their ends.
 import { quantities, fromDay, showDate, upTo, DATE } from '../quantity.js';
 import { shift } from '../calendar.js';
+import { chosen } from '../deadline.js';
 import { WORDS, wordsToNumber } from '../words.js';
 import { excerpt } from '../excerpt.js';
 
@@ -86,7 +87,7 @@ const LASTS =
 const TERMS = [
   `(?:term|period|duration|tenor)\\s+of\\s+(?:approximately\\s+)?${PERIOD}(?<gap1>[^.;]{0,90}?)${START}(?<from>${D})(?<gap2>[^.;]{0,90}?)${END}(?<to>${D})`,
   `${START}(?<from>${D})(?<gap1>[^.;]{0,60}?)${LASTS}${PERIOD}(?<gap2>[^.;]{0,60}?)${END}(?<to>${D})`,
-  `${PERIOD}\\s+(?:term|period|lease|tenor)\\b(?<gap1>[^.;]{0,60}?)${START}(?<from>${D})(?<gap2>[^.;]{0,40}?)${END}(?<to>${D})`,
+  `${PERIOD}\\s+(?<noun>term|period|lease|tenor)\\b(?<gap1>[^.;]{0,60}?)${START}(?<from>${D})(?<gap2>[^.;]{0,40}?)${END}(?<to>${D})`,
   `\\bfrom\\s+(?:and\\s+including\\s+)?(?<from>${D})\\s+(?:to|through|until)\\s+(?:and\\s+including\\s+)?(?<to>${D})(?<gap1>,?\\s*(?:\\(|(?:being\\s+|which\\s+is\\s+)?an?\\s+(?:term|period|total)\\s+of\\s+))${PERIOD}(?<gap2>)`,
   // "for five years, from 1 January 2024 to 31 December 2027", "three years (1 January 2026 - 31 December 2027)"
   `${PERIOD}(?<gap1>\\s*[,(:\u2014\u2013-]*\\s*(?:(?:that\\s+is|i\\.e\\.,?|running|starting|beginning|commencing|lasting)\\s*,?\\s*)?)(?:from\\s+(?:and\\s+including\\s+)?)?(?<from>${D})\\s*(?:to|through|until|till|[\u2014\u2013-])\\s*(?:and\\s+including\\s+)?(?<to>${D})(?<gap2>)`,
@@ -129,9 +130,23 @@ export function* termLength(file, files, tally) {
       const key = `${g.from}|${g.to}`;
       // "any twelve-month period from ... through ..."
       if (/\b(?:any|each|every)\s+(?:\S+\s+){0,2}$/i.test(b.text.slice(Math.max(0, m.index - 40), m.index))) continue;
-      // "the first year (15 March 2019 to 31 December 2019)", "outside 90 days: 14 March 2024 - 13 December 2024"
-      if (/^(?:first|second|third|\p{L}+th)$/iu.test(g.n) || NOT_LONG.test(upTo(b.text, m.index))) continue;
-      if (SAID.test(b.text.slice(m.index + m[0].length))) continue;
+      // "the first year (15 March 2019 to 31 December 2019)"
+      if (/^(?:first|second|third|\p{L}+th)$/iu.test(g.n)) continue;
+      // "outside 90 days: 14 March 2024 - 13 December 2024"; but "within the 90-day period from ... to ..." is that
+      // long
+      if (!g.noun && NOT_LONG.test(upTo(b.text, m.index))) continue;
+      // "extended the 30-day period that began on 1 January 2025 to 1 March 2025"
+      if (
+        /\b(?:extend|prolong|shorten)\w*\s+(?:the|this|its|their|such|said)\s+(?:[\w-]+\s+)?$/i.test(
+          upTo(b.text, m.index, 60)
+        )
+      )
+        continue;
+      if (
+        SAID.test(b.text.slice(m.index + m[0].length)) ||
+        chosen(g.gap1 + g.gap2, b.text.slice(m.index + m[0].length))
+      )
+        continue;
       // "(13 months remaining from 16 February 2025)"
       if (/^\s*(?:remain(?:s|ing)?|left|unexpired|to\s+go|to\s+run)\b/i.test(b.text.slice(m.index + m[0].length)))
         continue;
@@ -148,7 +163,9 @@ export function* termLength(file, files, tally) {
         /\b(?:additional|further|another|years?,?\s+and|months?,?\s+and)\s+$/i.test(
           b.text.slice(Math.max(0, m.index + m[0].indexOf(g.n) - 24), m.index + m[0].indexOf(g.n))
         ) ||
-        /extend|renew|option|unless|earlier|later|additional|further|\b(?:following|after)\b/i.test(g.gap1 + g.gap2) ||
+        /extend|renew|option|unless|earlier|later|additional|further|terminated|\b(?:following|after|but|however)\b/i.test(
+          g.gap1 + g.gap2
+        ) ||
         new RegExp(D, 'i').test(g.gap1 + g.gap2)
       )
         continue;

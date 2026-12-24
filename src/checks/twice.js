@@ -17,7 +17,7 @@ const SAYS = [
   // "The purchase price is $5,000,000", "The closing will take place on March 31, 2026"
   `(?:^\\s*|[.;:!?]\\s+|\\b(?:and|that|but)\\s+)(?:the\\s+|an?\\s+|its\\s+)?${NAME}${OF_THIS}\\s+(?:(?:is|shall\\s+be|will\\s+be|equals|amounts\\s+to|takes\\s+place|(?:will|shall)\\s+(?:take\\s+place|occur))\\s+)(?:(?:fixed|set|scheduled)\\s+(?:at|for)\\s+|equal\\s+to\\s+|on\\s+|for\\s+)?$`,
   // "the buyer pays the purchase price of $5,500,000", "The lease has a term of three years"
-  `\\b(?:pays?|receives?|has|have|for|at|bears|with|charges|on|by)\\s+(?:the|its|their|an?)\\s+${NAME}\\s+of\\s+$`
+  `\\b(?:pays?|receives?|has|have|for|at|bears|with|charges|on|by)\\s+(?<article>the|its|their|an?)\\s+${NAME}\\s+of\\s+$`
 ].map((s) => new RegExp(s, 'iu'));
 // words that give a reason for a second figure
 const EXPLAINED =
@@ -36,15 +36,16 @@ function* statements(file) {
       for (const q of all) {
         if (q.start < from || q.end > to || q.rough || (q.kind === 'number' && !q.unit)) continue;
         const said = SAYS.map((re) => re.exec(b.text.slice(from, q.start))).find(Boolean);
-        const name = said?.groups.name;
+        const { name, article } = said?.groups ?? {};
         // "$2,000 per month" and "$24,000 per year" are not two rents
         const per = /^\s*(?:(?:per|an?|each)\s+|\/\s*)(\p{L}+)/iu.exec(b.text.slice(q.end))?.[1].toLowerCase();
         if (name)
           yield {
             name: name.toLowerCase().replace(/\s+/g, ' '),
             like: `${q.kind} ${q.unit ?? ''} ${per ?? ''}`,
-            // "an annual fee of $75,000" and "an annual fee of $15,000" are two fees
-            another: new RegExp(`\\ban?\\s+${name.replace(/[^\p{L}\d]+/gu, '\\W+')}\\s+of\\s+$`, 'iu').test(said[0]),
+            // "an annual fee of $75,000" and "an annual fee of $15,000" are two fees, and "at the rate of $2,000 per
+            // meeting" does not say which rate. "The rate is $2,000" does.
+            another: article && (/^an?$/i.test(article) || !/\s/.test(name)),
             q,
             block: b
           };

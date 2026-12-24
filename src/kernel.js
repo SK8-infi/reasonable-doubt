@@ -83,6 +83,28 @@ function counted(p, ex, files, wrong) {
 }
 
 /**
+ * "$31.4 million: $29.2 million in cash and $2.2 in shares". Where one figure has the word "million", another may be
+ * meant with it. True when some such reading fits.
+ */
+function elliptic(q, fits) {
+  const bare = Object
+    .keys(q)
+    .filter((n) => /^(?:money|number)$/.test(q[n].kind) && !q[n].scale && Math.abs(q[n].value) < 1000)
+    .slice(0, 8);
+  const scales = new Set(Object.values(q).map((v) => v.scale).filter(Boolean));
+  for (const s of scales)
+    for (let bits = 1; bits < 1 << bare.length; bits++) {
+      const read = { ...q };
+      bare.forEach((n, i) => {
+        const { value, lo, hi } = q[n];
+        if (bits & (1 << i)) read[n] = { ...q[n], value: value * s, lo: lo * s, hi: hi * s };
+      });
+      if (fits(read)) return true;
+    }
+  return false;
+}
+
+/**
  * Nobody reads a sum of 300 amounts. Its first and last ones show what was added up, and the exhibits have them all.
  */
 function shortened(sum) {
@@ -110,7 +132,8 @@ const RULES = {
     const { a, b } = q;
     if (a.kind !== b.kind && ![a.kind, b.kind].every((k) => k === 'money' || k === 'number'))
       return fail('the two figures are of different kinds');
-    if (!apart(a, b)) return fail('the two figures agree once rounding is allowed for');
+    if (!apart(a, b) || elliptic(q, (x) => !apart(x.a, x.b)))
+      return fail('the two figures agree once rounding is allowed for');
     const gap = Math.abs(b.value - a.value);
     const far = a.kind === 'date' ? `${gap} days apart` : `a difference of ${show(gap, a.kind)}`;
     return pass(`${a.raw} against ${b.raw}: ${far}`);
@@ -150,6 +173,8 @@ const RULES = {
     // Accounts write deductions in brackets, and people disagree on whether to add or subtract them. Either way counts.
     if (!apart(x, r) || !apart(size(x), size(r)) || !apart(size(x), size(plain)))
       return fail('the figures add up once rounding is allowed for');
+    if (elliptic(q, (all) => !apart(all[p.stated], evaluate(p.formula, all))))
+      return fail('the figures add up once "million" is read with all of them');
     const points = Object.fromEntries(Object.entries(q).map(([n, v]) => [n, { lo: v.value, hi: v.value }]));
     const exact = evaluate(p.formula, points).lo;
     const words = p.formula

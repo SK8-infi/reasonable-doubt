@@ -1,6 +1,6 @@
 # What changed after the last sealed test
 
-The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in the README and in [`NOTES.md`](NOTES.md) belong to the frozen engines. The engine in `src/` is v4 with these repairs, all made on 23 December 2026 after the test was over, with [new checks for sentences in plain words](#sentences-in-plain-words-24-december-2026), and with checks for [long tables](#long-and-wide-tables-24-december-2026):
+The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in the README and in [`NOTES.md`](NOTES.md) belong to the frozen engines. The engine in `src/` is v4 with these repairs, all made on 23 December 2026 after the test was over, with [new checks for sentences in plain words](#sentences-in-plain-words-24-december-2026), and with repairs for [pasted text](#papers-as-people-copy-them-24-december-2026), [long tables](#long-and-wide-tables-24-december-2026) and [shorthand](#shorthand-24-december-2026):
 
 | Repair | What was wrong |
 |---|---|
@@ -47,7 +47,20 @@ The kernel got two new rules for this. It looks up the passage that names the da
 
 **In texts by AI models** we first got about as many false alarms as real finds. Memos put unrelated figures side by side, in brackets and without verbs. We read all 138 finds in 4,470 such texts and wrote down the harmless reasons, about 35. They stand in the code with the sentence that taught them, and [`test/plain-words.test.js`](../test/plain-words.test.js) keeps them. Of the 61 finds that are left, most are slips of the models: "$2,712,272 ($1,288,636 for 2021 and $1,448,750 for 2022)", which makes $2,737,386, or "exactly 90 days" that are 92.
 
-**On contracts nobody had looked at.** We froze the engine and drew 6,366 new contracts from the SEC collection at random, 797 million characters. The new checks added five doubts and took none away. We read all five, and only one is real: a government contract [of 1998](https://www.sec.gov/Archives/edgar/data/1060531/0000891618-98-003945.txt) that runs "from 12 November 1998 through 11 June 1998". Four are false alarms of one check, the one for a thing with two figures: "an annual fee of $75,000" for one service and "an annual fee of $15,000" for another. The small word "an" gives it away, and the check now steps aside for it. So in real contracts the new checks are rare, and in this draw they were wrong more often than right.
+**On contracts nobody had looked at.** Four times we froze the engine as it stood, drew new contracts from the SEC collection at random and compared it with the engine from before these checks. We read every doubt that was new and every one that was gone:
+
+| Draw | Contracts | Characters | New doubts | Real | False | Real ones lost |
+|---|---|---|---|---|---|---|
+| 1 | 6,366 | 797 million | 5 | 1 | 4 | 0 |
+| 2 | 7,604 | 1,059 million | 5 | 3 | 2 | 1 |
+| 3 | 4,650 | 664 million | 0 | | | 0 |
+| 4 | 6,771 | 913 million | 2 | 1 | 1 | 0 |
+
+So in real contracts the new checks are rare: twelve doubts in about 25,000 contracts, and they were wrong more often than right. Four of the five real ones are periods that are over before they begin: "from 12 November 1998 through 11 June 1998" in [a government contract](https://www.sec.gov/Archives/edgar/data/1060531/0000891618-98-003945.txt), a lease "commencing on November 1, 2017 and ending on October 31, 2010" in [a credit agreement](https://www.sec.gov/Archives/edgar/data/1697500/000155837018001571/soi-20171231ex10234e643.htm). The fifth is a term of "24 months from the Effective Date, or until December 31, 2027, whichever is earlier", where 24 months end a year before that.
+
+Every mistake of a draw was repaired before the next one. Six of the seven false alarms were about what directors are paid: "an annual fee of $75,000" for one task and "an annual fee of $15,000" for another, $2,000 for a meeting of the board and $1,500 for one of a committee. The seventh was "$31.4 million, comprised of $29.2 million of unrealized gains and $2.2 of realized gains", where the word "million" is written once too few. The real one that was lost, a "90 day period" from 1 February 1996 to 2 May 1997 in [an agreement of 1997](https://www.sec.gov/Archives/edgar/data/312667/0000950148-97-000783.txt), is found again.
+
+The engine of the fourth draw was also slow: it took 169 seconds for one filing, a list of loans of ten million characters without a line break. The one before took four, and so does the one of today.
 
 ### Texts of a few sentences
 
@@ -71,6 +84,22 @@ Then we gave it every paragraph of real papers as if somebody had typed it: 88,9
 - One thing with two figures in long papers. 926 things are stated twice or more in plain words, 839 with one figure. We read 14 of the others, and none was a sure contradiction: two loans, two licences, a limit for each claim and one for the year. So this check stays with short texts, of at most twelve paragraphs.
 - Amounts that are defined twice, 196 candidates, none real.
 - Shares of an amount that another paper of the same task names. The papers often speak of different deals.
+- Changes in other word orders, such as "to $9.2 million from $8.4 million, up 9%" or "from $8.4 million to $9.2 million (9%)". 230 of them fit. We read the 72 that seemed not to, and none was a slip: they give a growth per year, a margin or a range.
+
+## Papers as people copy them (24 December 2026)
+
+Not everybody hands over a file. People copy a table out of Excel or a clause out of a contract and paste it.
+
+**Tables and whole papers.** We copied every table and every Word paper of the 1,749 tasks the way Excel and Word put them on the clipboard, and compared the doubts with those of the paper itself.
+
+| | The version before | Now |
+|---|---|---|
+| 43,835 tables, doubts kept | 1,393 of 2,031 | 2,034 of 2,040 |
+| the same, doubts the paper does not give | 690 | 5 |
+| 10,055 Word papers, doubts kept | 2,356 of 2,420 | 2,417 of 2,420 |
+| the same, doubts the paper does not give | 46 | 10 |
+
+**Clauses with everything around them.** We took the 531 typed sentences from above, put a number in front of them in 42 ways ("4.2", "§ 5", "4.2 Payment.") and other text around them in 26 ways (a heading, a page number, the mark of a source, an e-mail signature). "4.2" in front of a sentence used to hide 36 of 89 contradictions and to raise 26 false ones, because 4.2 was read as a figure. Now no way raises a false one, except where a line is broken so that it begins with a number, and most ways lose none or up to three. A bare "3" without a dot can still hide six. Sentences in capitals lose 59, and we left it at that.
 
 ## Long and wide tables (24 December 2026)
 
@@ -81,5 +110,13 @@ In the papers of the benchmark this finds eight wrong totals more, in eight task
 In a table where a subtotal is wrong and the total below it is right, the report now says so and doubts the subtotal alone.
 
 A list without sentences, such as 8,000 loans in one single paragraph, took 20 seconds. It now takes half a second.
+
+## Shorthand (24 December 2026)
+
+"Profit rose from $1.2 to $1.5 million": the word "million" stands behind one figure and is meant for both. We typed 80 such sentences that are right, and the version before doubted 20. Now it doubts none, and it finds mistakes in such sentences. The kernel follows the same rule: a sum does not count as wrong if it fits once "million" is read with every figure.
+
+"24 months from today or until 31 December 2027, whichever is earlier" names two days on purpose. Of 13 such sentences the version before doubted 9, now none. That has a price: the fifth find of the draws above is written the same way, and the tool passes over it now.
+
+All of these sentences are ours, so they show what was repaired, and not how often the tool is right.
 
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

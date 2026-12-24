@@ -1,5 +1,5 @@
 // What the checks of sentences share: where a sentence ends, and how a doubt about its figures is put together.
-import { quantities, readQuantity, show } from '../quantity.js';
+import { quantities, readQuantity, show, lead, asides, unmarked } from '../quantity.js';
 import { WORDS } from '../words.js';
 import { evaluate } from '../kernel.js';
 import { excerpt } from '../excerpt.js';
@@ -12,17 +12,29 @@ export const brief = (file) =>
   !file.blocks.some((b) => b.cells) &&
   file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
 
-/** The sentences of a passage, as [from, to]. */
-export function sentences(t) {
+// "Claim No. 247", "Dkt. No. 489" and "Mr. Weber" go on; and in "... on June 1. 4.3 The deposit" a paragraph begins
+const END =
+  /(?<=[a-z\d)\]"\u201d%]{2})(?<!\b(?:Nos?|Dkt|Mrs?|Ms|Dr|vs|Sec|Art|Exh?|Cf|Dept|Fig|Vol|Para))[.;?!](?=[*_]*\s+(?:["\u201c(*_]*[A-Z(]|\d{1,3}(?:\.\d{1,3})+\s+[A-Z]))/g;
+/** Cuts a passage at its ends, as [from, to]. In "(Data Center $375,000; Network $87,500)" the sentence goes on. */
+export function cut(t, ends) {
   const out = [];
-  let from = 0;
-  for (const m of t.matchAll(/(?<=[a-z\d)"\u201d%]{2})[.;](?=\s+["\u201c(]?[A-Z(])/g)) {
+  let from = lead(t);
+  let seen = from;
+  let open = 0;
+  for (const m of t.matchAll(ends)) {
+    if (m.index < from) continue;
+    for (; seen < m.index; seen++) open += t[seen] === '(' ? 1 : t[seen] === ')' ? -1 : 0;
+    if (m[0] === ';' && open > 0) continue;
     out.push([from, m.index + 1]);
-    from = m.index + 1;
+    from = m.index + 1 + lead(t.slice(m.index + 1, m.index + 80));
+    seen = from;
+    open = 0;
   }
-  out.push([from, t.length]);
+  out.push([from, t.length - /["\u201d'*_\s]*$/.exec(t.slice(-20))[0].length]);
   return out;
 }
+/** The sentences of a passage, as [from, to]. */
+export const sentences = (t) => cut(t, END);
 /** The sentences of a passage, each with those of its figures that stand in it. The figures come in their order. */
 export function* bySentence(text, figures) {
   let first = 0;
@@ -138,8 +150,10 @@ export function skeleton(text) {
   const figures = [...read, ...written].sort((a, b) => a.start - b.start);
   free = outside([...figures]);
   // `quantities` leaves out small numbers without a unit
+  const aside = asides(text);
   for (const m of text.matchAll(/(?<![\w.,$€£%:/(-])\d(?![\w,:/%)-]|\.\d)/g))
-    if (free(m.index, m.index + 1)) figures.push({ ...readQuantity(m[0]), start: m.index, end: m.index + 1 });
+    if (!aside(m.index) && free(m.index, m.index + 1))
+      figures.push({ ...readQuantity(m[0]), start: m.index, end: m.index + 1 });
   figures.sort((a, b) => a.start - b.start);
   let words = '';
   let at = 0;
@@ -147,5 +161,5 @@ export function skeleton(text) {
     words += `${text.slice(at, q.start)}<${SIGN[q.kind]}${i}>`;
     at = q.end;
   });
-  return { words: (words + text.slice(at)).replace(/\s+/g, ' '), figures };
+  return { words: unmarked(words + text.slice(at)).replace(/\s+/g, ' '), figures };
 }
