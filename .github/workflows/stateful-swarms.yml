@@ -24,7 +24,8 @@ jobs:
           ref: df4904836f9132288ecc110192798d59ab00f943
           path: swarms
       - run: python -c 'import tomllib; print(*tomllib.load(open("swarms/pyproject.toml", "rb"))["project"]["dependencies"], sep="\n")' > needs.txt
-      - run: pip install --quiet -r needs.txt
+      # Their MCP server does not start with version 2 of the package mcp, which renamed FastMCP.
+      - run: pip install --quiet -r needs.txt 'mcp<2'
       - name: As it is
         run: python -m pytest -q
         working-directory: swarms
