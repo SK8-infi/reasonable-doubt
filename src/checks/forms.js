@@ -16,6 +16,9 @@ const SOME = '(?:[^<>.;:(),\u2014]{0,70} )??';
 const MANY = '(?:installments|instalments|payments|tranches)';
 const EACH_OF = '(?:,? (?:of|at|each of|each in the amount of|in the amount of|equal to))';
 
+// "from $1,000 to $1,100, which is a"
+const FROM_TO = `from ${ROUGHLY}${fig('$#', 'b')}(?: [^<>.;:(),]{0,40}?)? to ${ROUGHLY}${fig('$#', 'c')}(?: [^<>.;:(),]{0,40}?)? ?(?:,|\\(|\u2014|\u2013|\\b(?:is|was|represents|reflects|constitutes|means|makes|gives|or)\\b) ?(?:(?:or|which is|i\\.e\\.|representing|reflecting|a|an|its) ){0,2}(?:(?:total|overall|net|corresponding) )?`;
+
 // form, formula, the figures that are exact, premise, title
 const FORMS = {
   share: [
@@ -88,7 +91,13 @@ const FORMS = {
     'The change is counted from the first figure.'
   ],
   'rise-last': [
-    `from ${ROUGHLY}${fig('$#', 'b')}(?: [^<>.;:(),]{0,40}?)? to ${ROUGHLY}${fig('$#', 'c')}(?: [^<>.;:(),]{0,40}?)? ?(?:,|\\(|\u2014|\u2013|\\b(?:is|was|represents|reflects|constitutes|means|makes|gives|or)\\b) ?(?:(?:or|which is|i\\.e\\.|representing|reflecting|a|an|its) ){0,2}(?:(?:total|overall|net|corresponding) )?(?<up>increase|rise|growth|gain|jump|decrease|decline|drop|reduction|fall|loss|cut) of ${ROUGHLY}${fig('%$#', 'a')}`,
+    `${FROM_TO}(?<up>increase|rise|growth|gain|jump|decrease|decline|drop|reduction|fall|loss|cut) of ${ROUGHLY}${fig('%$#', 'a')}`,
+    null,
+    [],
+    'The change is counted from the first figure.'
+  ],
+  'raise-last': [
+    `${FROM_TO}${fig('%', 'a')} (?<up>increase|raise|rise|growth|gain|jump|decrease|decline|drop|reduction|cut)\\b`,
     null,
     [],
     'The change is counted from the first figure.'

@@ -6,7 +6,7 @@
 // reckoning with the figures of the text leads to it either.
 import { readQuantity, show } from '../quantity.js';
 import { measured, working, reached, near, clock } from '../units.js';
-import { brief, sentences, calculate, apart, oneCurrency, sum, known, remember } from './passage.js';
+import { brief, calculate, apart, oneCurrency, sum, known, remember } from './passage.js';
 import { overWhole, NOT_PARTS } from './parts.js';
 
 const MOST = 8; // figures in one passage
@@ -14,6 +14,19 @@ const LONGEST = 260; // characters
 // words that leave room for another figure
 const UNSURE =
   /\b(?:about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|not)\b/i;
+
+/** The sentences of a short text, also after "in Q2." and "Total: 5?" */
+function parted(t) {
+  const ends = [
+    ...t.matchAll(
+      /(?<=[\p{L}\d)"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=\s+["\u201c(]?[\p{Lu}(])/gu
+    )
+  ];
+  return [
+    ...ends.map((m, i) => [i ? ends[i - 1].index + 1 : 0, m.index + 1]),
+    [ends.length ? ends.at(-1).index + 1 : 0, t.length]
+  ];
+}
 
 /** The passages of a short text: its paragraphs, or all its lines together when they are as short as "Rent: $2,000". */
 function* passages(file) {
@@ -26,6 +39,7 @@ const OVER = /^[^.;,:]{0,30}\b(?:over|in|during|within|across)\s+(?:(?:the|these
 // "over two months" is a time and no limit
 const SPELL = /\bover\s+(?:the\s+)?(?:[\w-]+\s+){0,2}(?:days?|weeks?|months?|years?|hours?|weekend)\b/gi;
 const PAUSE = /\b(?:break|lunch|pause|rest|work\w*|shift|open\w*|clos\w*|stud\w+|bill\w*)\b/i;
+const ENDING = /\b(?:so|thus|therefore|ends?|ending|finish\w*|over|done|until)\b/i;
 const MINUTES = /^\s*(?:hours?|hrs?|h)\.?,?\s*(?:and\s+)?(\d{1,2})\s*min/i;
 /** "The meeting starts at 9 am and ends at 10 am, so it lasts two hours." */
 function* hours(file, tally) {
@@ -41,6 +55,11 @@ function* hours(file, tally) {
         x.equals ||
         x.so ||
         x.has ||
+        // "starts at 6 pm and is 90 minutes long, so it ends at 7 pm"
+        (
+          x.start < last.start &&
+          ENDING.test(b.text.slice(x.end, last.start))
+        ) ||
         (last.end < x.start && !/[.;!?]\s/.test(b.text.slice(last.end, x.start)));
       if (!says || known(tally, file, b, x)) continue;
       remember(tally, file, b, x);
@@ -143,7 +162,7 @@ export function* briefSums(file, files, tally) {
   }
 }
 const sentenceOf = (q) => {
-  const [from, to] = sentences(q.block.text).find(([, end]) => q.start < end) ?? [0];
+  const [from, to] = parted(q.block.text).find(([, end]) => q.start < end) ?? [0];
   return q.block.text.slice(from, to);
 };
 
@@ -164,7 +183,7 @@ const LABEL =
 export function* briefParts(file, files, tally) {
   if (!brief(file)) return;
   for (const b of file.blocks)
-    for (const [from, to] of sentences(b.text)) {
+    for (const [from, to] of parted(b.text)) {
       const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
       if (all.length < 3 || all.length > 10) continue;
       const x = all[0];
@@ -199,6 +218,8 @@ export function* briefParts(file, files, tally) {
     }
 }
 
+const PARTY =
+  /\b(?:(?:co-?)?founders?|investors?|pool|series\s+[a-h]|seed|angels?|employees|shareholders?|partners?|team|vcs?|public|heirs?|wife|husband|son|daughter|brother|sister|charity)\b/i;
 const SHARING =
   /\b(?:pa(?:y|ys|id|yable)|due|split|divid\w*|allocat\w*|distribut\w*|own\w*|hold\w*|held|receiv\w*|gets?|s[eo]ll?s?|sold|g[ai]v\w*|leav\w*|left|bequeath\w*|invest\w*|consist\w*|compos\w*|compris\w*|go(?:es)?|shares?|assign\w*|transfer\w*|made\s+up|spend\w*|spent)\b/i;
 const WHOLE = /^\s*of\s+(?:the|his|her|its|their|my|our|your|all)?\s*((?:[\p{L}'\u2019-]+\s*){1,3})/iu;
@@ -211,14 +232,20 @@ const LAID_OUT =
 export function* briefShares(file, files, tally) {
   if (!brief(file)) return;
   for (const b of file.blocks)
-    for (const [from, to] of sentences(b.text)) {
+    for (const [from, to] of parted(b.text)) {
       const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
       const q = all.filter((x) => x.kind === 'percent');
       if (q.length < 2 || q.length !== all.length || q.length > 10 || UNSURE.test(b.text.slice(from, to))) continue;
       const after = q.map((x, i) => b.text.slice(x.end, q[i + 1]?.start ?? to));
+      const before = q.map((x, i) => b.text.slice(q[i - 1]?.end ?? from, x.start));
+      // "Founders keep 60%, investors get 30% and the option pool is 15%"
+      const table =
+        q.length > 2 &&
+        before.every((s) => PARTY.test(s)) &&
+        !/\b(?:from|dilut\w*|down|up)\b/i.test(b.text.slice(from, to));
       const wholes = new Set(after.map((s) => WHOLE.exec(s)?.[1].trim().split(/\s+/)[0].toLowerCase()).filter(Boolean));
-      if (!SHARING.test(b.text.slice(from, q[0].start)) || !after.every((s) => LAID_OUT.test(s)) || wholes.size > 1)
-        continue;
+      const list = SHARING.test(b.text.slice(from, q[0].start)) && after.every((s) => LAID_OUT.test(s));
+      if (!(list || table) || wholes.size > 1) continue;
       if (
         after.slice(0, -1).some((s) => !/[,;&]|\band\b/.test(s)) ||
         /\b(?:interest|rate|tax|increase|discount|turnout|votes?|market|approv\w*)\b/i.test(b.text.slice(from, to))

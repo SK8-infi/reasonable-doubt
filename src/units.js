@@ -86,6 +86,8 @@ const TAKES = new RegExp(
 );
 // "so a $100 product costs $80": the last figure is the result
 const SO = /\b(?:so|thus|hence|therefore|means|meaning)\b[^.;!?]*$/i;
+const AGAIN =
+  /\b(?:so|thus|hence|therefore)\b[^.;,!?]*?\s(?!(?:the|and|for|about|only|exactly|total)\b)(\p{L}{3,})\s*$/iu;
 const CLAUSE = /^(?:[^.;!?]|\.(?=\d))*/;
 const HAS = new RegExp(
   `\\b(?:has|have|had|own|owns|got|there\\s+(?:are|were|is)|makes?|leaves?|leaving|remain)\\b${LINK}`,
@@ -187,7 +189,9 @@ export function measured(t) {
     const run = NOUNS.exec(after) ?? LABEL.exec(sentence);
     const nouns = (run?.[1] ?? '').trim().split(/[\s-]+/).filter(Boolean).map(singular).filter((w) => !FILLER.test(w));
     const money = q.kind === 'number' && /^(?:dollar|euro|pound|rupee|buck)$/.test(nouns[0]);
-    const kind = money ? 'money' : q.kind;
+    // "one third" of a bill
+    const share = q.kind === 'number' && q.value > 0 && q.value < 1 && !/\d/.test(q.raw);
+    const kind = money ? 'money' : share ? 'percent' : q.kind;
     const time = kind === 'number' ? nouns.map((w) => TIME[w]).find(Boolean) : undefined;
     const each = EACH_OF.test(sentence);
     return {
@@ -217,6 +221,10 @@ export function measured(t) {
     if (q.per?.unit) q.per = q.per.unit;
     const rest = q.end + CLAUSE.exec(t.slice(q.end))[0].length;
     q.so ||= SO.test(t.slice(0, q.start)) && !(next?.start < rest);
+    // "I read 20 pages on Saturday and 30 on Sunday, so I read 60 pages"
+    const verb = q.so && AGAIN.exec(t.slice(0, q.start));
+    q.again = !!verb && new RegExp(`\\b${verb[1]}\\b`, 'iu').test(t.slice(0, verb.index));
+    q.has ||= q.again;
   }
   return list;
 }
@@ -263,10 +271,12 @@ const change = (from, to) => {
 const times = (k) => (k ? (k[0] === '*' ? +k.slice(1) : 1 / k.slice(1)) : 1);
 // "3 textbooks and 5 notebooks, 9 items in total"
 const ANY =
-  /^(?:item|thing|person|piece|unit|product|object|animal|pet|fruit|vehicle|staff|good|drink|member|guest|marble|order)$/;
+  /^(?:item|thing|person|piece|unit|product|object|animal|pet|fruit|vehicle|staff|good|drink|member|guest|marble|order|sibling|child|kid)$/;
 /** Two figures that count the same thing. */
 const alike = (a, b) => {
-  if (a.kind !== b.kind) return false;
+  // "We have $100 and spend 30"
+  const bare = (q) => q.kind === 'number' && !q.nouns.length;
+  if (a.kind !== b.kind) return (a.kind === 'money' && bare(b)) || (b.kind === 'money' && bare(a));
   if (a.kind !== 'number') return true;
   if (!a.nouns.length || !b.nouns.length) return true;
   return a.time || b.time ? a.time === b.time : a.nouns.some((w) => b.nouns.includes(w));
@@ -275,7 +285,9 @@ const alike = (a, b) => {
 /** The numbers that go with an amount per something. */
 function partners(rate, counts) {
   return counts.flatMap((n) => {
-    if (n.kind !== 'number' || n.per || n.limit || n.factor) return [];
+    if (n.kind !== 'number' || n.limit || n.factor) return [];
+    // "8 hours a day, 5 days a week"
+    if (n.per) return rate.time && n.time === rate.per && n.per !== rate.per ? [{ n, k: '' }] : [];
     if (n.nouns.includes(rate.per)) return [{ n, k: '' }];
     if (!n.time || !Object.values(TIME).includes(rate.per)) return [];
     const k = change(rate.per, n.time);
@@ -284,6 +296,8 @@ function partners(rate, counts) {
   });
 }
 
+// "$720,000 in the bank and a burn of $60,000 per month are 12 months of runway"
+const LASTS = /\b(?:runway|burn\w*|lasts?|enough|pa(?:y|id)\s+off)\b/i;
 const WAGE = /\b(?:salar\w+|wages?|rent|earn\w*|income|stipend|compensation|makes?)\b/i;
 const PLUS =
   /\b(?:plus|tax|vat|gst|tip|gratuity|surcharge|mark-?up|interest|increas\w*|rais\w*|ris\w*|rose|higher|gr[eo]w\w*)\b|\+/i;
@@ -321,7 +335,7 @@ export function working(x, others, between, words) {
     terms.push({
       ...r,
       value,
-      per: undefined,
+      per: n.per,
       product: true,
       at: Math.min(r.start, n.start),
       write: () => `${name(n)}*${name(r)}${k}`
@@ -377,14 +391,15 @@ export function working(x, others, between, words) {
   }
   if (terms.length === 2 && says) {
     // "a bill of $450 for 6 people, each owes $80" and "45 pages, at 15 pages per hour, took 4 hours"
-    const [a, b] = !u.per && u.kind === 'money' && t.kind === 'number' && !t.per ? [u, t] : [t, u];
+    const last = !u.per && (t.per || (u.kind === 'money' && t.kind === 'number'));
+    const [a, b] = last ? [u, t] : [t, u];
     const shared = alike(a, x) && !a.per && x.per && b.nouns.includes(x.per) && !b.per;
     const paced =
       !a.per &&
       !x.per &&
       b.per &&
       alike(a, b) &&
-      a.nouns.length &&
+      (a.nouns.length || LASTS.test(words)) &&
       (b.per === x.time || x.nouns.includes(b.per));
     if (shared || paced) return found(`${a.write()}/${b.write()}`, 'The figures belong to one calculation.');
     // "The filing fee is $350. I'm filing 4 documents, so the total cost is $1,050."
@@ -403,7 +418,7 @@ export function working(x, others, between, words) {
   );
   if (x.total || (x.sums && terms.length > 1))
     return within ? null : found(terms.map((q) => q.write()).join('+'), 'These are all the parts of the total.');
-  if (!(x.has && (x.so || x.equals) && x.kind === 'number')) return null;
+  if (!(x.has && (x.so || x.equals) && (x.kind === 'number' || x.again))) return null;
   const signs = terms.map((q, i) => (i && TAKEN.test(between(terms[i - 1], q)) ? '-' : i ? '+' : ''));
   return found(terms.map((q, i) => signs[i] + q.write()).join(''), 'Nothing else was added or taken off.');
 }
