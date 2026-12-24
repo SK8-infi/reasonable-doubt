@@ -30,6 +30,19 @@ jobs:
           node-version: 24
       - run: npm run build
       - run: git diff --exit-code --stat
+  # The finished page in a real Chrome, with the network switched off.
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm run browser
   sensor:
     runs-on: ubuntu-latest
     steps:
