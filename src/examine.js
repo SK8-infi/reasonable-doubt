@@ -1,14 +1,15 @@
 // Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
 import { verify } from './kernel.js';
-import { figuresOf } from './checks/passage.js';
 import { quantities } from './quantity.js';
+import { figuresOf } from './checks/passage.js';
 import { wordsAgainstDigits, impossibleRanges } from './checks/figures.js';
 import { tableArithmetic } from './checks/tables.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
 import { wholeAndParts, moreThanAll } from './checks/parts.js';
 import { relatedFigures, sharesOfNamed } from './checks/relations.js';
 import { twoFigures } from './checks/twice.js';
-import { calendar, termLength, backwards, countedDays, countedFromNames } from './checks/dates.js';
+import { calendar, termLength, backwards } from './checks/dates.js';
+import { countedDays, countedFromNames } from './checks/deadlines.js';
 import { deadReferences, missingAttachments, doubleDefinitions, leftovers } from './checks/structure.js';
 import { legalForms, spellings } from './checks/names.js';
 import { alteredQuotes } from './checks/quotes.js';

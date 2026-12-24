@@ -1,5 +1,5 @@
-// Sums that a sentence states in words instead of signs: a whole and its parts, a share of an amount, a rate and a
-// time, a rise from one figure to another.
+// A whole and its parts, in words instead of signs: "$500,000, consisting of $300,000 in cash and $150,000 in shares",
+// "Ann owns 60% and Bob owns 50% of the company".
 import { excerpt } from '../excerpt.js';
 import { sentences, skeleton, figuresOf, calculate, near, apart, oneCurrency, sum } from './passage.js';
 

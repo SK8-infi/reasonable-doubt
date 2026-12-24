@@ -1,5 +1,5 @@
-// Arithmetic in sentences: working that is written out, rent by the year and by the month, equal payments, prices times
-// numbers, shares of an amount.
+// Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers. Shares,
+// rates and changes are read in relations.js, wholes and their parts in parts.js.
 import { equations } from '../equation.js';
 import { excerpt } from '../excerpt.js';
 import { sentences, figuresOf, calculate, near, sum } from './passage.js';

@@ -1,8 +1,6 @@
-// Checks on dates that need nothing but a calendar.
+// Checks on dates that need nothing but a calendar: weekdays, days that do not exist, and terms with both their ends.
 import { quantities, fromDay, showDate, DATE } from '../quantity.js';
 import { shift } from '../calendar.js';
-import { deadlines } from '../deadline.js';
-import { events, oneDate, countedFrom } from '../events.js';
 import { WORDS, wordsToNumber } from '../words.js';
 import { excerpt } from '../excerpt.js';
 
@@ -71,13 +69,13 @@ const TERMS = [
   `${START}(?<from>${D})(?<gap1>[^.;]{0,60}?)${LASTS}${PERIOD}(?<gap2>[^.;]{0,60}?)${END}(?<to>${D})`,
   `${PERIOD}\\s+(?:term|period|lease|tenor)\\b(?<gap1>[^.;]{0,60}?)${START}(?<from>${D})(?<gap2>[^.;]{0,40}?)${END}(?<to>${D})`,
   `\\bfrom\\s+(?:and\\s+including\\s+)?(?<from>${D})\\s+(?:to|through|until)\\s+(?:and\\s+including\\s+)?(?<to>${D})(?<gap1>,?\\s*(?:\\(|(?:being\\s+|which\\s+is\\s+)?an?\\s+(?:term|period|total)\\s+of\\s+))${PERIOD}(?<gap2>)`,
-  // "ran from 5 August 2024 through 3 September 2024. It was posted for a total of 31 days"
   // "for five years, from 1 January 2024 to 31 December 2027", "three years (1 January 2026 - 31 December 2027)"
   `${PERIOD}(?<gap1>\\s*[,(:\u2014\u2013-]*\\s*(?:(?:that\\s+is|i\\.e\\.,?|running|starting|beginning|commencing|lasting)\\s*,?\\s*)?)(?:from\\s+(?:and\\s+including\\s+)?)?(?<from>${D})\\s*(?:to|through|until|till|[\u2014\u2013-])\\s*(?:and\\s+including\\s+)?(?<to>${D})(?<gap2>)`,
   // "From 1 March 2026 to 30 April 2026 is 90 days"
   `\\b(?:from|between)\\s+(?:and\\s+including\\s+)?(?<from>${D})\\s+(?:to|through|until|till|and)\\s+(?:and\\s+including\\s+)?(?<to>${D})(?<gap1>\\s*,?\\s*(?:(?:there\\s+)?(?:is|are|was|were)|that\\s+is|equals?|=|makes?|covers?|lasts?|spans?)\\s*,?\\s+(?:exactly\\s+|only\\s+)?(?:a\\s+period\\s+of\\s+)?)${PERIOD}(?<gap2>)`,
   // "There are 45 days between 1 March 2026 and 1 April 2026"
   `${PERIOD}(?<gap1>\\s+(?:(?:passed|elapsed|lapsed|lie|lay)\\s+)?between\\s+)(?<from>${D})\\s+and\\s+(?<to>${D})(?<gap2>)`,
+  // "ran from 5 August 2024 through 3 September 2024. It was posted for a total of 31 days"
   `\\bfrom\\s+(?:and\\s+including\\s+)?(?<from>${D})\\s+(?:to|through|until)\\s+(?:and\\s+including\\s+)?(?<to>${D})(?<gap1>[^;\\d]{0,80}?\\b(?:a\\s+total\\s+(?:period\\s+)?of|totall?ing|lasting|spanning)\\s+)${PERIOD}(?<gap2>)(?!\\s*(?:['\u2019]|after|before|prior|notice|following|from|of|written|advance|in\\s+advance|each|per)\\b)`
 ].map((s) => new RegExp(s, 'gi'));
 
@@ -94,7 +92,8 @@ const SAID = new RegExp(
   `^\\s*[,(]?\\s*(?:is|=|i\\.e\\.,?|or|that\\s+is)\\s+(?:about\\s+|approximately\\s+|only\\s+)?(?:\\d+|${WORDS})\\s+(?:years?|months?|weeks?|days?)\\b`,
   'i'
 );
-const terms = (text) => TERMS.flatMap((re) => [...text.matchAll(re)]);
+/** Every term of a text that is stated with both its ends. */
+export const terms = (text) => TERMS.flatMap((re) => [...text.matchAll(re)]);
 
 /** "A term of three years from 1 January 2020 to 31 December 2023" is four years. */
 export function* termLength(file, files, tally) {
@@ -170,107 +169,6 @@ export function* termLength(file, files, tally) {
         premise: 'The period and the two dates describe the same term.',
         ask: 'Which one is right, the length or the end date?'
       };
-    }
-  }
-}
-
-/** Deadlines and waiting periods that a sentence works out itself, counted again. */
-export function* countedDays(file, files, tally) {
-  for (const b of file.blocks)
-    for (const e of deadlines(b.text)) {
-      if (e.ok && !e.holiday) {
-        tally.dates++;
-        continue;
-      }
-      // a term that names both its ends is the business of termLength
-      const within = (m, d) => m.index <= d.start && d.end <= m.index + m[0].length;
-      if (terms(b.text).some((m) => within(m, e.from) && within(m, e.to))) continue;
-      const quote = excerpt(file, b, e.start, e.end, 80);
-      const move = quote.mark[0][0] - e.start;
-      const sure = e.certain && !e.holiday;
-      quote.mark = [[...[e.to.start, e.to.end], 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(
-        ([a, z, part]) => [a + move, z + move, part]
-      );
-      yield {
-        rule: sure ? 'deadline' : 'time-limit',
-        weight: e.holiday ? 55 : 86,
-        title: e.title,
-        exhibits: [quote],
-        proof: { working: e.shown },
-        ...(!sure &&
-          {
-            premise: e.holiday
-              ? 'Federal holidays of the United States are not business days here.'
-              : e.relation === 'is'
-                ? 'The date is meant to be the end of the period named beside it.'
-                : 'The period and the two dates speak of the same event.'
-          }),
-        ask: e.relation === 'is'
-          ? 'Which date counts, and does anybody rely on the other one?'
-          : 'Was the time limit kept?'
-      };
-    }
-}
-
-/**
- * Deadlines counted from a day that the paper names elsewhere: "150 days after the Petition Date (August 14, 2025)".
- */
-export function* countedFromNames(file, files, tally) {
-  const found = new Map();
-  for (const d of fromNames(file, tally)) found.set(d.title, [...(found.get(d.title) ?? []), d]);
-  // the same wrong date often stands in several clauses
-  for (const [d, ...rest] of found.values()) {
-    const more = rest.filter((x, i) => ![d, ...rest.slice(0, i)].some((y) => y.exhibits[0].at === x.exhibits[0].at));
-    yield {
-      ...d,
-      ...(more.length &&
-        {
-          note: `The same date stands in ${more.length} more place${more.length > 1 ? 's' : ''}: ${more.map((x) => x.exhibits[0].at).join(', ')}.`,
-          others: more.map(({ title, exhibits, proof }) => ({ title, exhibits, proof }))
-        })
-    };
-  }
-}
-function* fromNames(file, tally) {
-  let days;
-  let dated;
-  for (const b of file.blocks) {
-    if (!/\b(?:day|week|month|year)s?\b|\banniversary\b/i.test(b.text) || !/\d|day\b/.test(b.text)) continue;
-    days ??= [...events(file)].filter(([name]) => oneDate(file, name)).map(([name, [x]]) => ({ ...x, name }));
-    for (const x of days) {
-      if (!b.text.includes(x.name)) continue;
-      for (const e of countedFrom(b.text, x.name, x.date)) {
-        if (e.ok && !e.holiday) {
-          tally.dates++;
-          continue;
-        }
-        // "within 24 months of the Effective Date, to be certified by 14 February 2027": a later date of its own
-        if (e.relation === 'max') continue;
-        const quote = excerpt(file, b, e.start, e.end, 80);
-        const move = quote.mark[0][0] - e.start;
-        quote.mark = [[e.to.start, e.to.end, 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(
-          ([a, z, part]) => [a + move, z + move, part]
-        );
-        const day = quantities(x.date)[0];
-        const name = e.from.raw.trim();
-        // counted from another day of the paper it would be right: perhaps the name stands for that one here
-        dated ??= new Set(
-          file.blocks.flatMap((y) => quantities(y.text).filter((q) => q.kind === 'date').map((q) => q.raw))
-        );
-        const right = (date) => countedFrom(b.text, x.name, date).some((o) => o.ok && o.to.start === e.to.start);
-        yield {
-          rule: 'named-day',
-          weight: e.holiday ? 55 : 84,
-          loose: !e.holiday && [...dated].some(right),
-          title: day ? e.title.replace(showDate(day.value), `${name} (${showDate(day.value)})`) : e.title,
-          exhibits: [quote, excerpt(file, x.block, x.start, x.end, 40)],
-          proof: { name: x.name, date: x.date, working: e.shown },
-          premise: `The day it counts from is the one in the second passage, ${x.date}.`,
-          ask: e.relation === 'is'
-            ? 'Which date counts, and does anybody rely on the other one?'
-            : 'Was the time limit kept?'
-        };
-      }
     }
   }
 }
