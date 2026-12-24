@@ -18,6 +18,7 @@ You need Node.js 20 or later. There is nothing to install.
 npm test          run all tests
 npm run build     put the browser pages together
 npm run page      open them at http://localhost:4173
+npm run browser   use the finished page in Chrome or Edge, without a network
 ```
 
 - **Every false alarm gets a test.** Its name is a sentence that says what must not happen, such as "a total that is stated in thousands is not a contradiction".
