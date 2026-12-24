@@ -38,7 +38,8 @@ export function* sharesInWords(file, files, tally) {
       const { w, d } = m.groups;
       const [said, [a, z]] = [wordsToNumber(w), d.split('/').map(Number)];
       // "nine (9/16)" is a number and a date or a size
-      if (!(said > 0 && said < 1) || !z || LONGER.test(b.text.slice(0, m.index))) continue;
+      // "one-half (50/50)" is a split, not a fraction
+      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(b.text.slice(0, m.index))) continue;
       if (Math.abs(said - a / z) < 1e-6) {
         tally.words++;
         continue;

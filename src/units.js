@@ -145,7 +145,12 @@ function figures(t) {
     const [pre, post] = [t.slice(Math.max(0, q.start - 40), q.start), t.slice(q.end)];
     const label =
       q.kind === 'number' &&
-      (NUMBERED.test(pre) || NAMED.test(pre) || (/^\W*$/.test(pre) && /^[.)]\s/.test(post)));
+      (
+        NUMBERED.test(pre) ||
+        LISTED.test(t.slice(0, q.start)) ||
+        NAMED.test(pre) ||
+        (/^\W*$/.test(pre) && /^[.)]\s/.test(post))
+      );
     return !twice && !label;
   });
 }
@@ -156,6 +161,9 @@ const NUMBERED =
   /\b(?:tier|phase|section|sections|no|nos|number|level|class|series|line|lines|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|pages|paragraph|note|site|building|room|floor|suite|apartment|apt|day|week|month|year|question|figure|model|route|highway|rule|chapter|title|top|age|aged)\.?\s*#?$/i;
 const NAMED =
   /(?:[^.!?:;\s]\s+|\()(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|I\b|Total\b)\p{Lu}[\p{L}.]*\s+#?$|\b\p{Lu}{2,}\s+$/u;
+// "Sections 4.02, 7.05, 9.03, and 12.01"
+const LISTED =
+  /\b(?:sections|articles|clauses|paragraphs|items|rules|exhibits|schedules|lines|pages|nos\.?)\s+(?:[\w.()]{1,10}(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|through)\s+))+$/i;
 // "$205,000-$350,000", "from 5 to 7"
 const RANGE = /^\s*(?:-|\u2013|\u2014|to|through)\s*$/i;
 const OPERATOR = /^\s*(?:[+\u00d7*\u00f7=]|[-\u2212\u2013x/]\s*(?=[$\u20ac\u00a3\u20b9(\d]))/;
@@ -218,6 +226,7 @@ export function measured(t) {
     const next = list[i + 1];
     if (next && RANGE.test(t.slice(q.end, next.start))) q.rough = next.rough = true;
     if (/~\s*$/.test(t.slice(0, q.start))) q.rough = true;
+    q.first = !!next && /\bfrom\s+$/i.test(t.slice(0, q.start)) && /\bto\s+$/i.test(t.slice(q.end, next.start));
     if (q.per?.unit) q.per = q.per.unit;
     const rest = q.end + CLAUSE.exec(t.slice(q.end))[0].length;
     q.so ||= SO.test(t.slice(0, q.start)) && !(next?.start < rest);
@@ -251,6 +260,8 @@ function cues(before, sentence, after, time) {
   if (COMPARED.test(after)) return { limit: !!time && LIMIT.test(before) };
   return {
     sums: SUMS.test(before),
+    // "shares outstanding of 12,500,000": the words before say what it counts
+    named: /(?:\b(?:of|is|was|are|were|be)|[:=])\s*$/i.test(before),
     // "Total: $14,250,000 + $7,125,000 = $21,375,000" gives the total last
     total: !OPERATOR.test(after) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
     equals: EQUALS.test(before),
@@ -275,7 +286,7 @@ const ANY =
 /** Two figures that count the same thing. */
 const alike = (a, b) => {
   // "We have $100 and spend 30"
-  const bare = (q) => q.kind === 'number' && !q.nouns.length;
+  const bare = (q) => q.kind === 'number' && !q.nouns.length && !q.named;
   if (a.kind !== b.kind) return (a.kind === 'money' && bare(b)) || (b.kind === 'money' && bare(a));
   if (a.kind !== 'number') return true;
   if (!a.nouns.length || !b.nouns.length) return true;
@@ -298,13 +309,15 @@ function partners(rate, counts) {
 
 // "$720,000 in the bank and a burn of $60,000 per month are 12 months of runway"
 const LASTS = /\b(?:runway|burn\w*|lasts?|enough|pa(?:y|id)\s+off)\b/i;
+const AT = /^[^.;,\d]{0,20}\b(?:at|for|x|@)\s+(?:a\s+(?:rate|price)\s+of\s+)?$/i;
 const WAGE = /\b(?:salar\w+|wages?|rent|earn\w*|income|stipend|compensation|makes?)\b/i;
 const PLUS =
   /\b(?:plus|tax|vat|gst|tip|gratuity|surcharge|mark-?up|interest|increas\w*|rais\w*|ris\w*|rose|higher|gr[eo]w\w*)\b|\+/i;
 const MINUS =
   /\b(?:discount\w*|off|less|minus|rebate|decreas\w*|reduc\w*|cut|drop\w*|fall\w*|fell|lower\w*|declin\w*|sale)\b/i;
 const TAKEN =
-  /\b(?:less|minus|los[et]s?|spen[dt]s?|eats?|ate|sold|sells?|paid|pays?|gave|gives?|giving|used?|uses|withdr\w+|quit|left|leaves?|fired|returned|deduct\w*|fewer|took|takes?|donat\w+)\b/i;
+  /\b(?:less|minus|los[et]s?|spen[dt]s?|eats?|ate|sold|sells?|paid|pays?|gave|gives?|giving|used?|uses|withdr\w+|quit|left|leaves?|fired|returned|deduct\w*|fewer|took|takes?|taken|donat\w+)\b/i;
+const OF_THEM = /\b(?:of|from|out\s+of)\s+(?:(?:the|its|our|my|his|her|their|these|those)\s+)?$/i;
 
 /**
  * The one way in which other figures lead to `x`, as { formula, parts, premise, percent }. Nothing when the units leave
@@ -326,7 +339,9 @@ export function working(x, others, between, words) {
   const terms = [];
   const used = new Set();
   for (const r of counts.filter((q) => q.per)) {
-    const all = partners(r, counts.filter((n) => !used.has(n)));
+    let all = partners(r, counts.filter((n) => !used.has(n)));
+    // "6 hours at $200 per hour and 3 hours at $100 per hour"
+    if (all.length > 1) all = all.filter(({ n }) => n.end < r.start && AT.test(between(n, r)));
     if (all.length > 1) return null;
     if (!all.length) continue;
     const [{ n, k }] = all;
@@ -409,9 +424,15 @@ export function working(x, others, between, words) {
   const any = (x.total || x.sums || (x.has && x.so)) && x.kind === 'number' && x.nouns.some((w) => ANY.test(w));
   // "20 vacation days per year": what one has to spend
   const own = (q) => q.per === x.per || (!x.per && q.per === 'year' && q.time === 'day' && x.has);
+  // "Revenue grew from $22.1 million in 2021 to $73.4 million in 2023": the years between have figures too
+  if (terms.some((q) => q.first)) return null;
   const listed = terms.every((q) => own(q) && (alike(q, x) || (any && q.kind === x.kind && !q.time)));
   if (!listed) return null;
-  if (x.rest) return found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.');
+  if (x.rest) {
+    // "15 families here and 12 there, with the remaining 4 in a third group": nobody says how many there are in all
+    const whole = TAKEN.test(between(t, u ?? x)) || OF_THEM.test(words.slice(0, Math.max(0, words.indexOf(t.raw))));
+    return whole ? found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.') : null;
+  }
   // "$48 million, of which $9 million": the one is a part of the other
   const within = terms.some(
     (q, i) => q.total || (i && /\bof\s+(?:which|whom|these|those|them)\b|\bthereof\b/i.test(between(terms[i - 1], q)))
@@ -429,9 +450,8 @@ const REPEATED =
 export const near = (x, y) => Math.abs(x - y) <= 0.01 * Math.max(Math.abs(x), Math.abs(y));
 
 /**
- * Whether any other way of reckoning with the figures leads to `x`. Here everything counts that a writer may have had
- * in
- * mind: every sum, difference, product and quotient, and "a week" or "twice" as a hidden factor. Where things are only
+ * Whether any other way of reckoning with the figures leads to `x`. Whatever a writer may have had in mind counts:
+ * every sum, difference, product and quotient, and "a week" or "twice" as a hidden factor. Where things are only
  * `added`, no factor is hidden.
  */
 export function reached(x, others, words, added) {

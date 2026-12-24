@@ -49,7 +49,7 @@ This is no complaint. The papers are invented, long and full of figures, and a m
 1. **Correct the paper**, where the mistake was not intended. Or, better:
 2. **Keep the paper and change the criterion:** full marks for work that names both figures and says which one it uses.
 
-All of them come from random samples, so the benchmark holds more. The program that found them, [Reasonable Doubt](../README.md), reads the papers of all tasks in under two minutes. How each one was checked is in [NOTES.md](NOTES.md). Others have reported single errors before, for example in issues [198](https://github.com/harveyai/harvey-labs/issues/198), [209](https://github.com/harveyai/harvey-labs/issues/209), [248](https://github.com/harveyai/harvey-labs/issues/248) and [256](https://github.com/harveyai/harvey-labs/issues/256).
+All of them come from random samples, so the benchmark holds more. The program that found them, [Reasonable Doubt](../README.md), reads the papers of all tasks in about two minutes. How each one was checked is in [NOTES.md](NOTES.md). Others have reported single errors before, for example in issues [198](https://github.com/harveyai/harvey-labs/issues/198), [209](https://github.com/harveyai/harvey-labs/issues/209), [248](https://github.com/harveyai/harvey-labs/issues/248) and [256](https://github.com/harveyai/harvey-labs/issues/256).
 
 The tasks are those of commit \`${COMMIT.slice(0, 7)}\`.
 

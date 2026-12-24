@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E1dQKq29JQ7J6g6+HO4+wMsTTiVE5+UL0hEoQ5SVlG4='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PWqapcz9zJNPq+yhHqIEEIy6N5XKsyNTvyJcGaVjr6g='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -1519,7 +1519,9 @@ const MONTHS = 'january february march april may june july august september octo
 const MONTH =
   '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const YEAR = '(?:1[89]|20)\\d\\d';
-const CUR = '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|₹|Rs\\.?\\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\\s?)';
+// not the end of a word: "offers 20%"
+const CUR =
+  '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|₹|(?<![A-Za-z])(?:Rs\\.?\\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\\s?))';
 const SCALE = {
   thousand: 1e3, k: 1e3, million: 1e6, mm: 1e6, m: 1e6, billion: 1e9, bn: 1e9, b: 1e9, trillion: 1e12, crore: 1e7,
   lakh: 1e5
@@ -1699,10 +1701,29 @@ function quantities(text, { table = false } = {}) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+const read = new WeakMap();
+/** The figures of one passage of a file. Many checks ask for them, so they are read once. */
+function figuresOf(block) {
+  if (!read.has(block)) read.set(block, quantities(block.text, { table: !!block.cells }));
+  return read.get(block);
+}
+
 /**
- * Reads one figure that is given on its own, such as "$1.2 million", "thirty" or "3 March 2024". Used by the checker.
+ * Reads one figure that is given on its own, such as "$1.2 million", "thirty", "2/3", "3 March 2024" or "9:30 am" (in
+ * hours).
+ * Used by the checker.
  */
 function readQuantity(raw) {
+  const time = /^\s*(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?\s*$/i.exec(raw);
+  if (time) {
+    const v = (+time[1] % 12) + (/p/i.test(time[3]) ? 12 : 0) + (+time[2] || 0) / 60;
+    return { raw, value: v, lo: v, hi: v, kind: 'clock' };
+  }
+  const share = /^\s*(\d{1,2})\s?\/\s?(\d{1,3})\s*$/.exec(raw);
+  if (share && +share[2]) {
+    const v = share[1] / share[2];
+    return { raw, value: v, lo: v, hi: v, kind: 'number' };
+  }
   const all = quantities(raw, { table: true });
   if (all.length === 1) return all[0];
   if (all.length) return null;
@@ -1727,7 +1748,7 @@ function show(value, kind = 'number') {
 }
 const trim = (v, d) => String(Number(v.toFixed(d)));
 
-return { DATE, day, fromDay, daysIn, monthNumber, showDate, quantities, readQuantity, show };
+return { DATE, day, fromDay, daysIn, monthNumber, showDate, quantities, figuresOf, readQuantity, show };
 });
 $define("src/align.js", () => {
 // Lines two texts up word by word.
@@ -2950,7 +2971,65 @@ function deadlines(text) {
   return out;
 }
 
-return { deadlines };
+const TERM =
+  /\b(?:term|period|duration|length|lease|contract|agreement|limitations?|probation|warranty|subscription|policy|licen[cs]e|loan|internship|lasts?|lasted|runs?|valid)\b[^.;!?]{0,60}$/i;
+const FOR = /\b(?:within|for|in|is|was|of|takes?|took)\s+(?:an?\s+|the\s+|exactly\s+|only\s+|just\s+)?$/i;
+const TERM_AFTER =
+  /^\s*(?:long\b|(?:term|period|lease|contract|agreement|warranty|internship|probation)\b|in\s+(?:the|this)\s+(?:term|period)\b)/i;
+const BEGINS =
+  /\b(?:from|since|start\w*|beg[aiu]n\w*|commenc\w*|effective|opens?|opened|hired|moved?\s+in|happened|occurred|issued|received|served|filed|submitted|delivered|made|arrived|signed|on|between|(?<!\bas\s)of)\s*(?:on|as\s+of|from|is|was)?\s*$/i;
+const ENDS =
+  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|back|return\w*|due(?:\s+date)?|deadline|last\s+day|no\s+later\s+than)\s*(?:on|at|is|was|will\s+be|by|:)?\s*$/i;
+const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+means|meaning)\b[^.;!?]*$/i;
+// "30 days from the date of this letter" is counted from a day of its own
+const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
+const FREE = /\b(?:renew\w*|exten[ds]\w*|options?|additional|another|either|or|unless|if|about|approximately)\b/i;
+/**
+ * A period and its two days, wherever a text of a few sentences puts them: "The term is five years. It starts on 1
+ * January 2025 and ends on 31 December 2030." Nothing when the text names more than two days or more than one period.
+ */
+function daysApart(text) {
+  if (text.length > 260 || FREE.test(text)) return [];
+  const days = namedDays(text);
+  const periods = [...text.matchAll(new RegExp(COUNT, 'giu'))];
+  if (days.length !== 2 || periods.length !== 1 || days[0].kind !== days[1].kind) return [];
+  const [m] = periods;
+  const [a, b] = days;
+  const end = m.index + m[0].length;
+  const rest = text.slice(end);
+  // "the 12 months ending 30 September" look back
+  if (/^\s*(?:end(?:ing|ed)|preceding|immediately)\b/i.test(rest)) return [];
+  if (ANCHORED.test(rest) && !(a.start >= end && a.start - end < 70 && !/[.;!?]/.test(text.slice(end, a.start))))
+    return [];
+  const dir = /^\s*(?:before|prior\s+to|ahead\s+of)\b/i.test(rest) ? 'before' : '';
+  const p = measure(text, { g: { ...m.groups, dir }, start: m.index, end });
+  if (!p || p.about || (p.relation === 'min' && !dir)) return [];
+  if (a.kind === 'weekday') {
+    // both ends may count: Monday to Friday are five days
+    const spare = (p.n - (b.weekday - a.weekday)) % 7;
+    if (p.unit !== 'day' || p.business || dir || spare === 0 || spare === 1) return [];
+  }
+  const lead = (d) => text.slice(Math.max(0, d.start - 90), d.start).replace(ON_DAY, '');
+  const before = text.slice(0, m.index);
+  const apart = /[.;!?]\s/.test(text.slice(Math.min(m.index, b.end), Math.max(end, a.start)));
+  const term = dir || TERM.test(before) || TERM_AFTER.test(rest) || (!apart && FOR.test(before));
+  if (!term || !BEGINS.test(lead(a)) || !(ENDS.test(lead(b)) || RESULTS.test(lead(b)))) return [];
+  const e = weigh(
+    text,
+    days,
+    p,
+    a,
+    b,
+    dir && p.relation === 'min' && !RESULTS.test(lead(b)) ? 'min' : 'is',
+    false,
+    true
+  );
+  // a contract may begin some time after it is signed
+  if (e && !e.ok && /\bsigned\s*(?:on)?\s*$/i.test(lead(a)) && /month|year/i.test(m[0]) && e.off <= 45) return [];
+  return e ? [e] : [];
+}
+
+return { deadlines, daysApart };
 });
 $define("src/events.js", () => {
 // Days that a paper gives a name: "Petition Date: March 14, 2025", "March 15, 2022 (the "Effective Date")", "The
@@ -2964,23 +3043,39 @@ const D = DATE.source.replace(/\(\?<\w+>/g, '(?:');
 const WORD = "\\p{L}[\\p{L}\\d\\u2019'/&-]*";
 const NAME = `${WORD}(?:\\s+(?:(?:of|for)\\s+(?:the\\s+)?)?${WORD}){0,4}?`;
 const DAY = `(?:(?:${WEEKDAYS.join('|')}),?\\s+(?:the\\s+)?)?(?<date>${D})`;
+const QUOTED = /["\u201c]/;
+const YEAR = /\d{4}/;
+const ON_WEEKDAY = new RegExp(`\\son\\s+(?:${WEEKDAYS.join('|')})`);
 const PUT =
   '(?:is|was|shall\\s+be|will\\s+be|takes\\s+place|took\\s+place|will\\s+take\\s+place|occurs|occurred|falls|fell)';
 const PLANNED =
   '(?:(?:scheduled|set|planned|expected|due|fixed)\\s+(?:for|to\\s+(?:be|take\\s+place|occur)\\s+on)\\s+|on\\s+)?';
+// each with what a text must have before it is worth looking
 const GIVEN = [
   // "Closing Date" means March 31, 2026
-  `["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|${PUT}|:)\\s*(?:the\\s+date\\s+(?:of\\s+)?)?${PLANNED}${DAY}`,
+  [
+    QUOTED,
+    `["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|${PUT}|:)\\s*(?:the\\s+date\\s+(?:of\\s+)?)?${PLANNED}${DAY}`
+  ],
   // as of March 15, 2022 (the "Effective Date")
-  `(?<date>${D})\\s*,?\\s*\\((?:(?:hereinafter|herein)\\s+)?(?:(?:referred\\s+to\\s+as|called)\\s+)?(?:the\\s+|such\\s+date,?\\s+the\\s+|this\\s+)?["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)`,
+  [
+    QUOTED,
+    `(?<date>${D})\\s*,?\\s*\\((?:(?:hereinafter|herein)\\s+)?(?:(?:referred\\s+to\\s+as|called)\\s+)?(?:the\\s+|such\\s+date,?\\s+the\\s+|this\\s+)?["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)`
+  ],
   // Petition Date: March 14, 2025
-  `(?:^|[|\\n.;]\\s*)[*_\\s\\u2022-]*(?<name>${NAME})[*_\\s]*[:|][*_\\s]*${DAY}(?=[*_\\s]*(?:$|[|\\n.;,(]))`,
+  [YEAR, `(?:^|[|\\n.;]\\s*)[*_\\s\\u2022-]*(?<name>${NAME})[*_\\s]*[:|][*_\\s]*${DAY}(?=[*_\\s]*(?:$|[|\\n.;,(]))`],
   // The closing is on March 31, 2026
-  `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur|[Tt]heir|[Ii]ts)\\s+)(?<name>${NAME})\\s+${PUT}\\s+${PLANNED}${DAY}`,
+  [
+    YEAR,
+    `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur|[Tt]heir|[Ii]ts)\\s+)(?<name>${NAME})\\s+${PUT}\\s+${PLANNED}${DAY}`
+  ],
   // The meeting is on Monday
-  `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur)\\s+)(?<name>${NAME})\\s+${PUT}\\s+on\\s+(?<date>${WEEKDAYS.join('|')})(?=\\s*(?:[.;!]|$|,(?!\\s*(?:the\\s+)?(?:\\d|\\p{Lu}))))`
-].map((s) => new RegExp(s, 'gu'));
-const OF_DATE = GIVEN[1];
+  [
+    ON_WEEKDAY,
+    `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur)\\s+)(?<name>${NAME})\\s+${PUT}\\s+on\\s+(?<date>${WEEKDAYS.join('|')})(?=\\s*(?:[.;!]|$|,(?!\\s*(?:the\\s+)?(?:\\d|\\p{Lu}))))`
+  ]
+].map(([needs, s]) => ({ needs, re: new RegExp(s, 'gu') }));
+const OF_DATE = GIVEN[1].re;
 const DAY_NAME =
   /\b(?:date|day|time|closing|deadline|commencement|expir\w*|terminat\w*|maturity|execution|signing|anniversary|launch|start|end|completion|cod|petition|default|cut-?off|hearing|meeting|filing)\b/i;
 // words that name no event
@@ -2996,7 +3091,8 @@ const nameOf = (s) =>
 /** The days that a text gives a name, as { name, date, start, end }. */
 function namesIn(text) {
   const out = [];
-  for (const re of GIVEN)
+  for (const { needs, re } of GIVEN) {
+    if (!needs.test(text)) continue;
     for (const m of text.matchAll(re)) {
       const name = nameOf(m.groups.name);
       if (name.length < 4 || NOT_A_NAME.test(name)) continue;
@@ -3010,6 +3106,7 @@ function namesIn(text) {
         end: at + m.groups.date.length
       });
     }
+  }
   return out;
 }
 
@@ -3075,7 +3172,7 @@ const { readQuantity, quantities, show, showDate, fromDay, daysIn, monthNumber }
 const { distance } = $use("src/words.js");
 const { words, align } = $use("src/align.js");
 const { equations, unwrap } = $use("src/equation.js");
-const { deadlines } = $use("src/deadline.js");
+const { deadlines, daysApart } = $use("src/deadline.js");
 const { namesIn, countedFrom, oneDate } = $use("src/events.js");
 const { shift } = $use("src/calendar.js");
 
@@ -3139,7 +3236,8 @@ function evaluate(formula, values) {
 }
 
 function counted(p, ex, files, wrong) {
-  const e = deadlines(locate(files, ex[0])?.text ?? '').find(
+  const text = locate(files, ex[0])?.text ?? '';
+  const e = [...deadlines(text), ...daysApart(text)].find(
     (x) => x.shown === p.working && ex[0].quote.includes(x.to.raw) && ex[0].quote.includes(x.from.raw)
   );
   return !e ? fail('the passage has no such dates') : wrong(e) ? pass(e.shown) : fail('the dates agree');
@@ -3181,9 +3279,14 @@ const RULES = {
   formula: (p, q) => {
     const size = (v) => (v.hi < 0 ? { ...v, lo: -v.hi, hi: -v.lo } : v);
     const sizes = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, size(v)]));
-    // 24 payments are exactly 24
-    for (const n of p.whole ?? [])
-      if (q[n]?.kind === 'number' && Number.isInteger(q[n].value) && !q[n].rough)
+    // 24 payments are exactly 24. "$2 million" is exactly that only if the proof says so, and then the doubt says it
+    // too.
+    for (const n of p.exact ? Object.keys(q) : p.whole ?? [])
+      if (
+        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value))) &&
+        q[n]?.kind !== 'percent' &&
+        !q[n].rough
+      )
         q[n] = sizes[n] = { ...q[n], lo: q[n].value, hi: q[n].value };
     let r;
     let plain;
@@ -3686,122 +3789,6 @@ function excerpt(file, block, start = 0, end = block.text.length, pad = 120) {
 
 return { excerpt };
 });
-$define("src/checks/passage.js", () => {
-// What the checks of sentences share: where a sentence ends, and how a doubt about its figures is put together.
-const { quantities, readQuantity, show } = $use("src/quantity.js");
-const { WORDS } = $use("src/words.js");
-const { evaluate } = $use("src/kernel.js");
-const { excerpt } = $use("src/excerpt.js");
-
-/** The sentences of a passage, as [from, to]. */
-function sentences(t) {
-  const out = [];
-  let from = 0;
-  for (const m of t.matchAll(/(?<=[a-z\d)"\u201d%]{2})[.;](?=\s+["\u201c(]?[A-Z(])/g)) {
-    out.push([from, m.index + 1]);
-    from = m.index + 1;
-  }
-  out.push([from, t.length]);
-  return out;
-}
-
-const read = new WeakMap();
-/** The figures of a passage. Several checks need them, so they are read once. */
-function figuresOf(b) {
-  if (!read.has(b)) read.set(b, quantities(b.text));
-  return read.get(b);
-}
-
-const near = (x, y) => Math.abs(x - y) <= 0.0035 * Math.abs(y);
-/** "$26,800,000" stands for $26,771,800 when the text rounds. */
-const rounded = (x, y) => {
-  let u = 1;
-  while (y && Math.abs(y) % (u * 10) === 0) u *= 10;
-  return near(x, y) && Math.abs(x - y) <= u / 2;
-};
-/** Two figures that are too far apart to be meant as one amount. A slip of the decimal point is not. */
-const apart = (x, y, most) => {
-  const [r, power] = [Math.max(x / y, y / x), Math.log10(Math.max(x / y, y / x))];
-  return !(r <= most) && !(Math.abs(power - Math.round(power)) < 0.0015);
-};
-const CURRENCIES = [
-  ['E', /\u20ac|EUR/i],
-  ['P', /\u00a3|GBP/i],
-  ['R', /\u20b9|Rs|INR/i],
-  ['C', /C\$|CAD/i],
-  ['A', /A\$|AUD/i],
-  ['F', /CHF/i],
-  ['Y', /\u00a5|JPY|CNY|RMB/i]
-];
-const currency = (q) => CURRENCIES.find(([, re]) => re.test(q.raw))?.[0] ?? '$';
-/** True when the amounts among some figures are in one currency. */
-const oneCurrency = (list) => new Set(list.filter((q) => q.kind === 'money').map(currency)).size < 2;
-
-/** What the figures of a formula give as they are printed, without the room that rounding leaves. */
-const calculate = (formula, parts) =>
-  evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
-
-/** Builds a doubt that `stated` ought to be the formula of the other figures of one passage. */
-function sum(file, b, stated, formula, parts, whole, premise) {
-  const all = [stated, ...Object.values(parts)];
-  const from = Math.min(...all.map((q) => q.start));
-  const to = Math.max(...all.map((q) => q.end));
-  const quote = excerpt(file, b, from, to, 90);
-  const seen = quantities(quote.quote);
-  const shift = quote.mark[0][0] - from;
-  const figures = {};
-  for (const [name, q] of Object.entries({ a: stated, ...parts })) {
-    const same = seen.filter((x) => x.raw.trim() === q.raw.trim());
-    const nth = same.findIndex((x) => x.start === q.start + shift);
-    figures[name] = { exhibit: 0, raw: q.raw.trim(), ...(nth > 0 && { nth }) };
-  }
-  const value = calculate(formula, parts);
-  const working = formula
-    .replace(/[a-z]/g, (n) => parts[n].raw.trim())
-    .replace(/\*/g, ' \u00d7 ')
-    .replace(/(?<=\S)([-+/])(?=\S)/g, ' $1 ');
-  return {
-    rule: 'formula',
-    weight: 82,
-    title: `${working} is ${show(value, stated.kind)}, not ${stated.raw.trim()}`,
-    exhibits: [quote],
-    proof: { stated: 'a', formula, figures, whole },
-    premise,
-    ask: 'Which of these figures is wrong?'
-  };
-}
-
-const SIGN = { money: '$', percent: '%', number: '#', multiple: 'x', date: 'd' };
-const COUNTED =
-  '(?:equal|consecutive|successive|monthly|quarterly|weekly|daily|annual|yearly|semi-?annual|installments?|instalments?|payments?|tranches|days?|weeks?|months?|years?|hours?)';
-const WORD = new RegExp(`(?<![\\p{L}\\d-])(?:${WORDS})(?=\\s+(?:\\([^)]{1,30}\\)\\s+)?${COUNTED}\\b|\\s+of\\s)`, 'giu');
-
-/**
- * A sentence with its figures taken out, and the figures: "10% of $2,000,000, or $250,000" becomes "<%0> of <$1>, or
- * <$2>". What reads it only has to know the words between the figures.
- */
-function skeleton(text) {
-  const figures = quantities(text);
-  const free = (from, to) => !figures.some((q) => q.start < to && from < q.end);
-  for (const m of text.matchAll(WORD)) {
-    const q = free(m.index, m.index + m[0].length) && readQuantity(m[0]);
-    if (q) figures.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
-  }
-  // `quantities` leaves out small numbers without a unit
-  for (const m of text.matchAll(/(?<![\w.,$€£%:/(-])\d(?![\w,:/%)-]|\.\d)/g))
-    if (free(m.index, m.index + 1)) figures.push({ ...readQuantity(m[0]), start: m.index, end: m.index + 1 });
-  figures.sort((a, b) => a.start - b.start);
-  let words = '';
-  let at = 0;
-  figures.forEach((q, i) => {
-    words += `${text.slice(at, q.start)}<${SIGN[q.kind]}${i}>`;
-    at = q.end;
-  });
-  return { words: (words + text.slice(at)).replace(/\s+/g, ' '), figures };
-}
-
-return { sentences, figuresOf, near, rounded, apart, currency, oneCurrency, calculate, sum, skeleton };
-});
 $define("src/checks/figures.js", () => {
 // Checks on figures inside one passage. None of them needs AI, and none needs an assumption about what the parties
 // meant.
@@ -3830,6 +3817,36 @@ const LONGER = new RegExp(
   `(?:(?<=[\\p{L}\\d)]\\s?)${DASH}|(?<=\\p{L})/|\\d|\\bpoint|(?:[\u00bc-\u00be\u2150-\u215e]|\\d\\s?(?:st|nd|rd|th)s?|\\d\\s?(?:st|nd|rd|th)?s?\\s*\\)|hal(?:f|ves)|thirds?|quarters?|fourths?|\\p{L}+(?:ths|nds)|fifth|eighth|tenth|hundredth|thousandth|millionth|\\d)\\s+of)\\s*$`,
   'iu'
 );
+
+const SHARE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?<w>${WORDS})\\s*\\(\\s*(?<d>\\d{1,2}\\s?/\\s?\\d{1,3})(?:st|nd|rd|th)?s?\\s*\\)`,
+  'giu'
+);
+/** "one-half (1/3) of the estate". */
+function* sharesInWords(file, files, tally) {
+  for (const b of file.blocks) {
+    if (!/\(\s*\d{1,2}\s?\//.test(b.text)) continue;
+    for (const m of b.text.matchAll(SHARE)) {
+      const { w, d } = m.groups;
+      const [said, [a, z]] = [wordsToNumber(w), d.split('/').map(Number)];
+      // "nine (9/16)" is a number and a date or a size
+      // "one-half (50/50)" is a split, not a fraction
+      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(b.text.slice(0, m.index))) continue;
+      if (Math.abs(said - a / z) < 1e-6) {
+        tally.words++;
+        continue;
+      }
+      yield {
+        rule: 'words-digits',
+        weight: 95,
+        title: `The words say ${w.toLowerCase().replace(/\s+/g, ' ')}, the digits say ${d}`,
+        exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
+        proof: { figures: { w: { exhibit: 0, raw: w }, d: { exhibit: 0, raw: d } } },
+        ask: 'Which one did the parties agree on? Many courts let the words win over the digits.'
+      };
+    }
+  }
+}
 
 function* wordsAgainstDigits(file, files, tally) {
   for (const [n, b] of file.blocks.entries())
@@ -4014,7 +4031,7 @@ function* impossibleRanges(file) {
     }
 }
 
-return { wordsAgainstDigits, impossibleRanges };
+return { sharesInWords, wordsAgainstDigits, impossibleRanges };
 });
 $define("src/checks/table/read.js", () => {
 // Reads a table into figures and names. It never assumes a layout.
@@ -5617,18 +5634,153 @@ function heading(file, rows) {
 
 return { tableArithmetic };
 });
+$define("src/checks/passage.js", () => {
+// What the checks of sentences share: where a sentence ends, and how a doubt about its figures is put together.
+const { quantities, readQuantity, show } = $use("src/quantity.js");
+const { WORDS } = $use("src/words.js");
+const { evaluate } = $use("src/kernel.js");
+const { excerpt } = $use("src/excerpt.js");
+
+const FEW = 12; // paragraphs
+const SHORT = 8000; // characters
+/** A text of a few sentences, such as a clause that somebody types. Everything it has to say stands in it. */
+const brief = (file) =>
+  file.blocks.length <= FEW &&
+  !file.blocks.some((b) => b.cells) &&
+  file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
+
+/** The sentences of a passage, as [from, to]. */
+function sentences(t) {
+  const out = [];
+  let from = 0;
+  for (const m of t.matchAll(/(?<=[a-z\d)"\u201d%]{2})[.;](?=\s+["\u201c(]?[A-Z(])/g)) {
+    out.push([from, m.index + 1]);
+    from = m.index + 1;
+  }
+  out.push([from, t.length]);
+  return out;
+}
+
+const near = (x, y) => Math.abs(x - y) <= 0.0035 * Math.abs(y);
+/** "$26,800,000" stands for $26,771,800 when the text rounds. */
+const rounded = (x, y) => {
+  let u = 1;
+  while (y && Math.abs(y) % (u * 10) === 0) u *= 10;
+  return near(x, y) && Math.abs(x - y) <= u / 2;
+};
+/** Two figures that are too far apart to be meant as one amount. A slip of the decimal point is not. */
+const apart = (x, y, most) => {
+  const [r, power] = [Math.max(x / y, y / x), Math.log10(Math.max(x / y, y / x))];
+  return !(r <= most) && !(Math.abs(power - Math.round(power)) < 0.0015);
+};
+const CURRENCIES = [
+  ['E', /\u20ac|EUR/i],
+  ['P', /\u00a3|GBP/i],
+  ['R', /\u20b9|Rs|INR/i],
+  ['C', /C\$|CAD/i],
+  ['A', /A\$|AUD/i],
+  ['F', /CHF/i],
+  ['Y', /\u00a5|JPY|CNY|RMB/i]
+];
+const currency = (q) => CURRENCIES.find(([, re]) => re.test(q.raw))?.[0] ?? '$';
+/** True when the amounts among some figures are in one currency. */
+const oneCurrency = (list) => new Set(list.filter((q) => q.kind === 'money').map(currency)).size < 2;
+
+/** What the figures of a formula give as they are printed, without the room that rounding leaves. */
+const calculate = (formula, parts) =>
+  evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
+
+const place = (file, b, q) => `${file.name}|${b.at}|${q.start}`;
+/** Remembers that a check has worked out a figure or a date, so that the checks of short texts leave it alone. */
+const remember = (tally, file, b, q) => (tally.known ??= new Set()).add(place(file, b, q));
+const known = (tally, file, b, q) => !!tally.known?.has(place(file, b, q));
+
+/** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
+const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
+
+/** Builds a doubt that `stated` ought to be the formula of other figures, of the same passage or of others. */
+function sum(file, b, stated, formula, parts, whole, premise) {
+  const all = Object.entries({ a: stated, ...parts }).map(([name, q]) => ({ name, block: b, ...q }));
+  const blocks = [...new Set(all.map((q) => q.block))].sort((x, y) => file.blocks.indexOf(x) - file.blocks.indexOf(y));
+  const figures = {};
+  const exhibits = blocks.map((block, exhibit) => {
+    const here = all.filter((q) => q.block === block);
+    const from = Math.min(...here.map((q) => q.start));
+    const quote = excerpt(file, block, from, Math.max(...here.map((q) => q.end)), 90);
+    const seen = quantities(quote.quote);
+    const shift = quote.mark[0][0] - from;
+    for (const q of here) {
+      const same = seen.filter((x) => x.raw.trim() === q.raw.trim());
+      const nth = same.findIndex((x) => x.start === q.start + shift);
+      figures[q.name] = { exhibit, raw: q.raw.trim(), ...(nth > 0 && { nth }) };
+    }
+    return quote;
+  });
+  const value = calculate(formula, parts);
+  const working = formula
+    .replace(/[a-z]/g, (n) => inDigits(parts[n]))
+    .replace(/\*/g, ' \u00d7 ')
+    .replace(/(?<=\S)([-+/])(?=\S)/g, ' $1 ');
+  // "$2 million" may be any amount that rounds to it. In a text of a few sentences it is two million.
+  const room = evaluate(formula, parts);
+  const exact = brief(file) && room.lo <= stated.hi && stated.lo <= room.hi;
+  const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
+  return {
+    rule: 'formula',
+    weight: 82,
+    title: `${working} is ${show(value, stated.kind)}, not ${stated.raw.trim()}`,
+    exhibits,
+    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }) },
+    premise: rounded ? `${premise.replace(/\.$/, '')}, and none of them is rounded.` : premise,
+    ask: 'Which of these figures is wrong?'
+  };
+}
+
+const SIGN = { money: '$', percent: '%', number: '#', multiple: 'x', date: 'd' };
+const COUNTED =
+  '(?:equal|consecutive|successive|monthly|quarterly|weekly|daily|annual|yearly|semi-?annual|installments?|instalments?|payments?|tranches|days?|weeks?|months?|years?|hours?)';
+const WORD = new RegExp(`(?<![\\p{L}\\d-])(?:${WORDS})(?=\\s+(?:\\([^)]{1,30}\\)\\s+)?${COUNTED}\\b|\\s+of\\s)`, 'giu');
+
+/**
+ * A sentence with its figures taken out, and the figures: "10% of $2,000,000, or $250,000" becomes "<%0> of <$1>, or
+ * <$2>". What reads it only has to know the words between the figures.
+ */
+function skeleton(text) {
+  const figures = quantities(text);
+  const free = (from, to) => !figures.some((q) => q.start < to && from < q.end);
+  for (const m of text.matchAll(WORD)) {
+    const q = free(m.index, m.index + m[0].length) && readQuantity(m[0]);
+    if (q) figures.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
+  }
+  // `quantities` leaves out small numbers without a unit
+  for (const m of text.matchAll(/(?<![\w.,$€£%:/(-])\d(?![\w,:/%)-]|\.\d)/g))
+    if (free(m.index, m.index + 1)) figures.push({ ...readQuantity(m[0]), start: m.index, end: m.index + 1 });
+  figures.sort((a, b) => a.start - b.start);
+  let words = '';
+  let at = 0;
+  figures.forEach((q, i) => {
+    words += `${text.slice(at, q.start)}<${SIGN[q.kind]}${i}>`;
+    at = q.end;
+  });
+  return { words: (words + text.slice(at)).replace(/\s+/g, ' '), figures };
+}
+
+return { brief, sentences, near, rounded, apart, currency, oneCurrency, calculate, remember, known, inDigits, sum, skeleton };
+});
 $define("src/checks/prose.js", () => {
-// Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers. Shares,
-// rates and changes are read in relations.js, wholes and their parts in parts.js.
+// Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers.
+// Shares, rates and changes are read in relations.js, wholes and their parts in parts.js.
 const { equations } = $use("src/equation.js");
 const { excerpt } = $use("src/excerpt.js");
-const { sentences, figuresOf, calculate, near, sum } = $use("src/checks/passage.js");
+const { figuresOf } = $use("src/quantity.js");
+const { sentences, calculate, near, sum, remember } = $use("src/checks/passage.js");
 const { slipped } = $use("src/checks/table/read.js");
 
 /** "$2,560,000 ($1,360,000 + $940,000)": the page's own working does not give the page's own result. */
 function* writtenOut(file, files, tally) {
   for (const b of file.blocks)
     for (const e of equations(b.text)) {
+      remember(tally, file, b, e.stated);
       if (e.ok) {
         tally.sums++;
         continue;
@@ -5684,11 +5836,13 @@ function* sentenceArithmetic(file, files, tally) {
       const check = function* (stated, formula, parts, whole, premise) {
         const value = calculate(formula, parts);
         if (near(value, stated.value)) {
+          remember(tally, file, b, stated);
           tally.sums++;
           return;
         }
         // too far apart to be meant as one amount
         if (Math.abs(value - stated.value) > 0.35 * Math.abs(stated.value)) return;
+        remember(tally, file, b, stated);
         yield sum(file, b, stated, formula, parts, whole, premise);
       };
       // "$120,000 per year, payable in equal monthly installments of $10,500"
@@ -5755,7 +5909,8 @@ $define("src/checks/parts.js", () => {
 // A whole and its parts, in words instead of signs: "$500,000, consisting of $300,000 in cash and $150,000 in shares",
 // "Ann owns 60% and Bob owns 50% of the company".
 const { excerpt } = $use("src/excerpt.js");
-const { sentences, skeleton, figuresOf, calculate, near, apart, oneCurrency, sum } = $use("src/checks/passage.js");
+const { figuresOf } = $use("src/quantity.js");
+const { brief, sentences, skeleton, calculate, near, apart, oneCurrency, sum, remember } = $use("src/checks/passage.js");
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
 const COMPOSED =
@@ -5785,8 +5940,8 @@ const BARE = /^(?:are|is|by|to|for|go|goes|went|held|owned|belong|issued)$/i;
 const letters = 'bcdefghijklmnopqrstuvwxyz'.split('');
 
 /** True when some of the figures give the total already, or when some of them are taken off the others. */
-function someOf(parts, total) {
-  const room = 0.0035 * Math.abs(total.value) + (total.hi - total.lo);
+function someOf(parts, total, exact) {
+  const room = 0.0035 * Math.abs(total.value) + (exact ? 0 : total.hi - total.lo);
   const signs = parts.length > 7 ? [0, 1] : [0, 1, -1];
   const reach = (i, s) =>
     i === parts.length ? Math.abs(s - total.value) <= room : signs.some((k) => reach(i + 1, s + k * parts[i].value));
@@ -5795,6 +5950,7 @@ function someOf(parts, total) {
 
 /** "$500,000, consisting of $300,000 in cash and $150,000 in shares", "$4,000, $3,000 and $2,000, $10,000 in total" */
 function* wholeAndParts(file, files, tally) {
+  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells) continue;
     const all = figuresOf(b).filter((x) => x.kind !== 'date');
@@ -5826,9 +5982,11 @@ function* wholeAndParts(file, files, tally) {
         if (apart(total, whole.value, most)) return;
         const formula = parts.map((_, i) => letters[i]).join('+');
         const named = Object.fromEntries(parts.map((x, i) => [letters[i], x]));
-        if (near(calculate(formula, named), whole.value)) tally.sums++;
-        else if (!someOf(parts, whole))
-          yield sum(file, b, whole, formula, named, [], 'These are all the parts of the whole.');
+        const fits = near(calculate(formula, named), whole.value);
+        if (!fits && someOf(parts, whole, short)) return;
+        remember(tally, file, b, whole);
+        if (fits) tally.sums++;
+        else yield sum(file, b, whole, formula, named, [], 'These are all the parts of the whole.');
       };
       for (const [i, x] of q.entries()) {
         const next = q[i + 1];
@@ -5893,10 +6051,12 @@ const APART = /\b(?:which|turn|together|from|down|directly|indirectly|class|seri
 
 /** "Ann owns 60% and Bob owns 50% of the company": the shares of one whole come to more than all of it. */
 function* moreThanAll(file, files, tally) {
+  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells || figuresOf(b).filter((x) => x.kind === 'percent').length < 2) continue;
     for (const [from, to] of sentences(b.text)) {
-      const { words, figures } = skeleton(b.text.slice(from, to));
+      const { words: all, figures } = skeleton(b.text.slice(from, to));
+      const words = short ? all.replace(/,? (?:so|together|giving|which means)\b[^<]*$/i, '') : all;
       const q = figures.filter((x) => x.kind === 'percent');
       if (q.length < 2 || q.length !== figures.length) continue;
       // the words before, between and after the shares
@@ -5907,41 +6067,47 @@ function* moreThanAll(file, files, tally) {
         FIRST_OWNER.test(w[0]) &&
         rest.every(Boolean) &&
         new Set(wholes.filter(Boolean)).size <= 1 &&
-        wholes.at(-1);
+        (short ? wholes.some(Boolean) : wholes.at(-1));
       const who = w.slice(1).map((x) => RECIPIENT.exec(x)?.groups.who.toLowerCase());
       const list = SHARED.test(w[0]) && who.every(Boolean) && new Set(who).size === who.length;
       if ((!owners && !list) || APART.test(words)) continue;
+      remember(tally, file, b, { start: from + q[0].start });
       if (q.reduce((v, x) => v + x.lo, 0) <= 1) {
         tally.sums++;
         continue;
       }
-      const seen = {};
-      const figs = q.map((x, i) => {
-        const raw = x.raw.trim();
-        const nth = (seen[raw] = (seen[raw] ?? -1) + 1);
-        return [letters[i], { exhibit: 0, raw, ...(nth && { nth }) }];
-      });
-      const total = Math.round(q.reduce((v, x) => v + x.value, 0) * 1e6) / 1e4;
-      yield {
-        rule: 'over-whole',
-        weight: 80,
-        title: `${q.map((x) => x.raw.trim()).join(' + ')} is ${total}%, more than the whole`,
-        exhibits: [excerpt(file, b, from + q[0].start, from + q.at(-1).end, 90)],
-        proof: { figures: Object.fromEntries(figs) },
-        premise: 'These are shares of one whole, and none is part of another.',
-        ask: 'Which share is wrong?'
-      };
+      yield overWhole(file, b, q.map((x) => ({ ...x, start: x.start + from, end: x.end + from })));
     }
   }
 }
 
-return { wholeAndParts, moreThanAll };
+/** Builds a doubt that some shares of one whole are more than all of it. */
+function overWhole(file, b, shares) {
+  const seen = {};
+  const figures = shares.map((x, i) => {
+    const raw = x.raw.trim();
+    const nth = (seen[raw] = (seen[raw] ?? -1) + 1);
+    return [letters[i], { exhibit: 0, raw, ...(nth && { nth }) }];
+  });
+  const total = Math.round(shares.reduce((v, x) => v + x.value, 0) * 1e6) / 1e4;
+  return {
+    rule: 'over-whole',
+    weight: 80,
+    title: `${shares.map((x) => x.raw.trim()).join(' + ')} is ${total}%, more than the whole`,
+    exhibits: [excerpt(file, b, shares[0].start, shares.at(-1).end, 90)],
+    proof: { figures: Object.fromEntries(figures) },
+    premise: 'These are shares of one whole, and none is part of another.',
+    ask: 'Which share is wrong?'
+  };
+}
+
+return { NOT_PARTS, wholeAndParts, moreThanAll, overWhole };
 });
 $define("src/amounts.js", () => {
 // Amounts that a paper gives a name: "Purchase Price" means $5,000,000; $5,000,000 (the "Purchase Price"); Purchase
 // Price: $5,000,000; The purchase price is $5,000,000. A share of such an amount can then be checked wherever the paper
 // states one.
-const { quantities } = $use("src/quantity.js");
+const { figuresOf } = $use("src/quantity.js");
 
 // what an amount of money can be called
 const THING =
@@ -5981,12 +6147,13 @@ const ENDS =
 const nameOf = (s) => s.replace(/^(?:The|A|An|Such|This)\s+/, '').replace(/\s+/g, ' ').trim();
 const MONEY = new RegExp(`\\b${THING}\\b`, 'i');
 
-/** The amounts that a text gives a name, as { name, q }. */
-function amountsIn(text, { table = false } = {}) {
+/** The amounts that a passage gives a name, as { name, q }. */
+function amountsIn(block) {
   const out = [];
-  const all = quantities(text, { table });
+  const { text } = block;
+  const all = figuresOf(block);
   // a row that compares two amounts
-  if (table && new Set(all.filter((q) => q.kind === 'money').map((q) => q.value)).size > 1) return out;
+  if (block.cells && new Set(all.filter((q) => q.kind === 'money').map((q) => q.value)).size > 1) return out;
   for (const q of all) {
     if (q.kind !== 'money' || q.rough || q.value <= 0) continue;
     const before = text.slice(Math.max(0, q.start - 160), q.start);
@@ -6007,7 +6174,7 @@ function amounts(file) {
   const all = new Map();
   for (const b of file.blocks) {
     if (!/[$\u20ac\u00a3\u00a5\u20b9]|USD|EUR|GBP|INR/.test(b.text)) continue;
-    for (const { name, q } of amountsIn(b.text, { table: !!b.cells })) {
+    for (const { name, q } of amountsIn(b)) {
       const was = all.get(name);
       // a name with two figures stands for two things, or for none that can be trusted
       if (was === undefined) all.set(name, { name, q, block: b });
@@ -6017,7 +6184,7 @@ function amounts(file) {
   return (file.amounts = new Map([...all].filter(([, x]) => x)));
 }
 
-return { amountsIn, amounts };
+return { amounts };
 });
 $define("src/checks/forms.js", () => {
 // How the figures of one sentence depend on each other, when the sentence says it in words: a share of an amount, a
@@ -6025,7 +6192,7 @@ $define("src/checks/forms.js", () => {
 //
 // Each form is written for a sentence whose figures are taken out: "<%0> of the price of <$1>, which is <$2>".
 const { evaluate } = $use("src/kernel.js");
-const { skeleton, near, rounded, apart, oneCurrency } = $use("src/checks/passage.js");
+const { skeleton, near, rounded, apart, oneCurrency, inDigits } = $use("src/checks/passage.js");
 
 const fig = (kinds, name) => `<[${kinds}](?<${name}>\\d+)>`;
 const ROUGHLY = '(?:approximately |about |roughly |exactly |only |just |an? |the )?';
@@ -6038,10 +6205,13 @@ const SOME = '(?:[^<>.;:(),\u2014]{0,70} )??';
 const MANY = '(?:installments|instalments|payments|tranches)';
 const EACH_OF = '(?:,? (?:of|at|each of|each in the amount of|in the amount of|equal to))';
 
+// "from $1,000 to $1,100, which is a"
+const FROM_TO = `from ${ROUGHLY}${fig('$#', 'b')}(?: [^<>.;:(),]{0,40}?)? to ${ROUGHLY}${fig('$#', 'c')}(?: [^<>.;:(),]{0,40}?)? ?(?:,|\\(|\u2014|\u2013|\\b(?:is|was|represents|reflects|constitutes|means|makes|gives|or)\\b) ?(?:(?:or|which is|i\\.e\\.|representing|reflecting|a|an|its) ){0,2}(?:(?:total|overall|net|corresponding) )?`;
+
 // form, formula, the figures that are exact, premise, title
 const FORMS = {
   share: [
-    `${fig('%#', 'b')} of ${SOME}\\(?${fig('$', 'c')}\\)?(?:${IS}| ?\\( ?)${fig('$', 'a')}`,
+    `${fig('%#', 'b')} (?:of|(?<=<%\\d+> )on) ${SOME}\\(?${fig('$', 'c')}\\)?(?:${IS}| ?\\( ?)${fig('$', 'a')}`,
     'b*c',
     ['b'],
     'The amount is that share of the figure before it.',
@@ -6110,7 +6280,13 @@ const FORMS = {
     'The change is counted from the first figure.'
   ],
   'rise-last': [
-    `from ${ROUGHLY}${fig('$#', 'b')}(?: [^<>.;:(),]{0,40}?)? to ${ROUGHLY}${fig('$#', 'c')}(?: [^<>.;:(),]{0,40}?)? ?(?:,|\\(|\u2014|\u2013|\\b(?:is|was|represents|reflects|constitutes|means|makes|gives|or)\\b) ?(?:(?:or|which is|i\\.e\\.|representing|reflecting|a|an|its) ){0,2}(?:(?:total|overall|net|corresponding) )?(?<up>increase|rise|growth|gain|jump|decrease|decline|drop|reduction|fall|loss|cut) of ${ROUGHLY}${fig('%$#', 'a')}`,
+    `${FROM_TO}(?<up>increase|rise|growth|gain|jump|decrease|decline|drop|reduction|fall|loss|cut) of ${ROUGHLY}${fig('%$#', 'a')}`,
+    null,
+    [],
+    'The change is counted from the first figure.'
+  ],
+  'raise-last': [
+    `${FROM_TO}${fig('%', 'a')} (?<up>increase|raise|rise|growth|gain|jump|decrease|decline|drop|reduction|cut)\\b`,
     null,
     [],
     'The change is counted from the first figure.'
@@ -6244,12 +6420,15 @@ const within = (r, q) => r.hi >= q.lo - 1e-9 * Math.abs(q.lo) && q.hi >= r.lo - 
 
 /** Whether the figures fit, for one reason or another, and whether the sentence says why they need not. */
 function judge(r) {
-  const { name, x, y, z, up, share, formula, parts, whole, words, said, after, at, figures } = r;
+  const { name, x, y, z, up, share, formula, parts, whole, words, said, after, at, figures, face } = r;
   const each = (f) => Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, f(q, n)]));
   // 24 payments are exactly 24
   const range = evaluate(
     formula,
-    each((q, n) => (whole.includes(n) && Number.isInteger(q.value) && !q.rough ? exact(q) : q))
+    each(
+      (q, n) =>
+        ((whole.includes(n) && Number.isInteger(q.value)) || (face && q.kind !== 'percent')) && !q.rough ? exact(q) : q
+    )
   );
   const value = evaluate(formula, each(exact)).lo;
   // a percentage is a rounded figure
@@ -6285,14 +6464,12 @@ function judge(r) {
   return { name, stated: x, formula, parts, whole, ok, loose, value };
 }
 
-/** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
-const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
-
 /**
  * Every figure that a sentence states and explains by its other figures: { stated, formula, parts, ok ... }. "ok" says
- * whether the figures fit, and "loose" that the sentence gives a reason why they need not.
+ * whether the figures fit, and "loose" that the sentence gives a reason why they need not. With `face`, "$2 million" is
+ * two million and not any amount that rounds to it.
  */
-function relations(text) {
+function relations(text, face = false) {
   const { words, figures } = skeleton(text);
   if (figures.length < 2) return [];
   const out = [];
@@ -6312,6 +6489,7 @@ function relations(text) {
         whole,
         words,
         figures,
+        face,
         parts: { ...(b && /b/.test(formula) && { b: y }), c: z },
         share: /^(?:share|half|tax|discount)/.test(name),
         said: m[0],
@@ -6329,16 +6507,17 @@ return { relations };
 });
 $define("src/checks/relations.js", () => {
 // Figures that a sentence explains by its other figures, and shares of an amount that the paper names elsewhere.
-const { quantities, show } = $use("src/quantity.js");
+const { figuresOf, show } = $use("src/quantity.js");
 const { excerpt } = $use("src/excerpt.js");
 const { amounts } = $use("src/amounts.js");
-const { sentences, figuresOf, near, apart, sum } = $use("src/checks/passage.js");
+const { brief, sentences, near, apart, sum, remember } = $use("src/checks/passage.js");
 const { relations } = $use("src/checks/forms.js");
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
 
 /** Amounts, payments, prices and changes that a sentence explains by its other figures. */
 function* relatedFigures(file, files, tally) {
+  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells || !/\d/.test(b.text)) continue;
     const all = figuresOf(b).filter((q) => q.kind !== 'date');
@@ -6347,13 +6526,15 @@ function* relatedFigures(file, files, tally) {
       const n = all.filter((q) => q.start >= from && q.end <= to).length;
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
-      for (const r of relations(s)) {
+      for (const r of relations(s, short)) {
+        const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
         if (r.ok) {
+          remember(tally, file, b, at(r.stated));
           tally.sums++;
           continue;
         }
         if (r.loose) continue;
-        const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
+        remember(tally, file, b, at(r.stated));
         const parts = Object.fromEntries(Object.entries(r.parts).map(([n, q]) => [n, at(q)]));
         const d = sum(file, b, at(r.stated), r.formula, parts, r.whole, r.premise);
         yield { ...d, title: titleOf(r) ?? d.title };
@@ -6395,15 +6576,18 @@ function* sharesOfNamed(file, files, tally) {
           if (r.stated.start < m.index && /^\s*\(\s*[$\u20ac\u00a3\u20b9]/.test(s.slice(m.index + m[0].length)))
             continue;
           if (r.parts.c.start !== m.index || (x.block === b && x.q.start >= from && x.q.end <= to)) continue;
+          const moved = r.stated.start > m.index ? m[0].length - raw.length : 0;
+          const stated = { start: r.stated.start + from + moved };
           if (r.ok) {
+            remember(tally, file, b, stated);
             tally.sums++;
             continue;
           }
           if (r.loose || apart(r.value, r.stated.value, 2)) continue;
+          remember(tally, file, b, stated);
           // a share of another amount of the paper: perhaps the name stands for that one here
           const amount = r.parts.b ? r.stated.value / r.parts.b.value : 2 * r.stated.value;
-          all ??= file.blocks.flatMap((y) =>
-            quantities(y.text, { table: !!y.cells }).filter((q) => q.kind === 'money').map((q) => q.value));
+          all ??= file.blocks.flatMap((y) => figuresOf(y).filter((q) => q.kind === 'money').map((q) => q.value));
           const back = (q) =>
             q.start > m.index
               ? { ...q, start: q.start + from + m[0].length - raw.length }
@@ -6439,12 +6623,11 @@ $define("src/checks/twice.js", () => {
 //
 // Only in a text of a few sentences. In a long paper the same words often name two things, two loans or two licences:
 // over 1,749 sets of papers this check found sixteen such pairs, and not one was a mistake.
-const { quantities, readQuantity } = $use("src/quantity.js");
+const { quantities, figuresOf, readQuantity } = $use("src/quantity.js");
 const { WORDS } = $use("src/words.js");
 const { excerpt } = $use("src/excerpt.js");
-const { sentences } = $use("src/checks/passage.js");
+const { brief, sentences } = $use("src/checks/passage.js");
 
-const FEW = 12;
 const THING =
   '(?:price|rent|fee|salary|deposit|term|rate|amount|cap|limit|premium|budget|deductible|retainer|bonus|commission|penalty|costs?|payment|period|escrow|threshold|commitment|severance|royalty|discount|valuation|value|date|closing|deadline|meeting|hearing|damages|compensation|principal|loan|notice)';
 const SMALL =
@@ -6464,7 +6647,7 @@ const EXPLAINED =
 /** The plain statements of a text: a name, its figure and its place. */
 function* statements(file) {
   for (const b of file.blocks) {
-    const all = quantities(b.text);
+    const all = [...figuresOf(b)];
     for (const m of b.text.matchAll(new RegExp(`\\b(?:${WORDS})(?=\\s+(day|week|month|year)s?\\b)`, 'gi'))) {
       const q = readQuantity(m[0]);
       if (q) all.push({ ...q, start: m.index, end: m.index + m[0].length, unit: m[1].toLowerCase() });
@@ -6473,13 +6656,16 @@ function* statements(file) {
       if (EXPLAINED.test(b.text.slice(from, to))) continue;
       for (const q of all) {
         if (q.start < from || q.end > to || q.rough || (q.kind === 'number' && !q.unit)) continue;
-        const name = SAYS.map((re) => re.exec(b.text.slice(from, q.start))).find(Boolean)?.groups.name;
+        const said = SAYS.map((re) => re.exec(b.text.slice(from, q.start))).find(Boolean);
+        const name = said?.groups.name;
         // "$2,000 per month" and "$24,000 per year" are not two rents
         const per = /^\s*(?:(?:per|an?|each)\s+|\/\s*)(\p{L}+)/iu.exec(b.text.slice(q.end))?.[1].toLowerCase();
         if (name)
           yield {
             name: name.toLowerCase().replace(/\s+/g, ' '),
             like: `${q.kind} ${q.unit ?? ''} ${per ?? ''}`,
+            // "an annual fee of $75,000" and "an annual fee of $15,000" are two fees
+            another: new RegExp(`\\ban?\\s+${name.replace(/[^\p{L}\d]+/gu, '\\W+')}\\s+of\\s+$`, 'iu').test(said[0]),
             q,
             block: b
           };
@@ -6488,10 +6674,30 @@ function* statements(file) {
   }
 }
 
+const DUTY = /\b(?:is|are|shall|must|will|may|has|have|lasts?|expires?|ends?|starts?|begins?|costs?|pays?|owes?)\b/i;
+/** Sentences that are the same but for one figure: "Payment is due in 30 days. Payment is due in 60 days." */
+function* sentencesAlike(file) {
+  for (const b of file.blocks) {
+    const all = figuresOf(b);
+    for (const [from, to] of sentences(b.text)) {
+      const here = all.filter((q) => q.start >= from && q.end <= to);
+      const [q] = here;
+      if (here.length !== 1 || q.rough || (q.kind === 'number' && !q.unit) || EXPLAINED.test(b.text.slice(from, to)))
+        continue;
+      const words = `${b.text.slice(from, q.start)} # ${b.text.slice(q.end, to)}`;
+      const name = words.toLowerCase().replace(/[^\p{L}\d#]+/gu, ' ').trim();
+      if (name.split(' ').length > 4 && DUTY.test(words)) yield { name, like: q.kind, sentence: true, q, block: b };
+    }
+  }
+}
+
 function* twoFigures(file, files, tally) {
-  if (file.blocks.length > FEW || file.blocks.some((b) => b.cells)) return;
+  if (!brief(file)) return;
   const said = new Map();
-  for (const s of statements(file)) {
+  const found = [...statements(file)];
+  const other = [...sentencesAlike(file)].filter((s) =>
+    !found.some((x) => x.block === s.block && x.q.start === s.q.start));
+  for (const s of [...found, ...other]) {
     const key = `${s.name}|${s.like}`;
     const was = said.get(key);
     if (!was) {
@@ -6502,6 +6708,7 @@ function* twoFigures(file, files, tally) {
       tally.sums++;
       continue;
     }
+    if (was.another && s.another) continue;
     const raw = (x) => `${x.q.raw.trim()}${x.q.unit ? ` ${x.q.unit}s` : ''}`;
     const passage = (x) => excerpt(file, x.block, x.q.start, x.q.end, 90);
     const [a, b] = [passage(was), passage(s)];
@@ -6512,16 +6719,779 @@ function* twoFigures(file, files, tally) {
     yield {
       rule: 'same-quantity',
       weight: 75,
-      title: `The ${s.name} is ${raw(was)} in one place and ${raw(s)} in another`,
+      title: s.sentence
+        ? `One sentence says ${raw(was)}, the same sentence says ${raw(s)}`
+        : `The ${s.name} is ${raw(was)} in one place and ${raw(s)} in another`,
       exhibits: [a, b],
       proof: { figures: { a: figure(was, a, 0), b: figure(s, b, 1) } },
-      premise: `Both passages speak of the same ${s.name}.`,
+      premise: s.sentence ? 'Both sentences speak of the same thing.' : `Both passages speak of the same ${s.name}.`,
       ask: 'Which figure is right?'
     };
   }
 }
 
 return { twoFigures };
+});
+$define("src/units.js", () => {
+// Figures with their units, and what the units let one work out: an amount per hour goes with a number of hours, a bill
+// that six people share is an amount per person, and 45 pages at 15 pages per hour take three hours.
+//
+// Meant for a text of a few sentences. `measured` reads its figures, each with its unit and with what the words beside
+// it call it: a total, a result, or what is left. `working` looks for the one way in which others lead to a figure.
+const { quantities, readQuantity } = $use("src/quantity.js");
+const { WORDS } = $use("src/words.js");
+const { namedDays } = $use("src/named-days.js");
+
+const TIME = {
+  minute: 'minute',
+  min: 'minute',
+  hour: 'hour',
+  hr: 'hour',
+  day: 'day',
+  week: 'week',
+  wk: 'week',
+  month: 'month',
+  mo: 'month',
+  year: 'year',
+  yr: 'year',
+  annum: 'year'
+};
+const EVERY = {
+  hourly: 'hour',
+  daily: 'day',
+  weekly: 'week',
+  monthly: 'month',
+  yearly: 'year',
+  annually: 'year',
+  annual: 'year'
+};
+// How many of one unit make the other. A month has no fixed number of days.
+const MADE_OF = { 'year month': 12, 'year week': 52, 'week day': 7, 'day hour': 24, 'hour minute': 60 };
+// "$100 a day for two weeks" may mean ten working days, and "$20 an hour for three days" is not 72 hours
+const UNSURE_RATE = ['week day', 'day hour'];
+
+const SMALL =
+  'of|at|per|for|in|on|by|who|whom|whose|which|that|and|or|to|each|every|is|are|was|were|be|will|would|shall|should|must|may|can|has|have|had|with|from|a|an|the|than|as|under|over|if|when|then|so|plus|less|minus|after|before|within|until|it|he|she|they|we|you|i|this|these|those|not|but|because|while|my|our|your|his|her|its|their|cost|costs|pays?|gets?|remain|times|last|next|today|yesterday|tomorrow|during|over|through|while|since|did|does|do|came|went|voted|works?|worked';
+const FILLER =
+  /^(?:more|fewer|left|total|altogether|remaining|additional|extra|other|new|full|whole|equal|further|combined|apiece|long|again|now|already|together|off|down|upfront)$/;
+const W = "[\\p{L}][\\p{L}'\u2019]*";
+const NOUNS = new RegExp(`^(?:\\s*\\([^()]{1,12}\\))?((?:[\\s-]+(?!(?:${SMALL})\\b)${W}){1,4})`, 'iu');
+const LABEL = new RegExp(`(?:^|[.;,\\n]\\s*)(${W}(?:\\s+${W}){0,3}):\\s*$`, 'iu');
+const singular = (w) =>
+  w.toLowerCase()
+    .replace(/['\u2019]s?$/, '')
+    .replace(/^people$/, 'person')
+    .replace(/^children$/, 'child')
+    .replace(/ies$/, 'y')
+    .replace(/(?<=ss|x|ch|sh)es$|(?<=[^s])s$/, '');
+
+const PER = new RegExp(
+  `^\\s*(?:,\\s*(?=per\\b))?(?:(?:per|an?|each|every|for\\s+(?:each|every))\\s+|\\/\\s*)(${W})(?:\\s+(${W}))?`,
+  'iu'
+);
+const APIECE =
+  /^\s*(?:each(?=\s*(?:[.,;:)]|$)|\s+(?:and|or|for|in|so|plus|making|totall?ing)\b)|(?:apiece|a\s+piece|per\s+(?:piece|head))\b)/i;
+// "each ticket costs", "an apple is", but not the "each" of the figure before: "3 shares at $20 each, in total $70"
+const EACH = new RegExp(
+  `(?<![\\d%]\\s)\\b(?:each|every|one|per|an?)\\s+(?:of\\s+(?:the|them|its|our)\\s+)?(?:(?!(?:and|or|total)\\b)${W}\\s+){1,6}?(?:about\\s+)?$`,
+  'iu'
+);
+const EACH_OF = new RegExp(`(?<![\\d%]\\s)\\beach\\b(?:\\s+(?!(?:and|or|total)\\b)${W}){0,6}?\\s*$`, 'iu');
+const LY = Object.keys(EVERY).join('|');
+const RATE_BEFORE = new RegExp(`\\b(${LY})\\b(?:\\s+${W}){0,5}?\\s*(?::|=)?\\s*$`, 'iu');
+const RATE_AFTER = new RegExp(`^\\s*(${LY})\\b(?!\\s+(?:payments?|installments?|instalments?))`, 'iu');
+
+const LINK =
+  "(?:\\s+(?:an?|the|about|exactly|only|just|of|to|is|are|was|were|be|will|would|shall|should|come|comes|due|for|my|our|your|his|her|its|their|now|still)|\\s*[:=\u2014\u2013-])*\\s*$";
+const TOTAL = new RegExp(
+  `\\b(?:total(?:s|l?ing|l?ed)?|altogether|in\\s+all|aggregate|combined|sum|overall)\\b(?:\\s+(?!(?:and|or)\\b)${W}){0,6}?${LINK}`,
+  'iu'
+);
+const TOTAL_AFTER = new RegExp(
+  `^(?:\\s+(?!(?:and|or|for|of)\\b)${W}){0,3}?\\s*,?\\s*(?:in\\s+(?:total|all|aggregate)|altogether|total|combined)\\b(?!(?:\\s+${W}){0,4}\\s*[:=$\u20ac\u00a3\u20b9\\d])`,
+  'iu'
+);
+const EQUALS = new RegExp(
+  `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing)(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
+  'iu'
+);
+const TAKES = new RegExp(
+  `\\b(?:took|takes?|lasts|lasted|lasting|taking|spanning|long)\\b(?:\\s+(?!(?:and|or|if)\\b)${W}){0,3}?${LINK}`,
+  'iu'
+);
+// "so a $100 product costs $80": the last figure is the result
+const SO = /\b(?:so|thus|hence|therefore|means|meaning)\b[^.;!?]*$/i;
+const AGAIN =
+  /\b(?:so|thus|hence|therefore)\b[^.;,!?]*?\s(?!(?:the|and|for|about|only|exactly|total)\b)(\p{L}{3,})\s*$/iu;
+const CLAUSE = /^(?:[^.;!?]|\.(?=\d))*/;
+const HAS = new RegExp(
+  `\\b(?:has|have|had|own|owns|got|there\\s+(?:are|were|is)|makes?|leaves?|leaving|remain)\\b${LINK}`,
+  'iu'
+);
+const SUMS = new RegExp(
+  `\\b(?:(?:that|this)(?:['\u2019]s|\\s+(?:is|was|makes?|gives))|which\\s+makes|making)${LINK}`,
+  'iu'
+);
+const COMPARED = new RegExp(
+  `^(?:\\s+(?!(?:and|or|for|of)\\b)${W}){0,2}?\\s+(?:more|less|fewer|higher|lower|short|apart|older|younger|later|earlier|longer|shorter|cheaper|(?:over|under)\\s+(?:the\\s+|our\\s+|my\\s+)?(?:budget|limit|cap|average|target|plan|estimate))\\b(?!\\s*[.,;]?\\s*$)`,
+  'iu'
+);
+const REST = new RegExp(
+  `\\b(?:remain(?:s|ing|der)?|balance|rest|left|leav(?:es|ing)|outstanding|still\\s+ow(?:es|ed|ing))\\b(?:\\s+(?!and\\b)${W}){0,3}?${LINK}`,
+  'iu'
+);
+const REST_AFTER = new RegExp(`^(?:\\s+(?!(?:and|or)\\b)${W}){0,2}?\\s*(?:remain(?:s|ing)?|left|outstanding)\\b`, 'iu');
+const LIMIT =
+  /\b(?:within|after|in|net|every|before|for\s+at\s+least|at\s+least|no\s+more\s+than|up\s+to|those|these|next|last|first)\s*(?:the\s+(?:first|next|last)\s+)?$/i;
+const TIMES = /^\s*(?:times|x|\u00d7)\b/i;
+const ORDINAL = /^(?:first|second|third|half|quarter|\p{L}+(?:th|st|nd|rd))$/iu;
+
+/** The figures of a passage that are no dates and no times of day, also the small ones and those in words. */
+function figures(t) {
+  const days = namedDays(t);
+  const taken = (from, to, list) => list.some((q) => q.start < to && from < q.end);
+  const out = quantities(t).filter(
+    (q) =>
+      q.kind !== 'date' &&
+      !taken(q.start, q.end, days) &&
+      !/^(?::\d|\s*[ap]\.?m\b)/i.test(t.slice(q.end)) &&
+      !/\d:$/.test(t.slice(0, q.start))
+  );
+  const add = (m) => {
+    const q = !taken(m.index, m.index + m[0].length, [...out, ...days]) && readQuantity(m[0]);
+    if (q) out.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
+  };
+  for (const m of t.matchAll(
+    new RegExp(`(?<![\\p{L}\\d-])(?:${WORDS})(?:\\s+per\\s?cent)?(?![\\p{L}\\d]|-\\p{L})`, 'giu')
+  ))
+    if (!ORDINAL.test(m[0])) add(m);
+  // `quantities` leaves out small numbers without a unit
+  for (const m of t.matchAll(/(?<![\w.,$€£%:/(-])\d(?![\w:/%)]|[.,]\d|\s*[ap]\.?m\b|-(?!\p{L}))/giu)) add(m);
+  out.sort((x, y) => x.start - y.start);
+  return out.filter((q, i) => {
+    const next = out[i + 1];
+    // "five (5)" and "Ten Dollars ($10)" are one figure. When the two differ, nobody knows which.
+    const twice =
+      next &&
+      BRACKET.test(t.slice(q.end, next.start)) &&
+      /^\s*\)/.test(t.slice(next.end).replace(/^[\s\w-]{0,20}(?=\))/, ''));
+    if (twice && next.value !== q.value) next.rough = true;
+    // "Line 8 of the form", "Turbine 4 remains", "IEEE 1547", and the number of a paragraph
+    const [pre, post] = [t.slice(Math.max(0, q.start - 40), q.start), t.slice(q.end)];
+    const label =
+      q.kind === 'number' &&
+      (
+        NUMBERED.test(pre) ||
+        LISTED.test(t.slice(0, q.start)) ||
+        NAMED.test(pre) ||
+        (/^\W*$/.test(pre) && /^[.)]\s/.test(post))
+      );
+    return !twice && !label;
+  });
+}
+
+const BRACKET =
+  /^\s*(?:(?:and\s+(?:no|00)\/100\s+)?(?:(?:US|U\.S\.|United\s+States)\s+)?(?:dollars?|euros?|pounds?|rupees|per\s?cent|days?|weeks?|months?|years?|hours?|shares|units)\s*)?\($/i;
+const NUMBERED =
+  /\b(?:tier|phase|section|sections|no|nos|number|level|class|series|line|lines|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|pages|paragraph|note|site|building|room|floor|suite|apartment|apt|day|week|month|year|question|figure|model|route|highway|rule|chapter|title|top|age|aged)\.?\s*#?$/i;
+const NAMED =
+  /(?:[^.!?:;\s]\s+|\()(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|I\b|Total\b)\p{Lu}[\p{L}.]*\s+#?$|\b\p{Lu}{2,}\s+$/u;
+// "Sections 4.02, 7.05, 9.03, and 12.01"
+const LISTED =
+  /\b(?:sections|articles|clauses|paragraphs|items|rules|exhibits|schedules|lines|pages|nos\.?)\s+(?:[\w.()]{1,10}(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|through)\s+))+$/i;
+// "$205,000-$350,000", "from 5 to 7"
+const RANGE = /^\s*(?:-|\u2013|\u2014|to|through)\s*$/i;
+const OPERATOR = /^\s*(?:[+\u00d7*\u00f7=]|[-\u2212\u2013x/]\s*(?=[$\u20ac\u00a3\u20b9(\d]))/;
+const CLOCK = /(?<![\d:.,])(?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*[ap]\.?m\b/gi;
+const JOURNEY = /\b(?:flights?|fl(?:y|ies|ew)|plane|time\s+zones?|[ECMP][SD]T|GMT|UTC)\b/i;
+/** "from 9:00 AM to 5:00 PM, a total of 10 hours": the hours between the only two times of a text. */
+function clock(t, x) {
+  if (!['hour', 'minute'].includes(x.time) || (x.per && x.per !== 'day') || JOURNEY.test(t)) return null;
+  const all = [...t.matchAll(CLOCK)].map((m) => ({
+    ...readQuantity(m[0]),
+    raw: m[0],
+    start: m.index,
+    end: m.index + m[0].length
+  }));
+  if (all.length !== 2 || new Set(namedDays(t).map((d) => d.weekday ?? d.raw)).size > 1) return null;
+  const [b, c] = all;
+  const span = `${c.value <= b.value ? '24+' : ''}c-b`;
+  return {
+    formula: x.time === 'hour' ? span : `(${span})*60`,
+    parts: { b, c },
+    premise: 'The two times are the beginning and the end.'
+  };
+}
+
+/** Every figure of a passage with its unit, what it is counted for, and what the words beside it call it. */
+function measured(t) {
+  const list = figures(t).map((q) => {
+    const before = t.slice(Math.max(0, q.start - 90), q.start);
+    const sentence = before.replace(/^[^]*[.!?;]\s+(?=\p{Lu})/u, '');
+    const after = t.slice(q.end, q.end + 70);
+    const run = NOUNS.exec(after) ?? LABEL.exec(sentence);
+    const nouns = (run?.[1] ?? '').trim().split(/[\s-]+/).filter(Boolean).map(singular).filter((w) => !FILLER.test(w));
+    const money = q.kind === 'number' && /^(?:dollar|euro|pound|rupee|buck)$/.test(nouns[0]);
+    // "one third" of a bill
+    const share = q.kind === 'number' && q.value > 0 && q.value < 1 && !/\d/.test(q.raw);
+    const kind = money ? 'money' : share ? 'percent' : q.kind;
+    const time = kind === 'number' ? nouns.map((w) => TIME[w]).find(Boolean) : undefined;
+    const each = EACH_OF.test(sentence);
+    return {
+      ...q,
+      kind,
+      nouns: kind === 'number' ? nouns : [],
+      time,
+      each,
+      ...cues(before, sentence, after, time),
+      per: per(kind, sentence, after, run)
+    };
+  });
+  // "Each floor has 6 apartments" is six per floor if the text counts floors, and "4 investors who each paid" is per
+  // investor
+  for (const q of list) {
+    if (!q.per || q.per.unit) continue;
+    const counted = list.filter((n) => n !== q && n.kind === 'number' && !n.time && n.nouns.length);
+    const named = counted.find((n) => q.per.words.some((w) => n.nouns.includes(w)));
+    // "3 chairs at $120 each and 2 desks at $300 each"
+    const nearest = counted.findLast((n) => n.start < q.start) ?? counted[0];
+    q.per = named ? q.per.words.find((w) => named.nouns.includes(w)) : q.per.sure ? nearest?.nouns.at(-1) : undefined;
+  }
+  for (const [i, q] of list.entries()) {
+    const next = list[i + 1];
+    if (next && RANGE.test(t.slice(q.end, next.start))) q.rough = next.rough = true;
+    if (/~\s*$/.test(t.slice(0, q.start))) q.rough = true;
+    q.first = !!next && /\bfrom\s+$/i.test(t.slice(0, q.start)) && /\bto\s+$/i.test(t.slice(q.end, next.start));
+    if (q.per?.unit) q.per = q.per.unit;
+    const rest = q.end + CLAUSE.exec(t.slice(q.end))[0].length;
+    q.so ||= SO.test(t.slice(0, q.start)) && !(next?.start < rest);
+    // "I read 20 pages on Saturday and 30 on Sunday, so I read 60 pages"
+    const verb = q.so && AGAIN.exec(t.slice(0, q.start));
+    q.again = !!verb && new RegExp(`\\b${verb[1]}\\b`, 'iu').test(t.slice(0, verb.index));
+    q.has ||= q.again;
+  }
+  return list;
+}
+
+/** What a figure is counted for: a unit of time, or words that may name a thing the text counts. */
+function per(kind, sentence, after, run) {
+  if (kind === 'percent') return undefined;
+  const m = PER.exec(after) ?? (run && PER.exec(after.slice(run[0].length)));
+  const words = m?.slice(1).filter(Boolean).map(singular) ?? [];
+  const unit = words.map((w) => TIME[w]).find(Boolean) ?? EVERY[RATE_AFTER.exec(after)?.[1].toLowerCase()];
+  if (unit) return { unit };
+  if (words.length) return { words, sure: true };
+  const ly = kind === 'money' && EVERY[RATE_BEFORE.exec(sentence)?.[1].toLowerCase()];
+  if (ly) return { unit: ly };
+  if (APIECE.test(after) || (run && APIECE.test(after.slice(run[0].length)))) return { words: [], sure: true };
+  // "Each day runs 8 hours", "each ticket costs $20"
+  const each = EACH.exec(sentence)?.[0].split(/\s+/).filter(Boolean).map(singular);
+  const every = /^(?:each|every)$/.test(each?.[0]) && TIME[each[1]];
+  return every ? { unit: every } : each && { words: each, sure: EACH_OF.test(sentence) };
+}
+
+function cues(before, sentence, after, time) {
+  // "which is $50 more than last year"
+  if (COMPARED.test(after)) return { limit: !!time && LIMIT.test(before) };
+  return {
+    sums: SUMS.test(before),
+    // "shares outstanding of 12,500,000": the words before say what it counts
+    named: /(?:\b(?:of|is|was|are|were|be)|[:=])\s*$/i.test(before),
+    // "Total: $14,250,000 + $7,125,000 = $21,375,000" gives the total last
+    total: !OPERATOR.test(after) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
+    equals: EQUALS.test(before),
+    so: TAKES.test(sentence),
+    has: HAS.test(sentence),
+    rest: REST.test(sentence) || REST_AFTER.test(after),
+    limit: !!time && LIMIT.test(before),
+    factor: TIMES.test(after)
+  };
+}
+
+const made = (a, b) => (a === b ? 1 : MADE_OF[`${a} ${b}`]);
+/** How often an amount for one unit of time fits into another unit: "*12", "/12" or nothing. */
+const change = (from, to) => {
+  if (from === to) return '';
+  return made(to, from) ? `*${made(to, from)}` : made(from, to) ? `/${made(from, to)}` : null;
+};
+const times = (k) => (k ? (k[0] === '*' ? +k.slice(1) : 1 / k.slice(1)) : 1);
+// "3 textbooks and 5 notebooks, 9 items in total"
+const ANY =
+  /^(?:item|thing|person|piece|unit|product|object|animal|pet|fruit|vehicle|staff|good|drink|member|guest|marble|order|sibling|child|kid)$/;
+/** Two figures that count the same thing. */
+const alike = (a, b) => {
+  // "We have $100 and spend 30"
+  const bare = (q) => q.kind === 'number' && !q.nouns.length && !q.named;
+  if (a.kind !== b.kind) return (a.kind === 'money' && bare(b)) || (b.kind === 'money' && bare(a));
+  if (a.kind !== 'number') return true;
+  if (!a.nouns.length || !b.nouns.length) return true;
+  return a.time || b.time ? a.time === b.time : a.nouns.some((w) => b.nouns.includes(w));
+};
+
+/** The numbers that go with an amount per something. */
+function partners(rate, counts) {
+  return counts.flatMap((n) => {
+    if (n.kind !== 'number' || n.limit || n.factor) return [];
+    // "8 hours a day, 5 days a week"
+    if (n.per) return rate.time && n.time === rate.per && n.per !== rate.per ? [{ n, k: '' }] : [];
+    if (n.nouns.includes(rate.per)) return [{ n, k: '' }];
+    if (!n.time || !Object.values(TIME).includes(rate.per)) return [];
+    const k = change(rate.per, n.time);
+    const unsure = UNSURE_RATE.some((x) => x === `${rate.per} ${n.time}` || x === `${n.time} ${rate.per}`);
+    return k === null || unsure ? [] : [{ n, k }];
+  });
+}
+
+// "$720,000 in the bank and a burn of $60,000 per month are 12 months of runway"
+const LASTS = /\b(?:runway|burn\w*|lasts?|enough|pa(?:y|id)\s+off)\b/i;
+const AT = /^[^.;,\d]{0,20}\b(?:at|for|x|@)\s+(?:a\s+(?:rate|price)\s+of\s+)?$/i;
+const WAGE = /\b(?:salar\w+|wages?|rent|earn\w*|income|stipend|compensation|makes?)\b/i;
+const PLUS =
+  /\b(?:plus|tax|vat|gst|tip|gratuity|surcharge|mark-?up|interest|increas\w*|rais\w*|ris\w*|rose|higher|gr[eo]w\w*)\b|\+/i;
+const MINUS =
+  /\b(?:discount\w*|off|less|minus|rebate|decreas\w*|reduc\w*|cut|drop\w*|fall\w*|fell|lower\w*|declin\w*|sale)\b/i;
+const TAKEN =
+  /\b(?:less|minus|los[et]s?|spen[dt]s?|eats?|ate|sold|sells?|paid|pays?|gave|gives?|giving|used?|uses|withdr\w+|quit|left|leaves?|fired|returned|deduct\w*|fewer|took|takes?|taken|donat\w+)\b/i;
+const OF_THEM = /\b(?:of|from|out\s+of)\s+(?:(?:the|its|our|my|his|her|their|these|those)\s+)?$/i;
+
+/**
+ * The one way in which other figures lead to `x`, as { formula, parts, premise, percent }. Nothing when the units leave
+ * no way, or more than one. `between(a, b)` gives the words from one figure to the next, `words` are those of the text.
+ */
+function working(x, others, between, words) {
+  const parts = {};
+  const name = (q) => {
+    const n = 'bcdefghijklmnop'[Object.keys(parts).length];
+    parts[n] = q;
+    return n;
+  };
+  const found = (formula, premise, more) => ({ formula, parts, premise, ...more });
+  const percents = others.filter((q) => q.kind === 'percent');
+  const factors = others.filter((q) => q.factor);
+  const counted = others.filter((q) => q.kind !== 'percent' && !q.factor);
+  const counts = counted.length === 1 ? counted : counted.filter((q) => !q.limit);
+  // an amount per hour with its hours
+  const terms = [];
+  const used = new Set();
+  for (const r of counts.filter((q) => q.per)) {
+    let all = partners(r, counts.filter((n) => !used.has(n)));
+    // "6 hours at $200 per hour and 3 hours at $100 per hour"
+    if (all.length > 1) all = all.filter(({ n }) => n.end < r.start && AT.test(between(n, r)));
+    if (all.length > 1) return null;
+    if (!all.length) continue;
+    const [{ n, k }] = all;
+    used.add(r).add(n);
+    const value = n.value * r.value * times(k);
+    terms.push({
+      ...r,
+      value,
+      per: n.per,
+      product: true,
+      at: Math.min(r.start, n.start),
+      write: () => `${name(n)}*${name(r)}${k}`
+    });
+  }
+  for (const q of counts) if (!used.has(q)) terms.push({ ...q, at: q.start, write: () => name(q) });
+  terms.sort((a, b) => a.at - b.at);
+  if (!terms.length || terms.length > 7 || percents.length > 1 || factors.length > 1) return null;
+  const [t, u] = terms;
+  const says = x.equals || x.total || x.so || x.each;
+  const same = (a) => alike(a, x) && a.per === x.per;
+
+  if (x.kind === 'percent') return null;
+  if (factors.length)
+    return terms.length === 1 && !percents.length && same(t) && says
+      ? found(`${name(factors[0])}*${t.write()}`, 'The figures belong to one calculation.')
+      : null;
+  if (percents.length) {
+    // "8% of $1,000,000, which is $80,000 per year"
+    const yearly = alike(t, x) && !t.per && x.per === 'year';
+    if (terms.length > 1 || !(same(t) || yearly) || !(says || x.rest)) return null;
+    const base = t.write();
+    const p = name(percents[0]);
+    const [b, v] = [t.value, percents[0].value];
+    const gap = between(t, percents[0]) + between(percents[0], x);
+    const more = PLUS.test(gap) && x.value > b;
+    const less =
+      x.rest ||
+      (MINUS.test(gap) && x.value < b && Math.abs(x.value - b * (1 - v)) < Math.abs(x.value - b * v));
+    const formula = more ? `${base}*(1+${p})` : less ? `${base}*(1-${p})` : `${p}*${base}`;
+    return found(formula, 'The percentage is counted on the other amount.', {
+      percent: more ? 'plus' : less ? 'less' : 'of'
+    });
+  }
+  if (terms.length === 1) {
+    if (t.product) return same(t) && says ? found(t.write(), 'The figures belong to one calculation.') : null;
+    if (!(x.equals || x.so)) return null;
+    // "$2,000 a month, or $26,000 a year"
+    const byTime = [t, x].every((q) => Object.values(TIME).includes(q.per)) && alike(t, x) && change(t.per, x.per);
+    if (byTime) {
+      // "$20 per month or $200 per year": a year may cost less than twelve months, but not more
+      const due = t.value * times(byTime);
+      const cheaper = !near(due, x.value) && x.value < due === (byTime[0] === '*') && !WAGE.test(words);
+      return cheaper && /\bor\s*$/i.test(between(t, x))
+        ? null
+        : found(`${t.write()}${byTime}`, 'Both figures state the same amount, for two lengths of time.');
+    }
+    // "two weeks, which is 15 days", "24 months, i.e. 3 years"
+    const lengths = x.equals && t.time && x.time && t.time !== x.time && ![t, x].some((q) => q.per || q.working);
+    const [more, less] = lengths ? [made(t.time, x.time), made(x.time, t.time)] : [];
+    if (!more && !less) return null;
+    return found(`${t.write()}${more ? `*${more}` : `/${less}`}`, 'Both figures state the same length of time.');
+  }
+  if (terms.length === 2 && says) {
+    // "a bill of $450 for 6 people, each owes $80" and "45 pages, at 15 pages per hour, took 4 hours"
+    const last = !u.per && (t.per || (u.kind === 'money' && t.kind === 'number'));
+    const [a, b] = last ? [u, t] : [t, u];
+    const shared = alike(a, x) && !a.per && x.per && b.nouns.includes(x.per) && !b.per;
+    const paced =
+      !a.per &&
+      !x.per &&
+      b.per &&
+      alike(a, b) &&
+      (a.nouns.length || LASTS.test(words)) &&
+      (b.per === x.time || x.nouns.includes(b.per));
+    if (shared || paced) return found(`${a.write()}/${b.write()}`, 'The figures belong to one calculation.');
+    // "The filing fee is $350. I'm filing 4 documents, so the total cost is $1,050."
+    if (x.total && !x.per && x.kind === 'money' && a.kind === 'money' && !a.per && b.kind === 'number' && !b.per)
+      return found(`${b.write()}*${a.write()}`, `The amount is due for every ${b.time ?? b.nouns.at(-1) ?? 'one'}.`);
+  }
+  const any = (x.total || x.sums || (x.has && x.so)) && x.kind === 'number' && x.nouns.some((w) => ANY.test(w));
+  // "20 vacation days per year": what one has to spend
+  const own = (q) => q.per === x.per || (!x.per && q.per === 'year' && q.time === 'day' && x.has);
+  // "Revenue grew from $22.1 million in 2021 to $73.4 million in 2023": the years between have figures too
+  if (terms.some((q) => q.first)) return null;
+  const listed = terms.every((q) => own(q) && (alike(q, x) || (any && q.kind === x.kind && !q.time)));
+  if (!listed) return null;
+  if (x.rest) {
+    // "15 families here and 12 there, with the remaining 4 in a third group": nobody says how many there are in all
+    const whole = TAKEN.test(between(t, u ?? x)) || OF_THEM.test(words.slice(0, Math.max(0, words.indexOf(t.raw))));
+    return whole ? found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.') : null;
+  }
+  // "$48 million, of which $9 million": the one is a part of the other
+  const within = terms.some(
+    (q, i) => q.total || (i && /\bof\s+(?:which|whom|these|those|them)\b|\bthereof\b/i.test(between(terms[i - 1], q)))
+  );
+  if (x.total || (x.sums && terms.length > 1))
+    return within ? null : found(terms.map((q) => q.write()).join('+'), 'These are all the parts of the total.');
+  if (!(x.has && (x.so || x.equals) && (x.kind === 'number' || x.again))) return null;
+  const signs = terms.map((q, i) => (i && TAKEN.test(between(terms[i - 1], q)) ? '-' : i ? '+' : ''));
+  return found(terms.map((q, i) => signs[i] + q.write()).join(''), 'Nothing else was added or taken off.');
+}
+
+const MULTIPLES = [2, 3, 4, 5, 6, 7, 12, 20, 21, 22, 24, 30, 48, 50, 52, 60, 250, 260, 360, 365];
+const REPEATED =
+  /\b(?:twice|thrice|double\w*|triple\w*|half|dozen|both|pair|couple|(?:an?|per|each|every|the)\s+(?:day|week|month|year|hour|quarter)|every|daily|weekly|monthly|yearly|annual\w*|hourly|weekdays?|weekends?)\b/i;
+const near = (x, y) => Math.abs(x - y) <= 0.01 * Math.max(Math.abs(x), Math.abs(y));
+
+/**
+ * Whether any other way of reckoning with the figures leads to `x`. Whatever a writer may have had in mind counts:
+ * every sum, difference, product and quotient, and "a week" or "twice" as a hidden factor. Where things are only
+ * `added`, no factor is hidden.
+ */
+function reached(x, others, words, added) {
+  const hits = (v) => near(v, x.value);
+  const one = others.map((q, i) => ({ v: q.value, uses: [i], q }));
+  const free = (a, b) => !a.uses.some((i) => b.uses.includes(i));
+  // classes times classes are nothing
+  const mix = (a, b) => [a, b].some((q) => q.kind === 'percent' || q.factor || q.per) || !alike(a, b);
+  const two = (added ? [] : one).flatMap((a) =>
+    one.filter((b) => b !== a && mix(a.q, b.q)).flatMap((b) => {
+      const uses = [...a.uses, ...b.uses];
+      const more = b.q.kind === 'percent' ? [a.v * (1 + b.v), a.v * (1 - b.v)] : [];
+      return [
+        ...[a.v * b.v, ...more].map((v) => ({ v, uses })),
+        ...(b.v ? [{ v: a.v / b.v, uses, by: true }] : [])
+      ];
+    }));
+  const three = two.flatMap((a) =>
+    one.filter((b) => free(a, b)).flatMap((b) => [a.v * b.v, ...(b.v ? [a.v / b.v] : [])]));
+  const timed =
+    !added &&
+    (REPEATED.test(words) || others.some((q) => Object.values(TIME).includes(q.per) || (q.time && q.time !== x.time)));
+  // "12 tickets and 4 friends, each gets 4 tickets": the number of friends is no excuse
+  const fits = [...one.filter((a) => alike(a.q, x)), ...two];
+  if (fits.some((a) => hits(a.v)) || three.some(hits)) return true;
+  if (timed && fits.some((a) => !a.by && MULTIPLES.some((k) => hits(a.v * k) || hits(a.v / k)))) return true;
+  const terms = [...one, ...two].slice(0, 200);
+  if (terms.some((a, i) => terms.some((b, j) => i !== j && free(a, b) && (hits(a.v - b.v) || hits(a.v + b.v)))))
+    return true;
+  const sums = (i, s, n) =>
+    (n > 1 && hits(s)) ||
+    (
+      i < one.length &&
+      (sums(i + 1, s, n) || sums(i + 1, s + one[i].v, n + 1) || (n > 0 && sums(i + 1, s - one[i].v, n + 1)))
+    );
+  return sums(0, 0, 0);
+}
+
+return { singular, clock, measured, working, near, reached };
+});
+$define("src/checks/brief.js", () => {
+// What a text of a few sentences has to come to: "The fee is $300 per hour. For 10 hours that is $3,500."
+//
+// In a long paper the other checks wait for words that leave no choice, because the reason for an odd figure may stand
+// on any other page. A text of a few sentences has no other page. So here the units decide what belongs together, see
+// src/units.js. A figure is doubted only when the units leave one way to work it out, and when no other way of
+// reckoning with the figures of the text leads to it either.
+const { readQuantity, show } = $use("src/quantity.js");
+const { measured, working, reached, near, clock } = $use("src/units.js");
+const { brief, calculate, apart, oneCurrency, sum, known, remember } = $use("src/checks/passage.js");
+const { overWhole, NOT_PARTS } = $use("src/checks/parts.js");
+
+const MOST = 8; // figures in one passage
+const LONGEST = 260; // characters
+// words that leave room for another figure
+const UNSURE =
+  /\b(?:about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b/i;
+
+/** The sentences of a short text, also after "in Q2." and "Total: 5?" */
+function parted(t) {
+  const ends = [
+    ...t.matchAll(
+      /(?<=[\p{L}\d)"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=\s+["\u201c(]?[\p{Lu}(])/gu
+    )
+  ];
+  return [
+    ...ends.map((m, i) => [i ? ends[i - 1].index + 1 : 0, m.index + 1]),
+    [ends.length ? ends.at(-1).index + 1 : 0, t.length]
+  ];
+}
+
+/** The passages of a short text: its paragraphs, or all its lines together when they are as short as "Rent: $2,000". */
+function* passages(file) {
+  const lines = file.blocks.filter((b) => b.text.trim());
+  if (lines.length > 1 && lines.every((b) => b.text.length < 90)) yield lines;
+  else for (const b of lines) yield [b];
+}
+
+const OVER = /^[^.;,:]{0,30}\b(?:over|in|during|within|across)\s+(?:(?:the|these|those|last|past|first)\s+){0,2}$/i;
+// "over two months" is a time and no limit
+const SPELL = /\bover\s+(?:the\s+)?(?:[\w-]+\s+){0,2}(?:days?|weeks?|months?|years?|hours?|weekend)\b/gi;
+const PAUSE = /\b(?:break|lunch|pause|rest|work\w*|shift|open\w*|clos\w*|stud\w+|bill\w*)\b/i;
+const ENDING = /\b(?:so|thus|therefore|ends?|ending|finish\w*|over|done|until)\b/i;
+const MINUTES = /^\s*(?:hours?|hrs?|h)\.?,?\s*(?:and\s+)?(\d{1,2})\s*min/i;
+/** "The meeting starts at 9 am and ends at 10 am, so it lasts two hours." */
+function* hours(file, tally) {
+  for (const b of file.blocks)
+    for (const x of b.text.length > LONGEST ? [] : measured(b.text)) {
+      if (x.rough || UNSURE.test(sentenceOf({ ...x, block: b }))) continue;
+      if (/\b(?:hours?|hrs?|h)\.?,?\s*(?:and\s+)?$/i.test(b.text.slice(0, x.start))) continue;
+      const r = clock(b.text, x);
+      if (!r) continue;
+      const last = r.parts.c;
+      const says =
+        x.total ||
+        x.equals ||
+        x.so ||
+        x.has ||
+        // "starts at 6 pm and is 90 minutes long, so it ends at 7 pm"
+        (
+          x.start < last.start &&
+          ENDING.test(b.text.slice(x.end, last.start))
+        ) ||
+        (last.end < x.start && !/[.;!?]\s/.test(b.text.slice(last.end, x.start)));
+      if (!says || known(tally, file, b, x)) continue;
+      remember(tally, file, b, x);
+      const value = calculate(r.formula, r.parts);
+      const more = MINUTES.exec(b.text.slice(x.end));
+      if (near(value, x.value + (more ? more[1] / 60 : 0))) tally.sums++;
+      // a break may be left out
+      else if (!more && (value < x.value || !PAUSE.test(b.text))) {
+        const [from, to] = Object.values(r.parts).map((q) => q.raw);
+        yield {
+          ...sum(file, b, x, r.formula, r.parts, [], r.premise),
+          title: `From ${from} to ${to} is ${show(value)} ${x.time}${value === 1 ? '' : 's'}, not ${show(x.value)}`
+        };
+      }
+    }
+}
+
+const YEAR = '(?<year>(?:18|19|20)\\d\\d)';
+const SINCE = new RegExp(
+  `\\b(?:born|founded|established|built|opened|incorporated|formed|started|married|since)\\b[^.;!?\\d]{0,40}?${YEAR}(?!\\d)`,
+  'giu'
+);
+const AGE =
+  /(?<![\d.,$])(?<n>\d{1,3})(?:\s+years?\s+old|(?:st|nd|rd|th)\s+(?:anniversary|birthday)|(?=\s+in\s+(?:19|20)\d\d))/giu;
+/** "He was born in 1990 and is 40 years old in 2025", "founded in 2010, its 20th anniversary in 2025". */
+function* ages(file, tally) {
+  for (const b of file.blocks) {
+    const [born, ...more] = b.text.matchAll(SINCE);
+    const ages = [...b.text.matchAll(AGE)].filter(
+      (m) => /\s(?:old|anniversary|birthday)$/i.test(m[0]) || /\bturn(?:s|ed|ing)?\s*$/i.test(b.text.slice(0, m.index))
+    );
+    const years = [...b.text.matchAll(/(?<!\d)(?:18|19|20)\d\d(?!\d)/g)];
+    if (!born || more.length || ages.length !== 1 || years.length !== 2 || UNSURE.test(b.text)) continue;
+    const place = (raw, start) => ({ ...readQuantity(raw), raw, start, end: start + raw.length });
+    const [first, last] = years.map((m) => place(m[0], m.index));
+    const x = place(ages[0].groups.n, ages[0].index);
+    if (first.start !== born.index + born[0].length - 4 || last.value <= first.value) continue;
+    const age = last.value - first.value;
+    // before the birthday of that year
+    if (x.value === age || (x.value === age - 1 && /old$/i.test(ages[0][0]))) tally.sums++;
+    else yield sum(file, b, x, 'c-b', { b: first, c: last }, [], 'Both years belong to the same story.');
+  }
+}
+
+/** Every figure that a short text calls a total, a result or a rest, against the way in which it says so. */
+function* briefSums(file, files, tally) {
+  if (!brief(file)) return;
+  yield* hours(file, tally);
+  yield* ages(file, tally);
+  for (const blocks of passages(file)) {
+    const text = blocks.map((b) => b.text).join('\n');
+    if (text.length > LONGEST) continue;
+    const all = blocks.flatMap((block, line) => measured(block.text).map((q) => ({ ...q, block, line })));
+    if (all.length < 2 || all.length > MOST) continue;
+    const between = (a, b) =>
+      a.block === b.block
+        ? a.block.text.slice(Math.min(a.end, b.end), Math.max(a.start, b.start))
+        : `${a.block.text.slice(a.end)}\n${b.block.text.slice(0, b.start)}`;
+    // what a result was worked out from does not count again in the next one
+    let open = [];
+    const used = new Set(all.filter((q) => q.limit));
+    const doubts = [];
+    for (const x of all) {
+      const before = open;
+      open = [...open, x];
+      if (!(x.total || x.equals || x.rest || x.so || x.each) || x.rough || x.limit) continue;
+      const after = all.filter(
+        (q) => !before.includes(q) && q !== x && !(q.total || q.rest) && all.indexOf(q) > all.indexOf(x)
+      );
+      for (const others of [before, [...before, ...after]]) {
+        if (!others.length || !oneCurrency([x, ...others])) continue;
+        const r = working(x, others, between, text);
+        const parts = Object.values(r?.parts ?? {});
+        // what stands behind a figure explains it only as a price or a rate: "$1,500 in total. Each ticket costs $8."
+        if (!r || (others !== before && !(r.formula.includes('*') && parts.some((q) => q.per)))) continue;
+        open = open.filter((q) => !parts.includes(q));
+        for (const q of [x, ...parts]) used.add(q);
+        if (known(tally, file, x.block, x)) break;
+        const value = calculate(r.formula, r.parts);
+        if (near(value, x.value)) {
+          remember(tally, file, x.block, x);
+          tally.sums++;
+        } else if (
+          !apart(value, x.value, 2) &&
+          !others.some((q) => q.rough) &&
+          ![x, others.at(-1)].some((q) => UNSURE.test(sentenceOf(q).replace(SPELL, ''))) &&
+          !reached(x, others, text, x.kind === 'number' && !/[*/]/.test(r.formula))
+        )
+          doubts.push({ x, r, value });
+        break;
+      }
+    }
+    // "That's 22 motions over two months"
+    const spell = (q) => q.time && all.some((x) => used.has(x) && x.end < q.start && OVER.test(between(x, q)));
+    // a figure that no calculation uses may be the reason for the odd one
+    if (all.some((q) => !used.has(q) && !spell(q))) continue;
+    for (const { x, r, value } of doubts) {
+      remember(tally, file, x.block, x);
+      yield told(file, x, r, value);
+    }
+  }
+}
+const sentenceOf = (q) => {
+  const [from, to] = parted(q.block.text).find(([, end]) => q.start < end) ?? [0];
+  return q.block.text.slice(from, to);
+};
+
+function told(file, x, r, value) {
+  const d = sum(file, x.block, x, r.formula, r.parts, [], r.premise);
+  const [base, p] = Object.values(r.parts).map((q) => q.raw.trim());
+  if (r.percent && Object.keys(r.parts).length === 2)
+    d.title = `${r.percent === 'of' ? `${p} of ${base}` : `${base} ${r.percent} ${p}`} is ${show(value, x.kind)}, not ${x.raw.trim()}`;
+  return d;
+}
+
+const LETTERS = 'bcdefghijklm'.split('');
+const MADE_OF =
+  /^[^.;:<>()\d]{0,60}?(?:(?::\s|\u2014|\()\s*(?:the\s+)?|\b(?:consist(?:s|ed|ing)?\s+of|(?:made\s+up|composed|comprised)\s+of|compris(?:es|ed|ing)|(?:divided|split|broken\s+down)\s+(?:into|between|among|as\s+follows:?)|namely|i\.e\.,?)\s[^.;:()\d]{0,30})$/i;
+const LABEL =
+  /\b(?:tier|phase|section|no\.?|level|class|series|line|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|paragraph|note|site|building|unit|room|floor|suite|day|week|month|year)\s*#?$/i;
+/** "The board has seven members: three from A, two from B and one independent." Small numbers count here, too. */
+function* briefParts(file, files, tally) {
+  if (!brief(file)) return;
+  for (const b of file.blocks)
+    for (const [from, to] of parted(b.text)) {
+      const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
+      if (all.length < 3 || all.length > 10) continue;
+      const x = all[0];
+      const gap = b.text.slice(x.end, all[1].start);
+      if (!MADE_OF.test(gap) || x.kind === 'percent' || !oneCurrency(all)) continue;
+      const shut = /\(\s*(?:the\s+)?$/i.test(gap) ? b.text.indexOf(')', x.end) : to;
+      const parts = all.slice(1).filter((q) => q.end <= shut);
+      const words = parts.map((q, i) => b.text.slice(i ? parts[i - 1].end : x.end, q.start));
+      const inside = b.text.slice(all[1].start, shut);
+      if (parts.length < 2 || UNSURE.test(b.text.slice(from, to)) || NOT_PARTS.test(inside) || known(tally, file, b, x))
+        continue;
+      const alike = parts.every(
+        (q) =>
+          q.kind === x.kind &&
+          !q.per &&
+          !q.factor &&
+          (!x.time || !q.time || q.time === x.time) &&
+          !(q.time && !x.time)
+      );
+      // "16,000,000 shares, consisting of 14,200,000 shares and 820,000 options"
+      const same = parts.filter((q) => q.nouns.some((w) => x.nouns.includes(w))).length;
+      if (!alike || (same && same < parts.filter((q) => q.nouns.length).length)) continue;
+      if (words.some((w) => LABEL.test(w)) || !/(?:,|\s)(?:and|&|plus)\s/.test(words.at(-1))) continue;
+      if (words.slice(1).some((w) => !/[,&+]|\b(?:and|plus)\b/.test(w))) continue;
+      const formula = parts.map((_, i) => LETTERS[i]).join('+');
+      const named = Object.fromEntries(parts.map((q, i) => [LETTERS[i], q]));
+      const value = calculate(formula, named);
+      if (near(value, x.value)) tally.sums++;
+      // too far apart to be all of it
+      else if (!apart(value, x.value, 2))
+        yield sum(file, b, x, formula, named, [], 'These are all the parts of the whole.');
+    }
+}
+
+const PARTY =
+  /\b(?:(?:co-?)?founders?|investors?|pool|series\s+[a-h]|seed|angels?|employees|shareholders?|partners?|team|vcs?|public|heirs?|wife|husband|son|daughter|brother|sister|charity)\b/i;
+const SHARING =
+  /\b(?:pa(?:y|ys|id|yable)|due|split|divid\w*|allocat\w*|distribut\w*|own\w*|hold\w*|held|receiv\w*|gets?|s[eo]ll?s?|sold|g[ai]v\w*|leav\w*|left|bequeath\w*|invest\w*|consist\w*|compos\w*|compris\w*|go(?:es)?|shares?|assign\w*|transfer\w*|made\s+up|spend\w*|spent)\b/i;
+const WHOLE = /^\s*of\s+(?:the|his|her|its|their|my|our|your|all)?\s*((?:[\p{L}'\u2019-]+\s*){1,3})/iu;
+const LAID_OUT =
+  /^(?:\s+of\s+[^,;.%]{1,40}?)?\s*(?:to|by|for|on|at|upon|up\s?front|down|after|when|goes?|now|today|immediately|before|within|stays?|belongs?)\b/i;
+/** "The buyer pays 20% upfront, 30% on delivery and 60% on completion": together more than the whole. */
+function* briefShares(file, files, tally) {
+  if (!brief(file)) return;
+  for (const b of file.blocks)
+    for (const [from, to] of parted(b.text)) {
+      const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
+      const q = all.filter((x) => x.kind === 'percent');
+      if (q.length < 2 || q.length !== all.length || q.length > 10 || UNSURE.test(b.text.slice(from, to))) continue;
+      const after = q.map((x, i) => b.text.slice(x.end, q[i + 1]?.start ?? to));
+      const before = q.map((x, i) => b.text.slice(q[i - 1]?.end ?? from, x.start));
+      // "Founders keep 60%, investors get 30% and the option pool is 15%"
+      const table =
+        q.length > 2 &&
+        before.every((s) => PARTY.test(s)) &&
+        !/\b(?:from|dilut\w*|down|up)\b/i.test(b.text.slice(from, to));
+      const wholes = new Set(after.map((s) => WHOLE.exec(s)?.[1].trim().split(/\s+/)[0].toLowerCase()).filter(Boolean));
+      const list = SHARING.test(b.text.slice(from, q[0].start)) && after.every((s) => LAID_OUT.test(s));
+      if (!(list || table) || wholes.size > 1) continue;
+      if (
+        after.slice(0, -1).some((s) => !/[,;&]|\band\b/.test(s)) ||
+        /\b(?:interest|rate|tax|increase|discount|turnout|votes?|market|approv\w*|versus|vs|instead|compared|whereas|requir\w*)\b/i.test(
+          b.text.slice(from, to)
+        )
+      )
+        continue;
+      if (known(tally, file, b, q[0])) continue;
+      const total = q.reduce((v, x) => v + x.value, 0);
+      if (total < 1.005) {
+        if (total > 0.995) tally.sums++;
+        continue;
+      }
+      yield overWhole(file, b, q);
+    }
+}
+
+return { briefSums, briefParts, briefShares };
 });
 $define("src/checks/dates.js", () => {
 // Checks on dates that need nothing but a calendar: weekdays, days that do not exist, and terms with both their ends.
@@ -6534,6 +7504,12 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const MONTH = 'January|February|March|April|May|June|July|August|September|October|November|December';
 const D = DATE.source.replace(/\(\?<\w+>/g, '(?:');
 const WEEKDAY = new RegExp(`\\b(${DAYS.join('|')}),?\\s+(?:the\\s+)?(${D})`, 'gi');
+// "March 15, 2024, a Friday", "15 March 2024 (Friday)", "March 15, 2024 is a Friday"
+const DAY_AFTER = new RegExp(
+  `(${D})(?:,\\s+an?\\s+|\\s*\\(\\s*(?:an?\\s+)?|,?\\s+(?:(?:which|that)\\s+)?(?:is|was|will\\s+be|falls\\s+on|fell\\s+on)\\s+an?\\s+)(${DAYS.join('|')})\\b(?!['\u2019]|\\s+(?:night|evening|morning|afternoon|before|after|following|preceding)\\b)`,
+  'gi'
+);
+const SUPPOSED = /\b(?:if|when|where|whether|unless|should|not)\b[^.;]{0,40}$/i;
 // "February 30+ DPD" is about loans, not about a day
 const MONTH_DAY = new RegExp(
   `\\b(${MONTH})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?![\\d,.]*\\d)(?:,?\\s+((?:19|20)\\d\\d))?\\b(?!\\s?[+%]|\\s?[-\u2013]\\s?(?:\\d|days?\\b|plus\\b)|\\s+(?:DPD|days?)\\b)`,
@@ -6547,9 +7523,22 @@ const MOST = { February: 29, April: 30, June: 30, September: 30, November: 30 };
 
 function* calendar(file, files, tally) {
   for (const b of file.blocks) {
-    for (const m of b.text.matchAll(WEEKDAY)) {
-      const q = quantities(m[2], { table: true })[0];
-      const said = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+    const named = [...b.text.matchAll(WEEKDAY)].map((m) => ({ m, day: m[1], date: m[2] }));
+    const after = [...b.text.matchAll(DAY_AFTER)]
+      .filter(
+        (m) =>
+          !SUPPOSED.test(b.text.slice(0, m.index)) &&
+          !named.some(
+            (x) =>
+              x.m.index + x.m[0].length > m.index &&
+              x.m.index < m.index &&
+              x.day.toLowerCase() === m[2].toLowerCase()
+          )
+      )
+      .map((m) => ({ m, day: m[2], date: m[1] }));
+    for (const { m, day, date } of [...named, ...after]) {
+      const q = quantities(date, { table: true })[0];
+      const said = day[0].toUpperCase() + day.slice(1).toLowerCase();
       if (!q || q.kind !== 'date' || q.lo !== q.hi) continue;
       if (DAYS[fromDay(q.value).w] === said) {
         tally.dates++;
@@ -6660,10 +7649,12 @@ function* termLength(file, files, tally) {
       )
         continue;
       seen.add(key);
-      // leases often run to the end of a month
+      // leases often run to the end of a month, and the last of 60 monthly payments falls due a month before the end
       const want = shift(from.value, n, unit);
       const slack = unit === 'day' ? 1 : unit === 'week' ? 7 : 45;
-      if (Math.abs(to.value - want) <= slack) {
+      // what starts on the first of a month has no part of a month to add
+      const over = unit !== 'day' && unit !== 'week' && fromDay(from.value).d === 1 ? 3 : slack;
+      if (to.value - want <= over && want - to.value <= slack) {
         tally.dates++;
         continue;
       }
@@ -6747,47 +7738,68 @@ $define("src/checks/deadlines.js", () => {
 // Deadlines and waiting periods: "10 business days before 1 April", "within 30 days of signing". The day they are
 // counted from stands in the same sentence, or the paper names it elsewhere.
 const { quantities, showDate } = $use("src/quantity.js");
-const { deadlines } = $use("src/deadline.js");
+const { deadlines, daysApart } = $use("src/deadline.js");
 const { events, oneDate, countedFrom } = $use("src/events.js");
 const { excerpt } = $use("src/excerpt.js");
 const { terms } = $use("src/checks/dates.js");
+const { brief, known, remember } = $use("src/checks/passage.js");
 
 /** Deadlines that a sentence works out itself, counted again. */
 function* countedDays(file, files, tally) {
   for (const b of file.blocks)
     for (const e of deadlines(b.text)) {
+      remember(tally, file, b, e.to);
       if (e.ok && !e.holiday) {
         tally.dates++;
         continue;
       }
-      // a term that names both its ends is the business of termLength
-      const within = (m, d) => m.index <= d.start && d.end <= m.index + m[0].length;
-      if (terms(b.text).some((m) => within(m, e.from) && within(m, e.to))) continue;
-      const quote = excerpt(file, b, e.start, e.end, 80);
-      const move = quote.mark[0][0] - e.start;
-      const sure = e.certain && !e.holiday;
-      quote.mark = [[...[e.to.start, e.to.end], 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(
-        ([a, z, part]) => [a + move, z + move, part]
-      );
-      yield {
-        rule: sure ? 'deadline' : 'time-limit',
-        weight: e.holiday ? 55 : 86,
-        title: e.title,
-        exhibits: [quote],
-        proof: { working: e.shown },
-        ...(!sure &&
-          {
-            premise: e.holiday
-              ? 'Federal holidays of the United States are not business days here.'
-              : e.relation === 'is'
-                ? 'The date is meant to be the end of the period named beside it.'
-                : 'The period and the two dates speak of the same event.'
-          }),
-        ask: e.relation === 'is'
-          ? 'Which date counts, and does anybody rely on the other one?'
-          : 'Was the time limit kept?'
-      };
+      if (isTerm(b, e)) continue;
+      yield counted(file, b, e);
     }
+}
+
+/**
+ * A period and its two days in a text of a few sentences: "The term is five years. It starts on ... and ends on ..."
+ */
+function* briefDays(file, files, tally) {
+  if (!brief(file)) return;
+  for (const b of file.blocks)
+    for (const e of daysApart(b.text)) {
+      if (known(tally, file, b, e.to) || known(tally, file, b, e.from) || isTerm(b, e)) continue;
+      if (e.ok && !e.holiday) tally.dates++;
+      else yield counted(file, b, e);
+    }
+}
+
+/** A term that names both its ends is the business of termLength. */
+const isTerm = (b, e) =>
+  terms(b.text).some((m) => [e.from, e.to].every((d) => m.index <= d.start && d.end <= m.index + m[0].length));
+
+function counted(file, b, e) {
+  const quote = excerpt(file, b, e.start, e.end, 80);
+  const move = quote.mark[0][0] - e.start;
+  const sure = e.certain && !e.holiday;
+  quote.mark = [[e.to.start, e.to.end, 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(([a, z, part]) => [
+    a + move,
+    z + move,
+    part
+  ]);
+  return {
+    rule: sure ? 'deadline' : 'time-limit',
+    weight: e.holiday ? 55 : 86,
+    title: e.title,
+    exhibits: [quote],
+    proof: { working: e.shown },
+    ...(!sure &&
+      {
+        premise: e.holiday
+          ? 'Federal holidays of the United States are not business days here.'
+          : e.relation === 'is'
+            ? 'The date is meant to be the end of the period named beside it.'
+            : 'The period and the two dates speak of the same event.'
+      }),
+    ask: e.relation === 'is' ? 'Which date counts, and does anybody rely on the other one?' : 'Was the time limit kept?'
+  };
 }
 
 /**
@@ -6818,6 +7830,7 @@ function* fromNames(file, tally) {
     for (const x of days) {
       if (!b.text.includes(x.name)) continue;
       for (const e of countedFrom(b.text, x.name, x.date)) {
+        remember(tally, file, b, e.to);
         if (e.ok && !e.holiday) {
           tally.dates++;
           continue;
@@ -6853,7 +7866,7 @@ function* fromNames(file, tally) {
   }
 }
 
-return { countedDays, countedFromNames };
+return { countedDays, briefDays, countedFromNames };
 });
 $define("src/checks/structure.js", () => {
 // Checks on how a document holds together: cross-references, definitions, names, blanks and leftovers.
@@ -7485,22 +8498,23 @@ return { alteredQuotes };
 $define("src/examine.js", () => {
 // Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
 const { verify } = $use("src/kernel.js");
-const { quantities } = $use("src/quantity.js");
-const { figuresOf } = $use("src/checks/passage.js");
-const { wordsAgainstDigits, impossibleRanges } = $use("src/checks/figures.js");
+const { quantities, figuresOf } = $use("src/quantity.js");
+const { wordsAgainstDigits, sharesInWords, impossibleRanges } = $use("src/checks/figures.js");
 const { tableArithmetic } = $use("src/checks/tables.js");
 const { writtenOut, sentenceArithmetic } = $use("src/checks/prose.js");
 const { wholeAndParts, moreThanAll } = $use("src/checks/parts.js");
 const { relatedFigures, sharesOfNamed } = $use("src/checks/relations.js");
 const { twoFigures } = $use("src/checks/twice.js");
+const { briefSums, briefParts, briefShares } = $use("src/checks/brief.js");
 const { calendar, termLength, backwards } = $use("src/checks/dates.js");
-const { countedDays, countedFromNames } = $use("src/checks/deadlines.js");
+const { countedDays, countedFromNames, briefDays } = $use("src/checks/deadlines.js");
 const { deadReferences, missingAttachments, doubleDefinitions, leftovers } = $use("src/checks/structure.js");
 const { legalForms, spellings } = $use("src/checks/names.js");
 const { alteredQuotes } = $use("src/checks/quotes.js");
 
 const CHECKS = {
   wordsAgainstDigits,
+  sharesInWords,
   impossibleRanges,
   tableArithmetic,
   writtenOut,
@@ -7510,8 +8524,12 @@ const CHECKS = {
   relatedFigures,
   sharesOfNamed,
   twoFigures,
+  briefSums,
+  briefParts,
+  briefShares,
   countedDays,
   countedFromNames,
+  briefDays,
   calendar,
   termLength,
   backwards,
@@ -7545,7 +8563,7 @@ function examine(files, { draft } = {}) {
   const raw = [];
   for (const f of files) {
     tally.passages += f.blocks.length;
-    for (const b of f.blocks) tally.figures += (b.cells ? quantities(b.text, { table: true }) : figuresOf(b)).length;
+    for (const b of f.blocks) tally.figures += figuresOf(b).length;
     for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
   }
   raw.push(...legalForms(files), ...spellings(files));
@@ -7570,6 +8588,7 @@ function examine(files, { draft } = {}) {
       .filter((d) => !copied(d) && !told.has(count(d)));
     found.draft = settle([...alteredQuotes(draft, files, tally), ...own], [...files, draft]).doubts;
   }
+  delete tally.known;
   return { ...found, checked: tally };
 }
 

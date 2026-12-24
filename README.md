@@ -141,7 +141,7 @@ So expect a false alarm now and then. The [known ones](research/NOTES.md#known-f
 
 The check of a draft is strict. In 37 memos of a live product that it had not seen, it never said "raised" when the memo had not raised the error. Nine times it said "repeated" or "silent" although the memo had raised it in other words. So read "repeated" as a reason to look.
 
-The tested engine is kept in [`research/frozen-v4`](research/frozen-v4). The one in `src/` has [a few repairs](research/after-v4.md) since, and it [reads more kinds of sentence](research/after-v4.md#sentences-in-plain-words-24-december-2026). Over all 1,749 tasks it finds 18 contradictions more, corrects one and loses none. `npm run seal` compares the two.
+The tested engine is kept in [`research/frozen-v4`](research/frozen-v4). The one in `src/` has [a few repairs](research/after-v4.md) since, and it [reads more kinds of sentence](research/after-v4.md#sentences-in-plain-words-24-december-2026). Over all 1,749 tasks it finds 19 contradictions more, corrects one and loses none. `npm run seal` compares the two.
 
 ## Use it
 
@@ -188,6 +188,7 @@ const { doubts, draft, checked } = await doubt(files, { draft: await read('memo.
 
 - It does not find contradictions of meaning on its own. It finds what arithmetic, a calendar or a search can prove.
 - "No doubts" does not mean that all is well. The report says what was checked.
+- It reads contracts better than chat. Of the contradictions that other AI models typed for us in everyday words it found 35 of 94 in a [blind test](research/after-v4.md#texts-of-a-few-sentences). It doubted none of 211 harmless texts.
 - It does not say which of two figures is right. Often only the people who signed can.
 - It does not give legal advice.
 

@@ -13,7 +13,7 @@ const MOST = 8; // figures in one passage
 const LONGEST = 260; // characters
 // words that leave room for another figure
 const UNSURE =
-  /\b(?:about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|not)\b/i;
+  /\b(?:about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b/i;
 
 /** The sentences of a short text, also after "in Q2." and "Total: 5?" */
 function parted(t) {
@@ -110,9 +110,10 @@ export function* briefSums(file, files, tally) {
   yield* hours(file, tally);
   yield* ages(file, tally);
   for (const blocks of passages(file)) {
-    const all = blocks.flatMap((block, line) => measured(block.text).map((q) => ({ ...q, block, line })));
     const text = blocks.map((b) => b.text).join('\n');
-    if (all.length < 2 || all.length > MOST || text.length > LONGEST) continue;
+    if (text.length > LONGEST) continue;
+    const all = blocks.flatMap((block, line) => measured(block.text).map((q) => ({ ...q, block, line })));
+    if (all.length < 2 || all.length > MOST) continue;
     const between = (a, b) =>
       a.block === b.block
         ? a.block.text.slice(Math.min(a.end, b.end), Math.max(a.start, b.start))
@@ -225,10 +226,7 @@ const SHARING =
 const WHOLE = /^\s*of\s+(?:the|his|her|its|their|my|our|your|all)?\s*((?:[\p{L}'\u2019-]+\s*){1,3})/iu;
 const LAID_OUT =
   /^(?:\s+of\s+[^,;.%]{1,40}?)?\s*(?:to|by|for|on|at|upon|up\s?front|down|after|when|goes?|now|today|immediately|before|within|stays?|belongs?)\b/i;
-/**
- * "The buyer pays 20% upfront, 30% on delivery and 60% on completion": shares of one whole that are more than all of
- * it.
- */
+/** "The buyer pays 20% upfront, 30% on delivery and 60% on completion": together more than the whole. */
 export function* briefShares(file, files, tally) {
   if (!brief(file)) return;
   for (const b of file.blocks)
@@ -248,7 +246,9 @@ export function* briefShares(file, files, tally) {
       if (!(list || table) || wholes.size > 1) continue;
       if (
         after.slice(0, -1).some((s) => !/[,;&]|\band\b/.test(s)) ||
-        /\b(?:interest|rate|tax|increase|discount|turnout|votes?|market|approv\w*)\b/i.test(b.text.slice(from, to))
+        /\b(?:interest|rate|tax|increase|discount|turnout|votes?|market|approv\w*|versus|vs|instead|compared|whereas|requir\w*)\b/i.test(
+          b.text.slice(from, to)
+        )
       )
         continue;
       if (known(tally, file, b, q[0])) continue;

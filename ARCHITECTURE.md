@@ -6,7 +6,7 @@ There is no AI in it, and it is no list of known mistakes either. The engine rea
 flowchart LR
   papers[Papers] --> readers[Readers]
   readers --> pages[Passages, tables, figures]
-  pages --> checks[19 checks]
+  pages --> checks[24 checks]
   checks -- propose --> kernel{Kernel}
   model[A language model, if you want] -. proposes .-> kernel
   kernel -- holds --> report[Report]
@@ -20,7 +20,7 @@ flowchart LR
 
 **2. A figure is a range.** "$1.2 million" stands for anything from $1,150,000 to $1,250,000, "$1,200,000" only for itself. All sums are done with ranges. So a rounded figure can never look like a mistake.
 
-**3. Find out what belongs together.** This is the hard part, and most of the code. A table does not say which lines its total adds up. The engine tries the lines above it, the subtotals, and the groups that carry a name, until one reading fits. When none does, it takes the one that the layout supports and keeps the gap. In columns it looks for a rule that most rows obey, such as hours × rate = amount, and then for the rows that break it. In a sentence it takes the figures out and reads the words that are left: "‹10%› of the price of ‹$2,000,000›, which is ‹$250,000›". A deadline it counts on a calendar with weekends and public holidays, also from a day that the paper names thirty pages earlier.
+**3. Find out what belongs together.** This is the hard part, and most of the code. A table does not say which lines its total adds up. The engine tries the lines above it, the subtotals, and the groups that carry a name, until one reading fits. When none does, it takes the one that the layout supports and keeps the gap. In columns it looks for a rule that most rows obey, such as hours × rate = amount, and then for the rows that break it. In a sentence it takes the figures out and reads the words that are left: "‹10%› of the price of ‹$2,000,000›, which is ‹$250,000›". A deadline it counts on a calendar with weekends and public holidays, also from a day that the paper names thirty pages earlier. In a text of a few sentences, which has no table and no fixed phrases, the [units](src/units.js) decide: $300 *per hour* goes with 10 *hours*.
 
 **4. Presume innocence.** Before a total is called wrong, the engine looks for a reason why it is right: a line that the total leaves out by name, a column in thousands, a breakdown that would be counted twice, a holiday. Each reason comes from a real paper in which an earlier version gave a false alarm. It stands in the code with a name and an example ([tables](src/checks/table/innocent.js), [sentences](src/checks/forms.js)), and a test keeps it.
 

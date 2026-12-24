@@ -37,15 +37,33 @@ We typed 30 short contradictions into the page, the way a visitor would: "Friday
 | Shares of an amount, also of one that is named somewhere else | "5% of the Purchase Price ($3,500,000)" |
 | Equal payments, a rate and a time, a price and a number | "$37,500 in twelve monthly installments, $525,000 in all" |
 | Changes, taxes, discounts | "The price rose from $100 to $150, an increase of 40%." |
-| One thing with two figures, only in texts of a few sentences | "The price is $5,000,000. The buyer pays the price of $5,500,000." |
+| A weekday behind its date | "On October 3, 2023, a Friday" |
+| One thing with two figures, only in short texts | "The price is $5,000,000. The buyer pays the price of $5,500,000." |
+| Rates, products, sums and ages, [only in short texts](#texts-of-a-few-sentences) | "She works 8 hours a day, 5 days a week, so she works 45 hours a week." |
 
 The kernel got two new rules for this. It looks up the passage that names the day and counts again, and it adds up shares of one whole.
 
-**In the papers of the benchmark** the new checks find 17 contradictions in 14 of the 1,749 tasks, and none was lost. We read all of them, and all are real. Ten business days before 1 April 2025 is 18 March, and an e-mail says 21 March. 180 days after 1 October 2027 is 29 March 2028, and both drafts of a power contract say 31 March, three times each. 5% of $87,500,000 is $4,375,000, and a closing checklist says $3,500,000. Three business days before Monday, 9 June 2025 is 4 June, and an underwriting agreement says Friday, 6 June: the same slip as in the e-mail that the README opens with. These papers were used to build the checks, so this says nothing about how often the checks are wrong.
+**In the papers of the benchmark** the new checks find 18 contradictions in 15 of the 1,749 tasks, and none was lost. We read all of them, and all are real. Ten business days before 1 April 2025 is 18 March, and an e-mail says 21 March. 180 days after 1 October 2027 is 29 March 2028, and both drafts of a power contract say 31 March, three times each. 5% of $87,500,000 is $4,375,000, and a closing checklist says $3,500,000. Three business days before Monday, 9 June 2025 is 4 June, and an underwriting agreement says Friday, 6 June: the same slip as in the e-mail that the README opens with. These papers were used to build the checks, so this says nothing about how often the checks are wrong.
 
-**In texts by AI models** we first got about as many false alarms as real finds. Memos put unrelated figures side by side, in brackets and without verbs. We read all 138 finds in 4,470 such texts and wrote down the harmless reasons, about 35. They stand in the code with the sentence that taught them, and [`test/plain-words.test.js`](../test/plain-words.test.js) keeps them. Of the 57 finds that are left, most are slips of the models: "$2,712,272 ($1,288,636 for 2021 and $1,448,750 for 2022)", which makes $2,737,386, or "exactly 90 days" that are 92.
+**In texts by AI models** we first got about as many false alarms as real finds. Memos put unrelated figures side by side, in brackets and without verbs. We read all 138 finds in 4,470 such texts and wrote down the harmless reasons, about 35. They stand in the code with the sentence that taught them, and [`test/plain-words.test.js`](../test/plain-words.test.js) keeps them. Of the 61 finds that are left, most are slips of the models: "$2,712,272 ($1,288,636 for 2021 and $1,448,750 for 2022)", which makes $2,737,386, or "exactly 90 days" that are 92.
 
-BLIND
+**On contracts nobody had looked at.** We froze the engine and drew 6,366 new contracts from the SEC collection at random, 797 million characters. The new checks added five doubts and took none away. We read all five, and only one is real: a government contract [of 1998](https://www.sec.gov/Archives/edgar/data/1060531/0000891618-98-003945.txt) that runs "from 12 November 1998 through 11 June 1998". Four are false alarms of one check, the one for a thing with two figures: "an annual fee of $75,000" for one service and "an annual fee of $15,000" for another. The small word "an" gives it away, and the check now steps aside for it. So in real contracts the new checks are rare, and in this draw they were wrong more often than right.
+
+### Texts of a few sentences
+
+People who try the tool type what stands in no contract: "The fee is $300 per hour. For 10 hours that is $3,500." So short texts now have a reader of their own, [`src/units.js`](../src/units.js). It notes for every figure what it counts, and for what: dollars per hour, slices per pizza, days per year. The units decide which figures belong together. The check speaks up only if the passage is short, if every figure in it is used, and if no other sum leads to the figure that is stated.
+
+Three AI models wrote 531 such texts for us, some with a contradiction and some without. We read them and wrote down which is which. The first lot was there to build with. For the other two the engine was frozen, and our labels were written, before it saw them:
+
+| Lot | Contradictions | Found blind | Harmless texts | Doubted blind | Found after we read the misses |
+|---|---|---|---|---|---|
+| 1, to build with | 41 | | 118 | | 28 |
+| 2, sealed | 52 | 17 | 105 | 0 | 31 |
+| 3, sealed | 42 | 18 | 106 | 0 | 28 |
+
+We left out 67 texts that can be read either way. So of contradictions typed in words it does not know, the tool finds a good third: 35 of 94. The version before found none of them. It did not doubt one of the 211 harmless texts.
+
+Then we gave it every paragraph of real papers as if somebody had typed it: 88,933 paragraphs to build with, and with the engine frozen 120,000 from the sealed tasks and 84,961 from contracts filed with the SEC. The frozen engine gave six new doubts. Two are real, and four were false alarms: the numbers of three sections taken for a sum, shares among dollars, "the remaining 4 families" of a number that nobody names, and two positions in a negotiation added up. All four are repaired, and [`test/short-texts.test.js`](../test/short-texts.test.js) keeps them.
 
 **What we tried and left out**, because the papers did not bear it out:
 

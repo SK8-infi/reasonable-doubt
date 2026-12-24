@@ -5,31 +5,7 @@ import assert from 'node:assert/strict';
 import { examine } from '../src/examine.js';
 import { doubt, fromText } from '../src/index.js';
 import { verify } from '../src/kernel.js';
-
-const titles = (t) => examine([fromText('memo.md', t)]).doubts.map((d) => d.title);
-/** The sentence with the right figure in the place of the wrong one, as the doubt names them. */
-const repaired = (text, title) => {
-  const [, right, wrong] =
-    / (?:is|ends) (?:a (?:rise of |fall of |(?=\p{Lu})))?(.+?)(?: days)?, not (?:a (?=\p{Lu}))?(.+)$/u.exec(title) ??
-    [];
-  const american = (s) => s?.replace(/^(\d+) (\p{L}+)(?: (\d{4}))?$/u, (_, d, m, y) => `${m} ${d}${y ? `, ${y}` : ''}`);
-  const at = wrong ? text.lastIndexOf(american(wrong)) : -1;
-  return at < 0 ? null : text.slice(0, at) + american(right) + text.slice(at + american(wrong).length);
-};
-let mended = 0;
-const each = (cases) => {
-  for (const [text, title] of cases) {
-    assert.deepEqual(titles(text), [title], text);
-    const good = repaired(text, title);
-    if (good && good !== text) {
-      assert.deepEqual(titles(good), [], `repaired: ${good}`);
-      mended++;
-    }
-  }
-};
-const quiet = (cases) => {
-  for (const [text, why] of cases) assert.deepEqual(titles(text), [], `${why}: ${text}`);
-};
+import { titles, each, quiet, mended } from './sentences.js';
 
 test('days that have only a weekday, or no year', () =>
   each([
@@ -364,4 +340,5 @@ test('what a memo does with such a doubt', async () => {
     assert.deepEqual(await follow(source, memo), [want], memo);
 });
 
-test('each of these sentences passes once its wrong figure is put right', () => assert.ok(mended > 25, `${mended}`));
+test('each of these sentences passes once its wrong figure is put right', () =>
+  assert.ok(mended.count > 25, `${mended.count}`));
