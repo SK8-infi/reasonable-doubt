@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3sFdo7R7Upehxpg+ICHwT6yFsuQKxu9cJ34YJj1dZsA='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2qMovvcGAbKmxXpQzGoanNnnTSCBQ0ayQiRptGzM0To='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -301,18 +301,23 @@ mark { background: none; color: var(--onmark); }
 .write {
   /* the size of the first line until the script has measured it */
   --fs: min((100vw - var(--left) - var(--right)) / 6.88, 19.5svh);
+  /* the height of a line and the space between the letters, as in pad.js */
+  --leading: 1.02;
+  --track: -.035em;
   position: relative;
   min-height: clamp(14rem, 40svh, 30rem);
   margin-top: clamp(.5rem, 2.5svh, 2rem);
 }
+/* A longer text is set as in a book. */
+.write.book { --leading: 1.3; --track: -.008em; }
 /* The lines run across the whole screen, and the letters stand on them. */
 .write::before {
   content: "";
   position: absolute;
   inset: 0 calc(-1 * var(--right)) 0 calc(-1 * var(--left));
-  --at: calc(var(--rule) * .868);
   --rule: var(--fs);
-  background: repeating-linear-gradient(transparent 0 var(--at), var(--pad-rule) var(--at) calc(var(--at) + 2px), transparent calc(var(--at) + 2px) calc(var(--rule) * 1.02));
+  --at: calc(var(--rule) * (var(--leading) / 2 + .358) - var(--y, 0px));
+  background: repeating-linear-gradient(transparent calc(var(--at) + 2px - var(--rule) * var(--leading)) var(--at), var(--pad-rule) var(--at) calc(var(--at) + 2px));
   transition: --rule .6s var(--out);
 }
 /* Who writes in it sees the lines turn dark, instead of a frame around the text. */
@@ -325,8 +330,8 @@ mark { background: none; color: var(--onmark); }
   margin: 0;
   padding: 0;
   border: 0;
-  font: 400 var(--fs)/1.02 var(--serif);
-  letter-spacing: -.035em;
+  font: 400 var(--fs)/var(--leading) var(--serif);
+  letter-spacing: var(--track);
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
@@ -352,6 +357,15 @@ mark { background: none; color: var(--onmark); }
   outline: 0;
 }
 #clause::selection { background: rgb(20 32 27 / .22); color: transparent; }
+/* What does not fit even in the smallest letters is scrolled, and fades out where it goes on. */
+.write.long #clause { overflow-y: auto; scrollbar-width: none; }
+.write.long .ink {
+  --fade: transparent, #000 min(var(--y, 0px), 2rem) calc(100% - min(var(--rest, 0px), 2.5rem)), transparent;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(var(--fade));
+  mask-image: linear-gradient(var(--fade));
+}
+.write.long .sign { transition: none; }
 /* What a lawyer would put in the margin */
 .sign {
   position: absolute;
@@ -780,6 +794,7 @@ textarea, input[type=text], input[type=password], select {
 .end .lede { color: inherit; margin-bottom: 2rem; }
 /* ---- the report */
 .results { margin-top: clamp(3.5rem, 6vw, 5.5rem); scroll-margin-top: 4rem; }
+.results:focus { outline: 0; }
 .results > * { animation: rise .7s var(--out) both; }
 .results h2 { font: 400 clamp(1.8rem, 3vw, 2.5rem)/1.1 var(--serif); letter-spacing: -.028em; margin: 4rem 0 1.4rem; overflow-wrap: anywhere; }
 .results section:first-child h2 { margin-top: 0; }
@@ -986,7 +1001,7 @@ dialog h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
       <p class="warn" id="where"></p>
     </div>
   </details>
-  <section class="results" id="results" hidden></section>
+  <section class="results" id="results" tabindex="-1" aria-label="The report" hidden></section>
 </section>
 </div>
 
@@ -15312,20 +15327,130 @@ function marksOf(text, doubts) {
   return marks.map(([a, b, side]) => [a, b, side === first ? 1 : 2]);
 }
 
-/** The text with its marker strokes. */
-function inked(text, marks) {
+/** The text with its marker strokes. The one that begins at `lead` can be found again by that name. */
+function inked(text, marks, lead) {
   let out = '';
   let at = 0;
   let n = 0;
   for (const [a, b, side] of marks) {
     if (a < at) continue;
-    out += `${esc(text.slice(at, a))}<mark class="t${side}" style="--n:${n++}">${esc(text.slice(a, b))}</mark>`;
+    out += `${esc(text.slice(at, a))}<mark class="t${side}${a === lead ? ' lead' : ''}" style="--n:${n++}">${esc(text.slice(a, b))}</mark>`;
     at = b;
   }
   return out + esc(text.slice(at));
 }
 
 return { marksOf, inked };
+});
+$define("web/pad.js", () => {
+// The legal pad of the first screen: it sets a text as large as the space allows, and scrolls one that is too long.
+const $ = (id) => document.getElementById(id);
+const pad = $('write');
+const clause = $('clause');
+const ink = $('ink');
+const LARGEST = 15; // the letters, in rem
+const SMALLEST = 1.05;
+// The height of a line and the space between the letters, in em, as in home.css. Large letters stand close together, as
+// on a poster. Small ones need the room they have in a book.
+const POSTER = { line: 1.02, track: -0.035 };
+const BOOK = { line: 1.3, track: -0.008 };
+const SMALL = 1.75;
+const MOST = 12000; // so many letters fit on no pad, and nobody has to measure them
+
+const pen = document.createElement('canvas').getContext('2d');
+/**
+ * The widths of all words at a size of 100 pixels, line by line. They grow with the size, so once is enough. A row of a
+ * table counts as one word, because it is not to be broken. Its cells begin at tab stops, eight spaces apart.
+ */
+function measured(text, track) {
+  pen.font = `400 100px ${getComputedStyle(ink).fontFamily}`;
+  const width = (word) => pen.measureText(word).width + track * 100 * word.length;
+  const space = width(' ');
+  const next = (at) => (Math.floor(at / (8 * space)) + 1) * 8 * space;
+  const row = (line) => line.split('\t').reduce((at, cell, i) => (i ? next(at) : 0) + width(cell), 0);
+  const words = (line) => (line.includes('\t') ? [row(line)] : line.split(' ').map(width));
+  return { space, lines: text.split('\n').map(words) };
+}
+/** How many lines the words take in a column that is so many pixels wide at their size. */
+function count({ space, lines }, column) {
+  let n = 0;
+  for (const words of lines) {
+    let at = 0;
+    n++;
+    for (const [i, word] of words.entries()) {
+      if (word > column) return Infinity;
+      if (i && at + space + word > column) {
+        n++;
+        at = word;
+      } else at += (i ? space : 0) + word;
+    }
+  }
+  return n;
+}
+/** Gives a function that says how large a text can be in a style if it is to take no more than so many lines. */
+function largest(text, { line, track }, from, to) {
+  const words = measured(text, track);
+  return (most = Infinity) => {
+    let low = from;
+    let high = to;
+    for (let i = 0; i < 12; i++) {
+      const size = (low + high) / 2;
+      const lines = count(words, (pad.clientWidth / size) * 99.5);
+      if (lines <= most && lines * line * size <= pad.clientHeight) low = size;
+      else high = size;
+    }
+    return low;
+  };
+}
+function sizeOf(text, rem) {
+  const smallest = SMALLEST * rem;
+  if (text.length > MOST) return smallest;
+  const poster = largest(text, POSTER, smallest, Math.min(LARGEST * rem, pad.clientHeight));
+  // A few lines more give larger letters, but ugly breaks. So a short text keeps to its own lines where it can.
+  const best = poster();
+  const own = text.split('\n').length;
+  const calmer = text.length < 90 ? [own, own + 1, own + 2, own + 3].map(poster) : [];
+  const size = calmer.find((s) => s > 0.8 * best) ?? best;
+  return size < SMALL * rem ? largest(text, BOOK, smallest, SMALL * rem)() : size;
+}
+
+/** Sets the text as large as the space allows. */
+function fit() {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const size = sizeOf(clause.value.trimEnd() || ' ', rem);
+  pad.style.setProperty('--fs', `${size.toFixed(1)}px`);
+  pad.classList.toggle('book', size < SMALL * rem);
+  pad.classList.toggle('long', size === SMALLEST * rem);
+  roll();
+}
+/** How far down the figure stands that the note is about. */
+const place = () => (ink.querySelector('.lead') ?? ink.querySelector('mark'))?.offsetTop ?? 0;
+/** Moves the letters, the lines and the sign along with the field, which is what the reader scrolls. */
+function roll() {
+  if (!pad.classList.contains('long')) clause.scrollTop = 0;
+  const y = clause.scrollTop;
+  ink.scrollTop = y;
+  pad.style.setProperty('--y', `${y}px`);
+  pad.style.setProperty('--rest', `${ink.scrollHeight - ink.clientHeight - y}px`);
+  const size = parseFloat(pad.style.getPropertyValue('--fs'));
+  const height = Math.max(34, Math.min(size * 0.82, 128));
+  const foot = place() + size * 0.92 - y;
+  Object.assign($('sign').style, {
+    height: `${height}px`,
+    top: `${foot - height}px`,
+    visibility: foot > 0 && foot < pad.clientHeight + size ? '' : 'hidden'
+  });
+}
+/** Opens a long text at the figure the note is about, or else at its beginning. */
+function turn() {
+  const line = parseFloat(pad.style.getPropertyValue('--fs')) * BOOK.line;
+  clause.scrollTop = Math.round((place() - pad.clientHeight / 3) / line) * line;
+  roll();
+}
+clause.addEventListener('scroll', roll, { passive: true });
+new ResizeObserver(fit).observe(pad);
+
+return { fit, turn };
 });
 $define("web/samples.js", () => {
 // What the page shows before anybody has given it something of their own.
@@ -15495,191 +15620,6 @@ const SAMPLES = {
 
 return { PHRASES, SAMPLES };
 });
-$define("web/hero.js", () => {
-// The first screen: a line of a real contract in poster size. It can be changed, and it is checked again with every
-// key.
-const { doubt, fromText } = $use("src/index.js");
-const { esc } = $use("src/report/html.js");
-const { covered } = $use("src/report/words.js");
-const { inked, marksOf } = $use("web/marks.js");
-const { PHRASES } = $use("web/samples.js");
-
-const $ = (id) => document.getElementById(id);
-const clause = $('clause');
-const ink = $('ink');
-const HOLD = 6500; // how long an example stays, in milliseconds
-const LARGEST = 15; // the letters, in rem
-const SMALLEST = 1.05;
-const LINE = 1.02; // the height of a line and the space between the letters, in em, as in home.css
-const TRACK = -0.035;
-const SIGNS = {
-  doubt: '<path pathLength="1" d="M17 41C15 12 70-3 80 30c7 27-33 34-34 63"/><path pathLength="1" d="M45 124l1 1"/>',
-  fine: '<path pathLength="1" d="M8 78c11 9 20 21 26 34C47 75 68 36 98 10"/>'
-};
-const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
-const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-
-const pen = document.createElement('canvas').getContext('2d');
-/** The widths of all words at a size of 100 pixels, line by line. They grow with the size, so once is enough. */
-function measured(text) {
-  pen.font = `400 100px ${getComputedStyle(ink).fontFamily}`;
-  const width = (word) => pen.measureText(word).width + TRACK * 100 * word.length;
-  return text.split('\n').map((line) => line.split(' ').map(width));
-}
-/** How many lines the words take in a column that is so many pixels wide at their size. */
-function count(paragraphs, column, space) {
-  let lines = 0;
-  for (const words of paragraphs) {
-    let at = 0;
-    lines++;
-    for (const [i, word] of words.entries()) {
-      if (word > column) return Infinity;
-      if (i && at + space + word > column) {
-        lines++;
-        at = word;
-      } else at += (i ? space : 0) + word;
-    }
-  }
-  return lines;
-}
-/** Sets the text as large as the space allows. */
-function fit() {
-  const { clientHeight, clientWidth } = $('write');
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const text = clause.value.trimEnd() || ' ';
-  const paragraphs = measured(text);
-  const space = pen.measureText(' ').width + TRACK * 100;
-  /** The largest size at which the text takes no more than so many lines. */
-  const largest = (most) => {
-    let low = SMALLEST * rem;
-    let high = Math.min(LARGEST * rem, clientHeight);
-    for (let i = 0; i < 12; i++) {
-      const size = (low + high) / 2;
-      const lines = count(paragraphs, (clientWidth / size) * 99.5, space);
-      if (lines <= most && lines * LINE * size <= clientHeight) low = size;
-      else high = size;
-    }
-    return low;
-  };
-  // A few lines more give larger letters, but ugly breaks. So a short text keeps to its own lines where it can.
-  const own = paragraphs.length;
-  const best = largest(99);
-  const calmer = text.length < 90 ? [own, own + 1, own + 2, own + 3].map(largest) : [];
-  const size = calmer.find((s) => s > 0.8 * best) ?? best;
-  $('write').style.setProperty('--fs', `${size.toFixed(1)}px`);
-  sign();
-}
-/** Puts the sign in the margin beside the first line with a doubt. */
-function sign() {
-  const mark = ink.querySelector('mark');
-  const size = parseFloat($('write').style.getPropertyValue('--fs'));
-  const height = Math.max(34, Math.min(size * 0.82, 128));
-  $('sign').style.height = `${height}px`;
-  $('sign').style.top = `${(mark ? mark.offsetTop : 0) + size * 0.92 - height}px`;
-}
-
-const EXAMPLE = 'Friday is three business days before Monday.';
-/** The note beside a text. A tick is only given for what was really checked. */
-function note(text, [first, ...more], fine) {
-  if (first)
-    return `<b>${esc(first.title)}.</b><p>${esc((first.ask ?? '').replace(/ Many courts.*/, ''))}</p>${more.length ? `<p>And ${more.length} more.</p>` : ''}`;
-  if (!text.trim()) return '<b>Type or paste a clause.</b><p>It is checked as you type.</p>';
-  if (fine.length) return `<b>No contradiction here.</b><p>Checked and in order: ${esc(fine.join(', '))}.</p>`;
-  return `<b>Nothing to check here yet.</b><p>It counts sums, shares, dates and deadlines again, and compares words with digits. For example: <button type="button" class="link">${EXAMPLE}</button></p>`;
-}
-
-let shown = 0; // the example on the screen, or -1 for a text of the reader's own
-async function check(fresh) {
-  const text = clause.value;
-  const r = await doubt([fromText('clause', text)]);
-  if (text !== clause.value) return;
-  const found = [...r.doubts, ...r.housekeeping];
-  ink.innerHTML = `${inked(text, marksOf(text, found))}\n`;
-  ink.classList.toggle('fresh', !!fresh);
-  ink.classList.remove('begin');
-  const { fine } = covered(r);
-  const state = !text.trim() ? '' : found.length ? 'doubt' : fine.length ? 'fine' : '';
-  if ($('sign').dataset.is !== state || fresh) {
-    $('sign').innerHTML = SIGNS[state] ?? '';
-    $('sign').dataset.is = state;
-  }
-  const { from, url } = PHRASES[shown] ?? {};
-  $('margin').innerHTML =
-    note(text, found, fine) +
-    (
-      from
-        ? `<p class="from"><a href="${esc(url)}">${esc(from)}</a>, filed with the SEC. Change it, the text is live.</p>`
-        : ''
-    );
-  fit();
-}
-
-let timer;
-function turn(on) {
-  clearTimeout(timer);
-  $('slip').classList.toggle('turning', on);
-  $('hold').innerHTML = on ? PAUSE : PLAY;
-  $('hold').setAttribute('aria-label', on ? 'Pause the examples' : 'Play the examples');
-  $('margin').setAttribute('aria-live', on ? 'off' : 'polite'); // examples that turn by themselves are not read aloud
-  if (on) timer = setTimeout(() => show((shown + 1) % PHRASES.length, true), HOLD);
-}
-function show(n, on = false) {
-  ink.classList.add('leaving');
-  setTimeout(() => {
-    shown = n;
-    clause.value = PHRASES[n].text;
-    ink.classList.remove('leaving');
-    for (const [i, b] of [...$('pips').children].entries()) b.toggleAttribute('aria-current', i === n);
-    check(true);
-    turn(on);
-  }, calm.matches ? 0 : 200);
-}
-$('slip').style.setProperty('--hold', `${HOLD}ms`);
-$('pips').innerHTML = PHRASES
-  .map((p, i) => `<button type="button" aria-label="Example ${i + 1}: ${esc(p.text)}"><i></i></button>`)
-  .join('');
-$('pips').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) show([...$('pips').children].indexOf(b));
-});
-$('hold').addEventListener('click', () => {
-  if ($('slip').classList.contains('turning')) turn(false);
-  else show(shown < 0 ? 0 : shown, true);
-});
-$('margin').addEventListener('click', (e) => {
-  if (!e.target.closest('button')) return;
-  clause.value = EXAMPLE;
-  clause.dispatchEvent(new Event('input'));
-});
-clause.addEventListener('focus', () => turn(false));
-clause.addEventListener('input', () => {
-  if (shown >= 0) turn(false);
-  shown = -1;
-  for (const b of $('pips').children) b.removeAttribute('aria-current');
-  check();
-});
-new ResizeObserver(fit).observe($('write'));
-// the first example stands in the page with its marks, see test/page.test.js
-clause.value = PHRASES[0].text;
-$('pips').children[0].setAttribute('aria-current', '');
-turn(!calm.matches);
-
-// The next section is pushed over the pad. The bar belongs to the pad until then, and the pad stays until its own end.
-const stick = () => $('top').style.setProperty('--stick', `${Math.min(0, innerHeight - $('top').offsetHeight)}px`);
-new ResizeObserver(stick).observe($('top'));
-addEventListener('resize', stick);
-// Everything below the bar counts as seen, so that a jump down the page is noticed as well.
-new IntersectionObserver(
-  ([e]) => {
-    $('bar').classList.toggle('away', !e.isIntersecting);
-    if (!e.isIntersecting && $('slip').classList.contains('turning')) turn(false);
-  },
-  { rootMargin: '-76px 0px 99999px' }
-).observe($('edge'));
-
-return {  };
-});
 $define("web/desk.js", () => {
 // The documents of the reader: files in, examination, report.
 const { doubt, read, fromText, html, docx, connect, KINDS } = $use("src/index.js");
@@ -15777,6 +15717,7 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', async (e) => {
   e.preventDefault();
   add('files', await dropped(e.dataTransfer));
+  $('desk').scrollIntoView();
 });
 $('paste').addEventListener('click', () => {
   $('pasted').hidden = !$('pasted').hidden;
@@ -15797,6 +15738,7 @@ document.addEventListener('click', (e) => {
   }
   if (sample) open(SAMPLES[sample.dataset.sample]);
 });
+/** Puts some papers on the desk, instead of those that lie there, and examines them. */
 async function open(s) {
   const file = ([name, text]) => new File([text], name);
   Object.assign(desk, { files: [], draft: [] });
@@ -15919,6 +15861,7 @@ ${save('json', 'Save the proofs')}
 <div>${partsOf(result)}</div>
 </div>`;
   box.hidden = false;
+  box.focus({ preventScroll: true }); // the next key goes on from here
   box.scrollIntoView({ block: 'start' });
 }
 const KINDS_OF_REPORT = {
@@ -15966,6 +15909,144 @@ function page(name, at) {
   $('viewer').showModal();
   $('viewer-text').querySelector('.here').scrollIntoView({ block: 'center' });
 }
+
+return { open };
+});
+$define("web/hero.js", () => {
+// The first screen: a line of a real contract in poster size. It can be changed, and it is checked again with every
+// key.
+const { doubt, fromText } = $use("src/index.js");
+const { esc } = $use("src/report/html.js");
+const { covered } = $use("src/report/words.js");
+const { inked, marksOf } = $use("web/marks.js");
+const { fit, turn } = $use("web/pad.js");
+const { PHRASES } = $use("web/samples.js");
+
+const $ = (id) => document.getElementById(id);
+const clause = $('clause');
+const ink = $('ink');
+const HOLD = 6500; // how long an example stays, in milliseconds
+const SIGNS = {
+  doubt: '<path pathLength="1" d="M17 41C15 12 70-3 80 30c7 27-33 34-34 63"/><path pathLength="1" d="M45 124l1 1"/>',
+  fine: '<path pathLength="1" d="M8 78c11 9 20 21 26 34C47 75 68 36 98 10"/>'
+};
+const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+const EXAMPLE = 'Friday is three business days before Monday.';
+/** The note beside a text. A tick is only given for what was really checked. */
+function note(text, [first, ...more], fine) {
+  const all = '<button type="button" class="link" data-report>See the full report</button>';
+  if (first)
+    return [
+      `<b>${esc(first.title)}.</b>`,
+      `<p>${esc((first.ask ?? '').replace(/ Many courts.*/, ''))}</p>`,
+      more.length ? `<p>And ${more.length} more. ${all}</p>` : ''
+    ].join('');
+  if (!text.trim()) return '<b>Type or paste a clause.</b><p>It is checked as you type.</p>';
+  if (fine.length) return `<b>No contradiction here.</b><p>Checked and in order: ${esc(fine.join(', '))}.</p>`;
+  return `<b>Nothing to check here yet.</b><p>It counts sums, shares, dates and deadlines again, and compares words with digits. For example: <button type="button" class="link">${EXAMPLE}</button></p>`;
+}
+
+let shown = 0; // the example on the screen, or -1 for a text of the reader's own
+async function check(fresh, open) {
+  const text = clause.value;
+  const r = await doubt([fromText('clause', text)]);
+  if (text !== clause.value) return;
+  const found = [...r.doubts, ...r.housekeeping];
+  // the figure that the note is about: the total of a table, for example, and not one of its rows
+  const [lead] = marksOf(text, found.slice(0, 1)).find(([, , side]) => side === 1) ?? [];
+  ink.innerHTML = `${inked(text, marksOf(text, found), lead)}\n`;
+  ink.classList.toggle('fresh', !!fresh);
+  ink.classList.remove('begin');
+  const { fine } = covered(r);
+  const state = !text.trim() ? '' : found.length ? 'doubt' : fine.length ? 'fine' : '';
+  if ($('sign').dataset.is !== state || fresh) {
+    $('sign').innerHTML = SIGNS[state] ?? '';
+    $('sign').dataset.is = state;
+  }
+  const { from, url } = PHRASES[shown] ?? {};
+  $('margin').innerHTML =
+    note(text, found, fine) +
+    (
+      from
+        ? `<p class="from"><a href="${esc(url)}">${esc(from)}</a>, filed with the SEC. Change it, the text is live.</p>`
+        : ''
+    );
+  fit();
+  if (open) turn();
+}
+
+let timer;
+function play(on) {
+  clearTimeout(timer);
+  $('slip').classList.toggle('turning', on);
+  $('hold').innerHTML = on ? PAUSE : PLAY;
+  $('hold').setAttribute('aria-label', on ? 'Pause the examples' : 'Play the examples');
+  $('margin').setAttribute('aria-live', on ? 'off' : 'polite'); // examples that turn by themselves are not read aloud
+  if (on) timer = setTimeout(() => show((shown + 1) % PHRASES.length, true), HOLD);
+}
+function show(n, on = false) {
+  ink.classList.add('leaving');
+  setTimeout(() => {
+    shown = n;
+    clause.value = PHRASES[n].text;
+    ink.classList.remove('leaving');
+    for (const [i, b] of [...$('pips').children].entries()) b.toggleAttribute('aria-current', i === n);
+    check(true);
+    play(on);
+  }, calm.matches ? 0 : 200);
+}
+$('slip').style.setProperty('--hold', `${HOLD}ms`);
+$('pips').innerHTML = PHRASES
+  .map((p, i) => `<button type="button" aria-label="Example ${i + 1}: ${esc(p.text)}"><i></i></button>`)
+  .join('');
+$('pips').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) show([...$('pips').children].indexOf(b));
+});
+$('hold').addEventListener('click', () => {
+  if ($('slip').classList.contains('turning')) play(false);
+  else show(shown < 0 ? 0 : shown, true);
+});
+$('margin').addEventListener('click', async (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  if ('report' in button.dataset) return (await Promise.resolve($use("web/desk.js"))).open({ files: [['Your text.txt', clause.value]] });
+  clause.value = EXAMPLE;
+  clause.dispatchEvent(new Event('input'));
+});
+clause.addEventListener('focus', () => play(false));
+let own = false; // whether the reader has just put in a whole text of their own
+clause.addEventListener('paste', () => {
+  if (shown >= 0) clause.select(); // an example makes room for it
+  own = clause.selectionEnd - clause.selectionStart === clause.value.length;
+});
+clause.addEventListener('input', () => {
+  if (shown >= 0) play(false);
+  shown = -1;
+  for (const b of $('pips').children) b.removeAttribute('aria-current');
+  check(false, own);
+  own = false;
+});
+// the first example stands in the page with its marks, see test/page.test.js
+clause.value = PHRASES[0].text;
+$('pips').children[0].setAttribute('aria-current', '');
+play(!calm.matches);
+
+// The next section is pushed over the pad. The bar belongs to the pad until then, and the pad stays until its own end.
+const stick = () => $('top').style.setProperty('--stick', `${Math.min(0, innerHeight - $('top').offsetHeight)}px`);
+new ResizeObserver(stick).observe($('top'));
+addEventListener('resize', stick);
+// Everything below the bar counts as seen, so that a jump down the page is noticed as well.
+new IntersectionObserver(
+  ([e]) => {
+    $('bar').classList.toggle('away', !e.isIntersecting);
+    if (!e.isIntersecting && $('slip').classList.contains('turning')) play(false);
+  },
+  { rootMargin: '-76px 0px 99999px' }
+).observe($('edge'));
 
 return {  };
 });

@@ -32,14 +32,14 @@ export function marksOf(text, doubts) {
   return marks.map(([a, b, side]) => [a, b, side === first ? 1 : 2]);
 }
 
-/** The text with its marker strokes. */
-export function inked(text, marks) {
+/** The text with its marker strokes. The one that begins at `lead` can be found again by that name. */
+export function inked(text, marks, lead) {
   let out = '';
   let at = 0;
   let n = 0;
   for (const [a, b, side] of marks) {
     if (a < at) continue;
-    out += `${esc(text.slice(at, a))}<mark class="t${side}" style="--n:${n++}">${esc(text.slice(a, b))}</mark>`;
+    out += `${esc(text.slice(at, a))}<mark class="t${side}${a === lead ? ' lead' : ''}" style="--n:${n++}">${esc(text.slice(a, b))}</mark>`;
     at = b;
   }
   return out + esc(text.slice(at));
