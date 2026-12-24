@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9s1vg/l/owp23JfNB/btbiackq0hhpM7Qxbqw0Sd23E='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-haPoL1J1Abxsz0NLu9eZqcpr/1KEdFf66rxkc5M6YPA='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -1727,7 +1727,7 @@ function readDate(g) {
 }
 
 // what stands between two amounts of one line
-const LINE = '(?:[^.;\\n]|\\.(?!\\s)|(?<=Rs)\\.){0,60}';
+const LINE = '(?:[^.;\\n]|\\.(?!\\s)|(?<=[Rr]s)\\.){0,60}';
 const DEBIT = [new RegExp(`\\d\\s?Dr\\b${LINE}$`), new RegExp(`^${LINE}\\d\\s?Dr\\b`)];
 /** Whether a debit stands beside an amount: "₹800 Dr | ₹45,000 Cr". */
 const besideDebit = (text, from, to) =>
@@ -3217,7 +3217,7 @@ function touched(text, p, from, to) {
 }
 // "for ten weeks from 1 September, and the employee shall be given the forms before 1 November"
 const ANOTHER =
-  /\band\s+(?!(?:it|this|that)\s|(?:the\s+|its\s+)?(?:final|last|closing|end|expir\w+|terminat\w+|deadline)\b)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
+  /\band\s+(?!(?:it|this|that)\s|(?:the\s+|its\s+)?(?:\w+['\u2019]s\s+)?(?:final|last|closing|end|expir\w+|terminat\w+|deadline)\b)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
 const SENTENCE = /[.;!?]["\u201d')]?\s+(?=\p{Lu})/gu;
 /** The sentence that a place lies in, as [from, to]. */
 function sentenceAt(text, at) {
@@ -4462,6 +4462,7 @@ function* digitsInWords(file, files, tally) {
         // the words leave out the cents
         (
           (money || amount) &&
+          !small &&
           Math.floor(digits) === said
         ) ||
         // "5.000 (five thousand)" as written in much of Europe
@@ -7485,7 +7486,7 @@ const LIMIT =
 const PAY = /^[^]*\b(rent|salar|wage|stipend|retainer)(?:y|ies|s)?\b/i;
 // what may make a year cost more or less than twelve months
 const CHANGES =
-  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*|promo\w*|introductory|special|reduced|teaser|upfront|advance|early)\b/i;
+  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*|promo\w*|introductory|special\s+(?:\w+\s+)?(?:offer|price|rate|rent|salary|fee|deal)|reduced|teaser|upfront|(?:in\s+)?advance|early)\b/i;
 const TIMES = /^\s*(?:times|x|\u00d7)\b/i;
 const ORDINAL = /^(?:first|second|third|half|quarter|\p{L}+(?:th|st|nd|rd))$/iu;
 
@@ -8171,7 +8172,7 @@ const TAX = /\b(?:tax(?:es)?|gst|vat|cess|dut(?:y|ies)|tip|gratuity|surcharge|ma
 const OFF = /\b(?:discount|rebate|off)\b/i;
 // a tax on what somebody earns is taken off, one on a price is added
 const KEPT =
-  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after(?!\s+(?:\d|an?\s))|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
+  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after\s+(?:the\s+)?(?:tax\w*|vat|gst|tds|that|this|it|deduct\w*|withh\w*)|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
 /** "VAT at 20% on $1,000 is $200, for a total of $1,200", "a 10% discount on $500 is $50, so you pay $450". */
 function withShare(x, of, is, words) {
   const [tax, off] = [TAX.test(words), OFF.test(words)];

@@ -67,6 +67,7 @@ export function* digitsInWords(file, files, tally) {
         // the words leave out the cents
         (
           (money || amount) &&
+          !small &&
           Math.floor(digits) === said
         ) ||
         // "5.000 (five thousand)" as written in much of Europe

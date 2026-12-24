@@ -166,4 +166,12 @@ After the repair we did it once more: 5,446 new contracts with 670 million chara
 
 In all papers of the benchmark and the 456 contracts this makes two doubts more, and both are real. The second one is in a memo about taxes: EUR 14,200,000 at 15.825% and EUR 9,800,000 at 17.15% come to EUR 3,927,850, not to "approximately EUR 7,360,000". Nothing was lost. In 4,467 texts by AI models no new doubt came up, and one that was only "worth a look" went away.
 
+**On contracts nobody had looked at** this was the best of the seven draws. In 5,116 new contracts with 685 million characters the engine raised three new doubts, all three are real, and none was lost:
+
+- "United States Dollars Seventy Thousand Only (US$74,000)", the price of a [sale of shares](https://www.sec.gov/Archives/edgar/data/1500122/000168316818002171/noble_8k-ex1002.htm) in 2018,
+- "RMB 740,000.00 (Seventy-Four Thousand)", the most that a [guarantee](https://www.sec.gov/Archives/edgar/data/1485933/000114420412018759/v305279_ex10-23.htm) of 2012 covers,
+- "$55,000 (fifty-five thousand five hundred dollars)", the principal of a [note](https://www.sec.gov/Archives/edgar/data/1589149/000121390020009660/ea120874ex10-6_massroots.htm) of 2020.
+
+All seven draws together: 43,414 contracts, 19 new doubts, 8 of them real. Most of the false ones came from the reader of plain sentences, and each has been repaired. The engine takes about 8% longer than before.
+
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

@@ -121,9 +121,14 @@ test('a date in a clause of its own does not end a period, the last day does', (
     'and end on November 1, 2001.',
     'and it shall end on November 1, 2001.',
     'and the final day shall be November 1, 2001.',
+    'and the term’s final day shall be no later than November 1, 2001.',
     'and the term will end no later than November 1, 2001.'
   ])
-    assert.equal(titles(`${period} ${end}`).length, 1, end);
+    assert.deepEqual(
+      titles(`${period} ${end}`),
+      ['10 weeks after 1 September 2001 is 10 November 2001, not 1 November 2001'],
+      end
+    );
 });
 test('the kernel counts again and accepts no other dates', () => {
   const text = 'Proposals must arrive no later than December 8, 2025 (120 calendar days prior to April 10, 2026).';

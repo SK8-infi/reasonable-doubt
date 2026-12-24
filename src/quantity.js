@@ -135,7 +135,7 @@ function readDate(g) {
 }
 
 // what stands between two amounts of one line
-const LINE = '(?:[^.;\\n]|\\.(?!\\s)|(?<=Rs)\\.){0,60}';
+const LINE = '(?:[^.;\\n]|\\.(?!\\s)|(?<=[Rr]s)\\.){0,60}';
 const DEBIT = [new RegExp(`\\d\\s?Dr\\b${LINE}$`), new RegExp(`^${LINE}\\d\\s?Dr\\b`)];
 /** Whether a debit stands beside an amount: "₹800 Dr | ₹45,000 Cr". */
 const besideDebit = (text, from, to) =>

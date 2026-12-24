@@ -38,6 +38,7 @@ test('an amount is read in every usual way of writing it', () => {
 test('"Cr" beside a debit is a credit, and two amounts with "and" stay two', () => {
   assert.equal(read('Opening balance ₹45,000.00 Cr')[0][1], 45000);
   assert.deepEqual(read('₹800 Dr and ₹45,000 Cr').map((q) => q[1]), [800, 45000]);
+  assert.deepEqual(read('₹45,000 Cr | rs. 800 Dr').map((q) => q[1]), [45000, 800]);
   assert.deepEqual(read('Sales came to ₹5 Cr. The bank shows ₹10,000 Dr.').map((q) => q[1]), [5e7, 10000]);
   assert.deepEqual(read('Rs. 1 crore and Rs. 25 lakhs').map((q) => q[1]), [1e7, 2.5e6]);
 });
@@ -127,7 +128,8 @@ test('"30 (sixty) days": the digits stand first', () => {
     ['Payment is due on the 21st (thirty-first) day.', 'The digits say 21st, the words say thirty-first'],
     ['He pays 5,000 euros (five hundred euros).', 'The digits say 5,000, the words say five hundred'],
     ['The price is ¥5,000 (four thousand yen).', 'The digits say ¥5,000, the words say four thousand'],
-    ['Each copy costs $0.50 (sixty cents).', 'The digits say $0.50, the words say sixty cents']
+    ['Each copy costs $0.50 (sixty cents).', 'The digits say $0.50, the words say sixty cents'],
+    ['Each copy costs $1.50 (one cent).', 'The digits say $1.50, the words say one cent']
   ]);
   quiet([
     ['The notice period is 30 (thirty) days.', 'the same number'],
@@ -175,6 +177,10 @@ test('a tax is added, a discount is taken off', () => {
       '$1,000 + $200 is $1,200, not $1,300'
     ],
     [
+      'VAT at 20% on $1,000 is $200, for a total of $1,300 after one year.',
+      '$1,000 + $200 is $1,200, not $1,300'
+    ],
+    [
       'Interest at 5% on $10,000 is $500 per year. Over 3 years the total is $1,800.',
       '3 × $500 is $1,500, not $1,800'
     ]
@@ -201,7 +207,11 @@ test('a rent for a month and the same rent for a year', () => {
   each([
     ['The rent is $45,000 per month. The yearly rent is $560,000.', '$45,000 × 12 is $540,000, not $560,000'],
     ['The annual salary is $120,000. The monthly salary is $12,000.', '$120,000 / 12 is $10,000, not $12,000'],
-    ['The annual salaries are $120,000. The monthly salaries are $12,000.', '$120,000 / 12 is $10,000, not $12,000']
+    ['The annual salaries are $120,000. The monthly salaries are $12,000.', '$120,000 / 12 is $10,000, not $12,000'],
+    [
+      'The rent is $2,000 per month. The special committee met. The yearly rent is $26,000.',
+      '$2,000 × 12 is $24,000, not $26,000'
+    ]
   ]);
   quiet([
     ['The base salary is $10,000 per month. The yearly salary is $130,000.', 'the year may bring a bonus'],
@@ -215,14 +225,18 @@ test('a rent for a month and the same rent for a year', () => {
 });
 
 test('a currency with a cell of its own belongs to the amount beside it', async () => {
-  for (const sign of ['Rs.', 'NZ$', '₹', 'US$', 'CHF']) {
+  for (const [sign, shown] of [
+    ['Rs.', '₹'],
+    ['NZ$', 'NZ$'],
+    ['₹', '₹'],
+    ['US$', '$'],
+    ['CHF', 'CHF ']
+  ]) {
     const row = (name, n) => `<tr><td>${name}</td><td>${sign}</td><td>${n}</td></tr>`;
     const page = `<table>${row('Rent', '25,000')}${row('Power', '3,500')}${row('Water', '1,500')}${row('Total', '32,000')}</table>`;
-    const file = await readFile('bill.html', new TextEncoder().encode(page));
-    assert.deepEqual(
-      examine([file]).doubts.map((d) => d.title.replace(/[^\d,]+/g, ' ').trim()),
-      ['30,000, 32,000'],
-      sign
-    );
+    const [d, ...more] = examine([await readFile('bill.html', new TextEncoder().encode(page))]).doubts;
+    assert.deepEqual(more, [], sign);
+    assert.ok(d.title.startsWith(`The lines add up to ${shown}30,000, but "Total" says ${sign}`), d.title);
+    assert.ok(d.title.endsWith('32,000'), d.title);
   }
 });

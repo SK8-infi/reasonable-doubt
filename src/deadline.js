@@ -507,7 +507,7 @@ function touched(text, p, from, to) {
 }
 // "for ten weeks from 1 September, and the employee shall be given the forms before 1 November"
 const ANOTHER =
-  /\band\s+(?!(?:it|this|that)\s|(?:the\s+|its\s+)?(?:final|last|closing|end|expir\w+|terminat\w+|deadline)\b)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
+  /\band\s+(?!(?:it|this|that)\s|(?:the\s+|its\s+)?(?:\w+['\u2019]s\s+)?(?:final|last|closing|end|expir\w+|terminat\w+|deadline)\b)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
 const SENTENCE = /[.;!?]["\u201d')]?\s+(?=\p{Lu})/gu;
 /** The sentence that a place lies in, as [from, to]. */
 function sentenceAt(text, at) {
