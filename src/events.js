@@ -1,7 +1,7 @@
 // Days that a paper gives a name: "Petition Date: March 14, 2025", "March 15, 2022 (the "Effective Date")", "The
 // closing is on March 31, 2026". A period counted from such a day is read with the date in the place of the name. The
 // kernel uses this file as well.
-import { DATE, quantities } from './quantity.js';
+import { DATE, quantities, upTo } from './quantity.js';
 import { WEEKDAYS } from './named-days.js';
 import { deadlines } from './deadline.js';
 
@@ -92,6 +92,7 @@ export const oneDate = (file, name) => {
   return new Set((events(file).get(name) ?? []).map((x) => value(x.date))).size === 1;
 };
 
+const AROUND = 700;
 const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 /**
  * Deadlines that a passage counts from a named day, as `deadlines` returns them, each with the name and its day. The
@@ -105,11 +106,18 @@ export function countedFrom(text, name, date) {
   const out = [];
   for (const m of text.matchAll(use)) {
     const [from, to] = [m.index, m.index + m[0].length];
+    // only what stands around it, since a paragraph can be as long as a contract
+    const before = upTo(text, from, AROUND);
+    const cut = from - before.length;
     const longer = date.length - m[0].length;
-    const back = (at) => (at <= from ? at : at >= from + date.length ? at - longer : to);
+    /** A position in the text with the date, as one in the text with the name. */
+    const back = (at) => {
+      if (at <= before.length) return cut + at;
+      return at < before.length + date.length ? to : cut + at - longer;
+    };
     const put = (d) => ({ ...d, start: back(d.start), end: back(d.end) });
-    for (const e of deadlines(text.slice(0, from) + date + text.slice(to)))
-      if (e.from.start === from)
+    for (const e of deadlines(before + date + text.slice(to, to + AROUND)))
+      if (e.from.start === before.length)
         out.push({
           ...e,
           name: m[0],

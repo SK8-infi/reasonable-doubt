@@ -1,7 +1,7 @@
 // Checks on figures inside one passage. None of them needs AI, and none needs an assumption about what the parties
 // meant.
 import { WORDS, DASH, wordsToNumber, nearNumberWord } from '../words.js';
-import { quantities } from '../quantity.js';
+import { quantities, upTo } from '../quantity.js';
 import { excerpt } from '../excerpt.js';
 
 const CUR = '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|\\$|€|£|¥|₹|Rs\\.?\\s?|(?:USD|EUR|GBP|INR)\\s?)?';
@@ -39,7 +39,7 @@ export function* sharesInWords(file, files, tally) {
       const [said, [a, z]] = [wordsToNumber(w), d.split('/').map(Number)];
       // "nine (9/16)" is a number and a date or a size
       // "one-half (50/50)" is a split, not a fraction
-      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(b.text.slice(0, m.index))) continue;
+      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(upTo(b.text, m.index))) continue;
       if (Math.abs(said - a / z) < 1e-6) {
         tally.words++;
         continue;
@@ -60,7 +60,7 @@ export function* wordsAgainstDigits(file, files, tally) {
   for (const [n, b] of file.blocks.entries())
     for (const m of b.text.matchAll(PAIR)) {
       const { w, u, d } = m.groups;
-      const before = b.text.slice(0, m.index);
+      const before = upTo(b.text, m.index, 2000);
       const after = b.text.slice(m.index + m[0].length);
       const time = (x) => /(day|week|month|year|hour|minute)/i.exec(x ?? '')?.[1].toLowerCase();
       // "five years and six months (5.5 years)"
@@ -78,7 +78,7 @@ export function* wordsAgainstDigits(file, files, tally) {
       if (NUMBER_ENDS.test(lead) || GLUED.test(lead)) continue;
       // the number begins a line above, or before a page header
       if (
-        /^[\W_]*(?:and\s+)?$/i.test(before) &&
+        /^[\W_]*(?:and\s+)?$/i.test(b.text.slice(0, m.index)) &&
         file.blocks
           .slice(Math.max(0, n - 3), n)
           .some(

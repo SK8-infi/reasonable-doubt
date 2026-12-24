@@ -2,7 +2,7 @@
 import { figuresOf, show } from '../quantity.js';
 import { excerpt } from '../excerpt.js';
 import { amounts } from '../amounts.js';
-import { brief, sentences, near, apart, sum, remember } from './passage.js';
+import { brief, sentences, bySentence, near, apart, sum, remember } from './passage.js';
 import { relations } from './forms.js';
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
@@ -13,9 +13,8 @@ export function* relatedFigures(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || !/\d/.test(b.text)) continue;
     const all = figuresOf(b).filter((q) => q.kind !== 'date');
-    for (const [from, to] of sentences(b.text)) {
+    for (const [from, to, { length: n }] of bySentence(b.text, all)) {
       const s = b.text.slice(from, to);
-      const n = all.filter((q) => q.start >= from && q.end <= to).length;
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
       for (const r of relations(s, short)) {

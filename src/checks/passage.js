@@ -23,6 +23,16 @@ export function sentences(t) {
   out.push([from, t.length]);
   return out;
 }
+/** The sentences of a passage, each with those of its figures that stand in it. The figures come in their order. */
+export function* bySentence(text, figures) {
+  let first = 0;
+  for (const [from, to] of sentences(text)) {
+    while (figures[first]?.start < from) first++;
+    let last = first;
+    while (figures[last]?.end <= to) last++;
+    yield [from, to, figures.slice(first, last)];
+  }
+}
 
 export const near = (x, y) => Math.abs(x - y) <= 0.0035 * Math.abs(y);
 /** "$26,800,000" stands for $26,771,800 when the text rounds. */

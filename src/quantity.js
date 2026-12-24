@@ -103,19 +103,26 @@ function readNumber(m, text, table) {
   const minus =
     g.neg === '-' ||
     g.neg === '\u2212' ||
-    (g.neg === '\u2013' && g.cur && /(?:^|\|)\s*$/.test(text.slice(0, m.index))) ||
+    (g.neg === '\u2013' && g.cur && opensCell(text, m.index)) ||
     (
       table &&
       g.neg === '(' &&
       text[end] === ')' &&
-      (
-        kind === 'money' ||
-        /[.,]/.test(raw) ||
-        (/(?:^|\|)\s*$/.test(text.slice(0, m.index)) && /^\)\s*(?:\||$)/.test(text.slice(end)))
-      )
+      (kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end))))
     );
   const v = (minus ? -1 : 1) * Number(raw.replace(/,/g, '')) * factor;
   return { value: v, lo: v - half, hi: v + half, kind };
+}
+
+/**
+ * The words right before a position. Some papers are one paragraph of 700,000 characters. Whoever reads all of it again
+ * before every figure needs seconds for them, or minutes.
+ */
+export const upTo = (text, at, most = 400) => text.slice(Math.max(0, at - most), at);
+/** True when only spaces stand between a position and a bar, or the beginning of the text. */
+function opensCell(text, at) {
+  const before = text.slice(0, at).trimEnd();
+  return !before || before.endsWith('|');
 }
 
 /** All figures and dates in a piece of text, left to right. */
@@ -135,12 +142,14 @@ export function quantities(text, { table = false } = {}) {
       });
   }
   const dates = [...out];
+  let next = 0; // the first date that does not end before the number
   for (const m of text.matchAll(NUMBER)) {
     const g = m.groups;
     const body = (g.cur ?? '') + g.n + (g.x ?? '');
     const end = m.index + m[0].length;
     const start = end - body.length;
-    if (dates.some((d) => d.start < end && start < d.end)) continue;
+    while (dates[next]?.end <= start) next++;
+    if (dates[next]?.start < end) continue;
     const before = text.slice(Math.max(0, start - 24), start);
     const after = text.slice(end, end + 24);
     if (!g.cur && /[A-Za-z0-9][-–/.]$|[A-Za-z]$/.test(before)) continue;

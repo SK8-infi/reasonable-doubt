@@ -1,7 +1,7 @@
 // Dates that a sentence works out itself: "8 December 2025 (120 days before 10 April 2026)", "unpaid for more than 90
 // days after 10 July 2023, it gave notice on 1 October 2023". The kernel uses this file, so it reads only forms that
 // leave no choice.
-import { showDate, fromDay } from './quantity.js';
+import { showDate, fromDay, upTo } from './quantity.js';
 import { WORDS, wordsToNumber } from './words.js';
 import { reach } from './calendar.js';
 import { namedDays, inYears, WEEKDAYS } from './named-days.js';
@@ -304,8 +304,12 @@ export function deadlines(text) {
     const e = weigh(text, dates, p, from, to, relation, certain, plainly);
     if (e) out.push(e);
   };
-  const after = (list, at) => list.filter((d) => d.start >= at);
-  const before = (list, at) => list.filter((d) => d.end <= at).at(-1);
+  /** The three days that follow a position, and the one before it. */
+  const after = (list, at) => {
+    const i = list.findIndex((d) => d.start >= at);
+    return i < 0 ? [] : list.slice(i, i + 3);
+  };
+  const before = (list, at) => list.findLast((d) => d.end <= at);
 
   /** The forms that say outright which date is which. True when one of them was read. */
   function stated(p, list) {
@@ -317,9 +321,11 @@ export function deadlines(text) {
     // "45 days after 31 March, 30 June, 30 September and 31 December"
     if (b && AND.test(between(a.end, b.start)) && ((a.m && b.m) || (c && AND.test(between(b.end, c.start)))))
       return true;
-    const says = (relation !== 'is' && BACK.exec(text.slice(0, at))) || THAT.exec(text.slice(0, at));
-    const due = says && before(list, says.index);
-    if (due && FULL_STOP.test(between(due.end, says.index)) && near(a, end, 90)) {
+    const lead = upTo(text, at);
+    const says = (relation !== 'is' && BACK.exec(lead)) || THAT.exec(lead);
+    const sentence = says && at - lead.length + says.index;
+    const due = says && before(list, sentence);
+    if (due && FULL_STOP.test(between(due.end, sentence)) && near(a, end, 90)) {
       // the sentence before ends with the date that "this" stands for
       add(p, a, due, relation, false);
       return true;

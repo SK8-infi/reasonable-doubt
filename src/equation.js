@@ -1,7 +1,7 @@
 // Arithmetic that a text writes out itself: "$1,360,000 + $940,000 = $2,300,000", "$2,300,000 ($1,360,000 + $940,000)",
 // "24 months x $5,000, for a total of $120,000". The kernel uses this file. It reports a working as wrong only when it
 // could read all of it and no harmless reading explains the difference.
-import { quantities, show } from './quantity.js';
+import { quantities, show, upTo } from './quantity.js';
 
 const EQUALS =
   '=|\\u2248|(?:,\\s*)?\\b(?:which\\s+)?(?:equals|totals|totall?ing|is\\s+equal\\s+to)\\b|(?:,\\s*)?\\bfor\\s+an?\\s+(?:grand\\s+)?(?:total|aggregate)\\s+of\\b';
@@ -277,7 +277,7 @@ export function equations(source) {
       chain.some(
         (f) =>
           f.kind === 'money' &&
-          /\(\s*$/.test(text.slice(0, f.start)) &&
+          /\(\s*$/.test(upTo(text, f.start)) &&
           /^\s*(?!(?:per|an?|each|\/|months?|years?|shares?)\b)[^()\d]*\p{L}{4}[^()\d]*\)/u.test(
             text.slice(f.end, f.end + 60)
           )

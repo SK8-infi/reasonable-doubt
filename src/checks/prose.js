@@ -3,7 +3,7 @@
 import { equations } from '../equation.js';
 import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
-import { sentences, calculate, near, sum, remember } from './passage.js';
+import { bySentence, calculate, near, sum, remember } from './passage.js';
 import { slipped } from './table/read.js';
 
 /** "$2,560,000 ($1,360,000 + $940,000)": the page's own working does not give the page's own result. */
@@ -54,10 +54,9 @@ const EACH =
 export function* sentenceArithmetic(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || !/\b(?:month|installment|instalment|per\s+\w+|aggregate|total)|%\s+of\b/i.test(b.text)) continue;
-    const all = figuresOf(b);
+    const all = figuresOf(b).filter((x) => x.kind !== 'date');
     if (all.length < 2) continue;
-    for (const [from, to] of sentences(b.text)) {
-      const q = all.filter((x) => x.start >= from && x.end <= to && x.kind !== 'date');
+    for (const [from, to, q] of bySentence(b.text, all)) {
       const money = q.filter((x) => x.kind === 'money');
       if (q.length < 2 || !money.length) continue;
       const pre = (x) => b.text.slice(Math.max(from, x.start - 70), x.start);
