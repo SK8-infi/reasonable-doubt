@@ -3,7 +3,7 @@
 //
 // Each form is written for a sentence whose figures are taken out: "<%0> of the price of <$1>, which is <$2>".
 import { evaluate } from '../kernel.js';
-import { skeleton, near, rounded, apart, oneCurrency } from './passage.js';
+import { skeleton, near, rounded, apart, oneCurrency, inDigits } from './passage.js';
 
 const fig = (kinds, name) => `<[${kinds}](?<${name}>\\d+)>`;
 const ROUGHLY = '(?:approximately |about |roughly |exactly |only |just |an? |the )?';
@@ -19,7 +19,7 @@ const EACH_OF = '(?:,? (?:of|at|each of|each in the amount of|in the amount of|e
 // form, formula, the figures that are exact, premise, title
 const FORMS = {
   share: [
-    `${fig('%#', 'b')} of ${SOME}\\(?${fig('$', 'c')}\\)?(?:${IS}| ?\\( ?)${fig('$', 'a')}`,
+    `${fig('%#', 'b')} (?:of|(?<=<%\\d+> )on) ${SOME}\\(?${fig('$', 'c')}\\)?(?:${IS}| ?\\( ?)${fig('$', 'a')}`,
     'b*c',
     ['b'],
     'The amount is that share of the figure before it.',
@@ -222,12 +222,15 @@ const within = (r, q) => r.hi >= q.lo - 1e-9 * Math.abs(q.lo) && q.hi >= r.lo - 
 
 /** Whether the figures fit, for one reason or another, and whether the sentence says why they need not. */
 function judge(r) {
-  const { name, x, y, z, up, share, formula, parts, whole, words, said, after, at, figures } = r;
+  const { name, x, y, z, up, share, formula, parts, whole, words, said, after, at, figures, face } = r;
   const each = (f) => Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, f(q, n)]));
   // 24 payments are exactly 24
   const range = evaluate(
     formula,
-    each((q, n) => (whole.includes(n) && Number.isInteger(q.value) && !q.rough ? exact(q) : q))
+    each(
+      (q, n) =>
+        ((whole.includes(n) && Number.isInteger(q.value)) || (face && q.kind !== 'percent')) && !q.rough ? exact(q) : q
+    )
   );
   const value = evaluate(formula, each(exact)).lo;
   // a percentage is a rounded figure
@@ -263,14 +266,12 @@ function judge(r) {
   return { name, stated: x, formula, parts, whole, ok, loose, value };
 }
 
-/** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
-const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
-
 /**
  * Every figure that a sentence states and explains by its other figures: { stated, formula, parts, ok ... }. "ok" says
- * whether the figures fit, and "loose" that the sentence gives a reason why they need not.
+ * whether the figures fit, and "loose" that the sentence gives a reason why they need not. With `face`, "$2 million" is
+ * two million and not any amount that rounds to it.
  */
-export function relations(text) {
+export function relations(text, face = false) {
   const { words, figures } = skeleton(text);
   if (figures.length < 2) return [];
   const out = [];
@@ -290,6 +291,7 @@ export function relations(text) {
         whole,
         words,
         figures,
+        face,
         parts: { ...(b && /b/.test(formula) && { b: y }), c: z },
         share: /^(?:share|half|tax|discount)/.test(name),
         said: m[0],

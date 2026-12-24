@@ -8,6 +8,12 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const MONTH = 'January|February|March|April|May|June|July|August|September|October|November|December';
 const D = DATE.source.replace(/\(\?<\w+>/g, '(?:');
 const WEEKDAY = new RegExp(`\\b(${DAYS.join('|')}),?\\s+(?:the\\s+)?(${D})`, 'gi');
+// "March 15, 2024, a Friday", "15 March 2024 (Friday)", "March 15, 2024 is a Friday"
+const DAY_AFTER = new RegExp(
+  `(${D})(?:,\\s+an?\\s+|\\s*\\(\\s*(?:an?\\s+)?|,?\\s+(?:(?:which|that)\\s+)?(?:is|was|will\\s+be|falls\\s+on|fell\\s+on)\\s+an?\\s+)(${DAYS.join('|')})\\b(?!['\u2019]|\\s+(?:night|evening|morning|afternoon|before|after|following|preceding)\\b)`,
+  'gi'
+);
+const SUPPOSED = /\b(?:if|when|where|whether|unless|should|not)\b[^.;]{0,40}$/i;
 // "February 30+ DPD" is about loans, not about a day
 const MONTH_DAY = new RegExp(
   `\\b(${MONTH})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?![\\d,.]*\\d)(?:,?\\s+((?:19|20)\\d\\d))?\\b(?!\\s?[+%]|\\s?[-\u2013]\\s?(?:\\d|days?\\b|plus\\b)|\\s+(?:DPD|days?)\\b)`,
@@ -21,9 +27,17 @@ const MOST = { February: 29, April: 30, June: 30, September: 30, November: 30 };
 
 export function* calendar(file, files, tally) {
   for (const b of file.blocks) {
-    for (const m of b.text.matchAll(WEEKDAY)) {
-      const q = quantities(m[2], { table: true })[0];
-      const said = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+    const named = [...b.text.matchAll(WEEKDAY)].map((m) => ({ m, day: m[1], date: m[2] }));
+    const after = [...b.text.matchAll(DAY_AFTER)]
+      .filter(
+        (m) =>
+          !SUPPOSED.test(b.text.slice(0, m.index)) &&
+          !named.some((x) => x.m.index + x.m[0].length > m.index && x.m.index < m.index)
+      )
+      .map((m) => ({ m, day: m[2], date: m[1] }));
+    for (const { m, day, date } of [...named, ...after]) {
+      const q = quantities(date, { table: true })[0];
+      const said = day[0].toUpperCase() + day.slice(1).toLowerCase();
       if (!q || q.kind !== 'date' || q.lo !== q.hi) continue;
       if (DAYS[fromDay(q.value).w] === said) {
         tally.dates++;
@@ -134,10 +148,12 @@ export function* termLength(file, files, tally) {
       )
         continue;
       seen.add(key);
-      // leases often run to the end of a month
+      // leases often run to the end of a month, and the last of 60 monthly payments falls due a month before the end
       const want = shift(from.value, n, unit);
       const slack = unit === 'day' ? 1 : unit === 'week' ? 7 : 45;
-      if (Math.abs(to.value - want) <= slack) {
+      // what starts on the first of a month has no part of a month to add
+      const over = unit !== 'day' && unit !== 'week' && fromDay(from.value).d === 1 ? 3 : slack;
+      if (to.value - want <= over && want - to.value <= slack) {
         tally.dates++;
         continue;
       }

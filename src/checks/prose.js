@@ -3,13 +3,14 @@
 import { equations } from '../equation.js';
 import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
-import { sentences, calculate, near, sum } from './passage.js';
+import { sentences, calculate, near, sum, remember } from './passage.js';
 import { slipped } from './table/read.js';
 
 /** "$2,560,000 ($1,360,000 + $940,000)": the page's own working does not give the page's own result. */
 export function* writtenOut(file, files, tally) {
   for (const b of file.blocks)
     for (const e of equations(b.text)) {
+      remember(tally, file, b, e.stated);
       if (e.ok) {
         tally.sums++;
         continue;
@@ -65,11 +66,13 @@ export function* sentenceArithmetic(file, files, tally) {
       const check = function* (stated, formula, parts, whole, premise) {
         const value = calculate(formula, parts);
         if (near(value, stated.value)) {
+          remember(tally, file, b, stated);
           tally.sums++;
           return;
         }
         // too far apart to be meant as one amount
         if (Math.abs(value - stated.value) > 0.35 * Math.abs(stated.value)) return;
+        remember(tally, file, b, stated);
         yield sum(file, b, stated, formula, parts, whole, premise);
       };
       // "$120,000 per year, payable in equal monthly installments of $10,500"

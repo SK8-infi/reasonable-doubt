@@ -2,13 +2,14 @@
 import { figuresOf, show } from '../quantity.js';
 import { excerpt } from '../excerpt.js';
 import { amounts } from '../amounts.js';
-import { sentences, near, apart, sum } from './passage.js';
+import { brief, sentences, near, apart, sum, remember } from './passage.js';
 import { relations } from './forms.js';
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
 
 /** Amounts, payments, prices and changes that a sentence explains by its other figures. */
 export function* relatedFigures(file, files, tally) {
+  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells || !/\d/.test(b.text)) continue;
     const all = figuresOf(b).filter((q) => q.kind !== 'date');
@@ -17,13 +18,15 @@ export function* relatedFigures(file, files, tally) {
       const n = all.filter((q) => q.start >= from && q.end <= to).length;
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
-      for (const r of relations(s)) {
+      for (const r of relations(s, short)) {
+        const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
         if (r.ok) {
+          remember(tally, file, b, at(r.stated));
           tally.sums++;
           continue;
         }
         if (r.loose) continue;
-        const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
+        remember(tally, file, b, at(r.stated));
         const parts = Object.fromEntries(Object.entries(r.parts).map(([n, q]) => [n, at(q)]));
         const d = sum(file, b, at(r.stated), r.formula, parts, r.whole, r.premise);
         yield { ...d, title: titleOf(r) ?? d.title };
@@ -65,11 +68,15 @@ export function* sharesOfNamed(file, files, tally) {
           if (r.stated.start < m.index && /^\s*\(\s*[$\u20ac\u00a3\u20b9]/.test(s.slice(m.index + m[0].length)))
             continue;
           if (r.parts.c.start !== m.index || (x.block === b && x.q.start >= from && x.q.end <= to)) continue;
+          const moved = r.stated.start > m.index ? m[0].length - raw.length : 0;
+          const stated = { start: r.stated.start + from + moved };
           if (r.ok) {
+            remember(tally, file, b, stated);
             tally.sums++;
             continue;
           }
           if (r.loose || apart(r.value, r.stated.value, 2)) continue;
+          remember(tally, file, b, stated);
           // a share of another amount of the paper: perhaps the name stands for that one here
           const amount = r.parts.b ? r.stated.value / r.parts.b.value : 2 * r.stated.value;
           all ??= file.blocks.flatMap((y) => figuresOf(y).filter((q) => q.kind === 'money').map((q) => q.value));

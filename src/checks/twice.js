@@ -5,10 +5,8 @@
 import { quantities, figuresOf, readQuantity } from '../quantity.js';
 import { WORDS } from '../words.js';
 import { excerpt } from '../excerpt.js';
-import { sentences } from './passage.js';
+import { brief, sentences } from './passage.js';
 
-const FEW = 12; // paragraphs
-const SHORT = 8000; // characters
 const THING =
   '(?:price|rent|fee|salary|deposit|term|rate|amount|cap|limit|premium|budget|deductible|retainer|bonus|commission|penalty|costs?|payment|period|escrow|threshold|commitment|severance|royalty|discount|valuation|value|date|closing|deadline|meeting|hearing|damages|compensation|principal|loan|notice)';
 const SMALL =
@@ -37,13 +35,16 @@ function* statements(file) {
       if (EXPLAINED.test(b.text.slice(from, to))) continue;
       for (const q of all) {
         if (q.start < from || q.end > to || q.rough || (q.kind === 'number' && !q.unit)) continue;
-        const name = SAYS.map((re) => re.exec(b.text.slice(from, q.start))).find(Boolean)?.groups.name;
+        const said = SAYS.map((re) => re.exec(b.text.slice(from, q.start))).find(Boolean);
+        const name = said?.groups.name;
         // "$2,000 per month" and "$24,000 per year" are not two rents
         const per = /^\s*(?:(?:per|an?|each)\s+|\/\s*)(\p{L}+)/iu.exec(b.text.slice(q.end))?.[1].toLowerCase();
         if (name)
           yield {
             name: name.toLowerCase().replace(/\s+/g, ' '),
             like: `${q.kind} ${q.unit ?? ''} ${per ?? ''}`,
+            // "an annual fee of $75,000" and "an annual fee of $15,000" are two fees
+            another: new RegExp(`\\ban?\\s+${name.replace(/[^\p{L}\d]+/gu, '\\W+')}\\s+of\\s+$`, 'iu').test(said[0]),
             q,
             block: b
           };
@@ -52,11 +53,30 @@ function* statements(file) {
   }
 }
 
+const DUTY = /\b(?:is|are|shall|must|will|may|has|have|lasts?|expires?|ends?|starts?|begins?|costs?|pays?|owes?)\b/i;
+/** Sentences that are the same but for one figure: "Payment is due in 30 days. Payment is due in 60 days." */
+function* sentencesAlike(file) {
+  for (const b of file.blocks) {
+    const all = figuresOf(b);
+    for (const [from, to] of sentences(b.text)) {
+      const here = all.filter((q) => q.start >= from && q.end <= to);
+      const [q] = here;
+      if (here.length !== 1 || q.rough || (q.kind === 'number' && !q.unit) || EXPLAINED.test(b.text.slice(from, to)))
+        continue;
+      const words = `${b.text.slice(from, q.start)} # ${b.text.slice(q.end, to)}`;
+      const name = words.toLowerCase().replace(/[^\p{L}\d#]+/gu, ' ').trim();
+      if (name.split(' ').length > 4 && DUTY.test(words)) yield { name, like: q.kind, sentence: true, q, block: b };
+    }
+  }
+}
+
 export function* twoFigures(file, files, tally) {
-  if (file.blocks.length > FEW || file.blocks.some((b) => b.cells)) return;
-  if (file.blocks.reduce((n, b) => n + b.text.length, 0) > SHORT) return;
+  if (!brief(file)) return;
   const said = new Map();
-  for (const s of statements(file)) {
+  const found = [...statements(file)];
+  const other = [...sentencesAlike(file)].filter((s) =>
+    !found.some((x) => x.block === s.block && x.q.start === s.q.start));
+  for (const s of [...found, ...other]) {
     const key = `${s.name}|${s.like}`;
     const was = said.get(key);
     if (!was) {
@@ -67,6 +87,7 @@ export function* twoFigures(file, files, tally) {
       tally.sums++;
       continue;
     }
+    if (was.another && s.another) continue;
     const raw = (x) => `${x.q.raw.trim()}${x.q.unit ? ` ${x.q.unit}s` : ''}`;
     const passage = (x) => excerpt(file, x.block, x.q.start, x.q.end, 90);
     const [a, b] = [passage(was), passage(s)];
@@ -77,10 +98,12 @@ export function* twoFigures(file, files, tally) {
     yield {
       rule: 'same-quantity',
       weight: 75,
-      title: `The ${s.name} is ${raw(was)} in one place and ${raw(s)} in another`,
+      title: s.sentence
+        ? `One sentence says ${raw(was)}, the same sentence says ${raw(s)}`
+        : `The ${s.name} is ${raw(was)} in one place and ${raw(s)} in another`,
       exhibits: [a, b],
       proof: { figures: { a: figure(was, a, 0), b: figure(s, b, 1) } },
-      premise: `Both passages speak of the same ${s.name}.`,
+      premise: s.sentence ? 'Both sentences speak of the same thing.' : `Both passages speak of the same ${s.name}.`,
       ask: 'Which figure is right?'
     };
   }

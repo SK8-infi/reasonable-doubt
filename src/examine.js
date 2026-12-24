@@ -1,20 +1,22 @@
 // Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
 import { verify } from './kernel.js';
 import { quantities, figuresOf } from './quantity.js';
-import { wordsAgainstDigits, impossibleRanges } from './checks/figures.js';
+import { wordsAgainstDigits, sharesInWords, impossibleRanges } from './checks/figures.js';
 import { tableArithmetic } from './checks/tables.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
 import { wholeAndParts, moreThanAll } from './checks/parts.js';
 import { relatedFigures, sharesOfNamed } from './checks/relations.js';
 import { twoFigures } from './checks/twice.js';
+import { briefSums, briefParts, briefShares } from './checks/brief.js';
 import { calendar, termLength, backwards } from './checks/dates.js';
-import { countedDays, countedFromNames } from './checks/deadlines.js';
+import { countedDays, countedFromNames, briefDays } from './checks/deadlines.js';
 import { deadReferences, missingAttachments, doubleDefinitions, leftovers } from './checks/structure.js';
 import { legalForms, spellings } from './checks/names.js';
 import { alteredQuotes } from './checks/quotes.js';
 
 export const CHECKS = {
   wordsAgainstDigits,
+  sharesInWords,
   impossibleRanges,
   tableArithmetic,
   writtenOut,
@@ -24,8 +26,12 @@ export const CHECKS = {
   relatedFigures,
   sharesOfNamed,
   twoFigures,
+  briefSums,
+  briefParts,
+  briefShares,
   countedDays,
   countedFromNames,
+  briefDays,
   calendar,
   termLength,
   backwards,
@@ -84,6 +90,7 @@ export function examine(files, { draft } = {}) {
       .filter((d) => !copied(d) && !told.has(count(d)));
     found.draft = settle([...alteredQuotes(draft, files, tally), ...own], [...files, draft]).doubts;
   }
+  delete tally.known;
   return { ...found, checked: tally };
 }
 

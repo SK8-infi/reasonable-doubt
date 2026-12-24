@@ -1,0 +1,202 @@
+// What a text of a few sentences has to come to: "The fee is $300 per hour. For 10 hours that is $3,500."
+//
+// In a long paper the other checks wait for words that leave no choice, because the reason for an odd figure may stand
+// on any other page. A text of a few sentences has no other page. So here the units decide what belongs together, see
+// src/units.js. A figure is doubted only when the units leave one way to work it out, and when no other way of
+// reckoning with the figures of the text leads to it either.
+import { show } from '../quantity.js';
+import { measured, working, reached, near, clock } from '../units.js';
+import { brief, sentences, calculate, apart, oneCurrency, sum, known, remember } from './passage.js';
+import { overWhole, NOT_PARTS } from './parts.js';
+
+const MOST = 8; // figures in one passage
+const LONGEST = 260; // characters
+// words that leave room for another figure
+const UNSURE =
+  /\b(?:about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|not)\b/i;
+
+/** The passages of a short text: its paragraphs, or all its lines together when they are as short as "Rent: $2,000". */
+function* passages(file) {
+  const lines = file.blocks.filter((b) => b.text.trim());
+  if (lines.length > 1 && lines.every((b) => b.text.length < 90)) yield lines;
+  else for (const b of lines) yield [b];
+}
+
+const PAUSE = /\b(?:break|lunch|pause|rest|work\w*|shift|open\w*|clos\w*|stud\w+|bill\w*)\b/i;
+const MINUTES = /^\s*(?:hours?|hrs?|h)\.?,?\s*(?:and\s+)?(\d{1,2})\s*min/i;
+/** "The meeting starts at 9 am and ends at 10 am, so it lasts two hours." */
+function* hours(file, tally) {
+  for (const b of file.blocks)
+    for (const x of b.text.length > LONGEST ? [] : measured(b.text)) {
+      if (x.rough || UNSURE.test(sentenceOf({ ...x, block: b }))) continue;
+      if (/\b(?:hours?|hrs?|h)\.?,?\s*(?:and\s+)?$/i.test(b.text.slice(0, x.start))) continue;
+      const r = clock(b.text, x);
+      if (!r) continue;
+      const last = r.parts.c;
+      const says =
+        x.total ||
+        x.equals ||
+        x.so ||
+        x.has ||
+        (last.end < x.start && !/[.;!?]\s/.test(b.text.slice(last.end, x.start)));
+      if (!says || known(tally, file, b, x)) continue;
+      remember(tally, file, b, x);
+      const value = calculate(r.formula, r.parts);
+      const more = MINUTES.exec(b.text.slice(x.end));
+      if (near(value, x.value + (more ? more[1] / 60 : 0))) tally.sums++;
+      // a break may be left out
+      else if (!more && (value < x.value || !PAUSE.test(b.text))) {
+        const [from, to] = Object.values(r.parts).map((q) => q.raw);
+        yield {
+          ...sum(file, b, x, r.formula, r.parts, [], r.premise),
+          title: `From ${from} to ${to} is ${show(value)} ${x.time}${value === 1 ? '' : 's'}, not ${show(x.value)}`
+        };
+      }
+    }
+}
+
+/** Every figure that a short text calls a total, a result or a rest, against the way in which it says so. */
+export function* briefSums(file, files, tally) {
+  if (!brief(file)) return;
+  yield* hours(file, tally);
+  for (const blocks of passages(file)) {
+    const all = blocks.flatMap((block, line) => measured(block.text).map((q) => ({ ...q, block, line })));
+    const text = blocks.map((b) => b.text).join('\n');
+    if (all.length < 2 || all.length > MOST || text.length > LONGEST) continue;
+    const between = (a, b) =>
+      a.block === b.block
+        ? a.block.text.slice(Math.min(a.end, b.end), Math.max(a.start, b.start))
+        : `${a.block.text.slice(a.end)}\n${b.block.text.slice(0, b.start)}`;
+    // what a result was worked out from does not count again in the next one
+    let open = [];
+    const used = new Set(all.filter((q) => q.limit));
+    const doubts = [];
+    for (const x of all) {
+      const before = open;
+      open = [...open, x];
+      if (!(x.total || x.equals || x.rest || x.so || x.each) || x.rough || x.limit) continue;
+      const after = all.filter(
+        (q) => !before.includes(q) && q !== x && !(q.total || q.rest) && all.indexOf(q) > all.indexOf(x)
+      );
+      for (const others of [before, [...before, ...after]]) {
+        if (!others.length || !oneCurrency([x, ...others])) continue;
+        const r = working(x, others, between, text);
+        const parts = Object.values(r?.parts ?? {});
+        // what stands behind a figure explains it only as a price or a rate: "$1,500 in total. Each ticket costs $8."
+        if (!r || (others !== before && !(r.formula.includes('*') && parts.some((q) => q.per)))) continue;
+        open = open.filter((q) => !parts.includes(q));
+        for (const q of [x, ...parts]) used.add(q);
+        if (known(tally, file, x.block, x)) break;
+        const value = calculate(r.formula, r.parts);
+        if (near(value, x.value)) {
+          remember(tally, file, x.block, x);
+          tally.sums++;
+        } else if (
+          !apart(value, x.value, 2) &&
+          !others.some((q) => q.rough) &&
+          ![x, others.at(-1)].some((q) => UNSURE.test(sentenceOf(q))) &&
+          !reached(x, others, text)
+        )
+          doubts.push({ x, r, value });
+        break;
+      }
+    }
+    // a figure that no calculation uses may be the reason for the odd one
+    if (all.some((q) => !used.has(q))) continue;
+    for (const { x, r, value } of doubts) {
+      remember(tally, file, x.block, x);
+      yield told(file, x, r, value);
+    }
+  }
+}
+const sentenceOf = (q) => {
+  const [from, to] = sentences(q.block.text).find(([, end]) => q.start < end) ?? [0];
+  return q.block.text.slice(from, to);
+};
+
+function told(file, x, r, value) {
+  const d = sum(file, x.block, x, r.formula, r.parts, [], r.premise);
+  const [base, p] = Object.values(r.parts).map((q) => q.raw.trim());
+  if (r.percent && Object.keys(r.parts).length === 2)
+    d.title = `${r.percent === 'of' ? `${p} of ${base}` : `${base} ${r.percent} ${p}`} is ${show(value, x.kind)}, not ${x.raw.trim()}`;
+  return d;
+}
+
+const LETTERS = 'bcdefghijklm'.split('');
+const MADE_OF =
+  /^[^.;:<>()\d]{0,60}?(?:(?::\s|\u2014|\()\s*(?:the\s+)?|\b(?:consist(?:s|ed|ing)?\s+of|(?:made\s+up|composed|comprised)\s+of|compris(?:es|ed|ing)|(?:divided|split|broken\s+down)\s+(?:into|between|among|as\s+follows:?)|namely|i\.e\.,?)\s[^.;:()\d]{0,30})$/i;
+const LABEL =
+  /\b(?:tier|phase|section|no\.?|level|class|series|line|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|paragraph|note|site|building|unit|room|floor|suite|day|week|month|year)\s*#?$/i;
+/** "The board has seven members: three from A, two from B and one independent." Small numbers count here, too. */
+export function* briefParts(file, files, tally) {
+  if (!brief(file)) return;
+  for (const b of file.blocks)
+    for (const [from, to] of sentences(b.text)) {
+      const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
+      if (all.length < 3 || all.length > 10) continue;
+      const x = all[0];
+      const gap = b.text.slice(x.end, all[1].start);
+      if (!MADE_OF.test(gap) || x.kind === 'percent' || !oneCurrency(all)) continue;
+      const shut = /\(\s*(?:the\s+)?$/i.test(gap) ? b.text.indexOf(')', x.end) : to;
+      const parts = all.slice(1).filter((q) => q.end <= shut);
+      const words = parts.map((q, i) => b.text.slice(i ? parts[i - 1].end : x.end, q.start));
+      const inside = b.text.slice(all[1].start, shut);
+      if (parts.length < 2 || UNSURE.test(b.text.slice(from, to)) || NOT_PARTS.test(inside) || known(tally, file, b, x))
+        continue;
+      const alike = parts.every(
+        (q) =>
+          q.kind === x.kind &&
+          !q.per &&
+          !q.factor &&
+          (!x.time || !q.time || q.time === x.time) &&
+          !(q.time && !x.time)
+      );
+      // "16,000,000 shares, consisting of 14,200,000 shares and 820,000 options"
+      const same = parts.filter((q) => q.nouns.some((w) => x.nouns.includes(w))).length;
+      if (!alike || (same && same < parts.filter((q) => q.nouns.length).length)) continue;
+      if (words.some((w) => LABEL.test(w)) || !/(?:,|\s)(?:and|&|plus)\s/.test(words.at(-1))) continue;
+      if (words.slice(1).some((w) => !/[,&+]|\b(?:and|plus)\b/.test(w))) continue;
+      const formula = parts.map((_, i) => LETTERS[i]).join('+');
+      const named = Object.fromEntries(parts.map((q, i) => [LETTERS[i], q]));
+      const value = calculate(formula, named);
+      if (near(value, x.value)) tally.sums++;
+      // too far apart to be all of it
+      else if (!apart(value, x.value, 2))
+        yield sum(file, b, x, formula, named, [], 'These are all the parts of the whole.');
+    }
+}
+
+const SHARING =
+  /\b(?:pa(?:y|ys|id|yable)|due|split|divid\w*|allocat\w*|distribut\w*|own\w*|hold\w*|held|receiv\w*|gets?|s[eo]ll?s?|sold|g[ai]v\w*|leav\w*|left|bequeath\w*|invest\w*|consist\w*|compos\w*|compris\w*|go(?:es)?|shares?|assign\w*|transfer\w*|made\s+up|spend\w*|spent)\b/i;
+const WHOLE = /^\s*of\s+(?:the|his|her|its|their|my|our|your|all)?\s*((?:[\p{L}'\u2019-]+\s*){1,3})/iu;
+const LAID_OUT =
+  /^(?:\s+of\s+[^,;.%]{1,40}?)?\s*(?:to|by|for|on|at|upon|up\s?front|down|after|when|goes?|now|today|immediately|before|within|stays?|belongs?)\b/i;
+/**
+ * "The buyer pays 20% upfront, 30% on delivery and 60% on completion": shares of one whole that are more than all of
+ * it.
+ */
+export function* briefShares(file, files, tally) {
+  if (!brief(file)) return;
+  for (const b of file.blocks)
+    for (const [from, to] of sentences(b.text)) {
+      const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
+      const q = all.filter((x) => x.kind === 'percent');
+      if (q.length < 2 || q.length !== all.length || q.length > 10 || UNSURE.test(b.text.slice(from, to))) continue;
+      const after = q.map((x, i) => b.text.slice(x.end, q[i + 1]?.start ?? to));
+      const wholes = new Set(after.map((s) => WHOLE.exec(s)?.[1].trim().split(/\s+/)[0].toLowerCase()).filter(Boolean));
+      if (!SHARING.test(b.text.slice(from, q[0].start)) || !after.every((s) => LAID_OUT.test(s)) || wholes.size > 1)
+        continue;
+      if (
+        after.slice(0, -1).some((s) => !/[,;&]|\band\b/.test(s)) ||
+        /\b(?:interest|rate|tax|increase|discount|turnout|votes?|market|approv\w*)\b/i.test(b.text.slice(from, to))
+      )
+        continue;
+      if (known(tally, file, b, q[0])) continue;
+      const total = q.reduce((v, x) => v + x.value, 0);
+      if (total < 1.005) {
+        if (total > 0.995) tally.sums++;
+        continue;
+      }
+      yield overWhole(file, b, q);
+    }
+}

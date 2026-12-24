@@ -2,7 +2,7 @@
 // "Ann owns 60% and Bob owns 50% of the company".
 import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
-import { sentences, skeleton, calculate, near, apart, oneCurrency, sum } from './passage.js';
+import { brief, sentences, skeleton, calculate, near, apart, oneCurrency, sum, remember } from './passage.js';
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
 const COMPOSED =
@@ -15,7 +15,7 @@ const IN_TOTAL =
 const AFTER_TOTAL = /^\s*(?:in\s+(?:total|all)|altogether)\b/i;
 const COMMA = /^[^,;:()\d]{0,80}(?:,|\band\b|,\s*and\b)[^,;:()\d]{0,40}$/;
 // Words that make figures something else than the parts of a whole.
-const NOT_PARTS =
+export const NOT_PARTS =
   /\b(?:includ\w+|excluding|of\s+which|less|net\s+of|minus|after|before|until|remain\w*|up\s+to|at\s+least|exceed\w*|minimum|maximum|or|either|respectively|among\s+other\w*|such\s+as|for\s+example|e\.g\.|etc|each|per|annually|monthly|a\s+(?:year|month|week|day)|apiece|every|times|between|whichever|greater|lesser|additional|further|installments?|instalments?|increas\w*|decreas\w*|discount\w*|approximately|about|roughly|over|under|other|others|target\w*|overstated|understated|against|reduc\w*|offset\w*|deduct\w*|annual|one-time|recurring|yearly|(?:up|down)\s+from|versus|vs|compared)\b|\/|@|%\s+of\b/i;
 // "comprising primarily"
 const PARTLY =
@@ -32,8 +32,8 @@ const BARE = /^(?:are|is|by|to|for|go|goes|went|held|owned|belong|issued)$/i;
 const letters = 'bcdefghijklmnopqrstuvwxyz'.split('');
 
 /** True when some of the figures give the total already, or when some of them are taken off the others. */
-function someOf(parts, total) {
-  const room = 0.0035 * Math.abs(total.value) + (total.hi - total.lo);
+function someOf(parts, total, exact) {
+  const room = 0.0035 * Math.abs(total.value) + (exact ? 0 : total.hi - total.lo);
   const signs = parts.length > 7 ? [0, 1] : [0, 1, -1];
   const reach = (i, s) =>
     i === parts.length ? Math.abs(s - total.value) <= room : signs.some((k) => reach(i + 1, s + k * parts[i].value));
@@ -42,6 +42,7 @@ function someOf(parts, total) {
 
 /** "$500,000, consisting of $300,000 in cash and $150,000 in shares", "$4,000, $3,000 and $2,000, $10,000 in total" */
 export function* wholeAndParts(file, files, tally) {
+  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells) continue;
     const all = figuresOf(b).filter((x) => x.kind !== 'date');
@@ -73,9 +74,11 @@ export function* wholeAndParts(file, files, tally) {
         if (apart(total, whole.value, most)) return;
         const formula = parts.map((_, i) => letters[i]).join('+');
         const named = Object.fromEntries(parts.map((x, i) => [letters[i], x]));
-        if (near(calculate(formula, named), whole.value)) tally.sums++;
-        else if (!someOf(parts, whole))
-          yield sum(file, b, whole, formula, named, [], 'These are all the parts of the whole.');
+        const fits = near(calculate(formula, named), whole.value);
+        if (!fits && someOf(parts, whole, short)) return;
+        remember(tally, file, b, whole);
+        if (fits) tally.sums++;
+        else yield sum(file, b, whole, formula, named, [], 'These are all the parts of the whole.');
       };
       for (const [i, x] of q.entries()) {
         const next = q[i + 1];
@@ -158,26 +161,32 @@ export function* moreThanAll(file, files, tally) {
       const who = w.slice(1).map((x) => RECIPIENT.exec(x)?.groups.who.toLowerCase());
       const list = SHARED.test(w[0]) && who.every(Boolean) && new Set(who).size === who.length;
       if ((!owners && !list) || APART.test(words)) continue;
+      remember(tally, file, b, { start: from + q[0].start });
       if (q.reduce((v, x) => v + x.lo, 0) <= 1) {
         tally.sums++;
         continue;
       }
-      const seen = {};
-      const figs = q.map((x, i) => {
-        const raw = x.raw.trim();
-        const nth = (seen[raw] = (seen[raw] ?? -1) + 1);
-        return [letters[i], { exhibit: 0, raw, ...(nth && { nth }) }];
-      });
-      const total = Math.round(q.reduce((v, x) => v + x.value, 0) * 1e6) / 1e4;
-      yield {
-        rule: 'over-whole',
-        weight: 80,
-        title: `${q.map((x) => x.raw.trim()).join(' + ')} is ${total}%, more than the whole`,
-        exhibits: [excerpt(file, b, from + q[0].start, from + q.at(-1).end, 90)],
-        proof: { figures: Object.fromEntries(figs) },
-        premise: 'These are shares of one whole, and none is part of another.',
-        ask: 'Which share is wrong?'
-      };
+      yield overWhole(file, b, q.map((x) => ({ ...x, start: x.start + from, end: x.end + from })));
     }
   }
+}
+
+/** Builds a doubt that some shares of one whole are more than all of it. */
+export function overWhole(file, b, shares) {
+  const seen = {};
+  const figures = shares.map((x, i) => {
+    const raw = x.raw.trim();
+    const nth = (seen[raw] = (seen[raw] ?? -1) + 1);
+    return [letters[i], { exhibit: 0, raw, ...(nth && { nth }) }];
+  });
+  const total = Math.round(shares.reduce((v, x) => v + x.value, 0) * 1e6) / 1e4;
+  return {
+    rule: 'over-whole',
+    weight: 80,
+    title: `${shares.map((x) => x.raw.trim()).join(' + ')} is ${total}%, more than the whole`,
+    exhibits: [excerpt(file, b, shares[0].start, shares.at(-1).end, 90)],
+    proof: { figures: Object.fromEntries(figures) },
+    premise: 'These are shares of one whole, and none is part of another.',
+    ask: 'Which share is wrong?'
+  };
 }

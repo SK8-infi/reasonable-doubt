@@ -10,7 +10,7 @@ import { readQuantity, quantities, show, showDate, fromDay, daysIn, monthNumber 
 import { distance } from './words.js';
 import { words, align } from './align.js';
 import { equations, unwrap } from './equation.js';
-import { deadlines } from './deadline.js';
+import { deadlines, daysApart } from './deadline.js';
 import { namesIn, countedFrom, oneDate } from './events.js';
 import { shift } from './calendar.js';
 
@@ -74,7 +74,8 @@ export function evaluate(formula, values) {
 }
 
 function counted(p, ex, files, wrong) {
-  const e = deadlines(locate(files, ex[0])?.text ?? '').find(
+  const text = locate(files, ex[0])?.text ?? '';
+  const e = [...deadlines(text), ...daysApart(text)].find(
     (x) => x.shown === p.working && ex[0].quote.includes(x.to.raw) && ex[0].quote.includes(x.from.raw)
   );
   return !e ? fail('the passage has no such dates') : wrong(e) ? pass(e.shown) : fail('the dates agree');
@@ -116,9 +117,14 @@ const RULES = {
   formula: (p, q) => {
     const size = (v) => (v.hi < 0 ? { ...v, lo: -v.hi, hi: -v.lo } : v);
     const sizes = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, size(v)]));
-    // 24 payments are exactly 24
-    for (const n of p.whole ?? [])
-      if (q[n]?.kind === 'number' && Number.isInteger(q[n].value) && !q[n].rough)
+    // 24 payments are exactly 24. "$2 million" is exactly that only if the proof says so, and then the doubt says it
+    // too.
+    for (const n of p.exact ? Object.keys(q) : p.whole ?? [])
+      if (
+        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value))) &&
+        q[n]?.kind !== 'percent' &&
+        !q[n].rough
+      )
         q[n] = sizes[n] = { ...q[n], lo: q[n].value, hi: q[n].value };
     let r;
     let plain;

@@ -1,47 +1,68 @@
 // Deadlines and waiting periods: "10 business days before 1 April", "within 30 days of signing". The day they are
 // counted from stands in the same sentence, or the paper names it elsewhere.
 import { quantities, showDate } from '../quantity.js';
-import { deadlines } from '../deadline.js';
+import { deadlines, daysApart } from '../deadline.js';
 import { events, oneDate, countedFrom } from '../events.js';
 import { excerpt } from '../excerpt.js';
 import { terms } from './dates.js';
+import { brief, known, remember } from './passage.js';
 
 /** Deadlines that a sentence works out itself, counted again. */
 export function* countedDays(file, files, tally) {
   for (const b of file.blocks)
     for (const e of deadlines(b.text)) {
+      remember(tally, file, b, e.to);
       if (e.ok && !e.holiday) {
         tally.dates++;
         continue;
       }
-      // a term that names both its ends is the business of termLength
-      const within = (m, d) => m.index <= d.start && d.end <= m.index + m[0].length;
-      if (terms(b.text).some((m) => within(m, e.from) && within(m, e.to))) continue;
-      const quote = excerpt(file, b, e.start, e.end, 80);
-      const move = quote.mark[0][0] - e.start;
-      const sure = e.certain && !e.holiday;
-      quote.mark = [[...[e.to.start, e.to.end], 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(
-        ([a, z, part]) => [a + move, z + move, part]
-      );
-      yield {
-        rule: sure ? 'deadline' : 'time-limit',
-        weight: e.holiday ? 55 : 86,
-        title: e.title,
-        exhibits: [quote],
-        proof: { working: e.shown },
-        ...(!sure &&
-          {
-            premise: e.holiday
-              ? 'Federal holidays of the United States are not business days here.'
-              : e.relation === 'is'
-                ? 'The date is meant to be the end of the period named beside it.'
-                : 'The period and the two dates speak of the same event.'
-          }),
-        ask: e.relation === 'is'
-          ? 'Which date counts, and does anybody rely on the other one?'
-          : 'Was the time limit kept?'
-      };
+      if (isTerm(b, e)) continue;
+      yield counted(file, b, e);
     }
+}
+
+/**
+ * A period and its two days in a text of a few sentences: "The term is five years. It starts on ... and ends on ..."
+ */
+export function* briefDays(file, files, tally) {
+  if (!brief(file)) return;
+  for (const b of file.blocks)
+    for (const e of daysApart(b.text)) {
+      if (known(tally, file, b, e.to) || known(tally, file, b, e.from) || isTerm(b, e)) continue;
+      if (e.ok && !e.holiday) tally.dates++;
+      else yield counted(file, b, e);
+    }
+}
+
+/** A term that names both its ends is the business of termLength. */
+const isTerm = (b, e) =>
+  terms(b.text).some((m) => [e.from, e.to].every((d) => m.index <= d.start && d.end <= m.index + m[0].length));
+
+function counted(file, b, e) {
+  const quote = excerpt(file, b, e.start, e.end, 80);
+  const move = quote.mark[0][0] - e.start;
+  const sure = e.certain && !e.holiday;
+  quote.mark = [[e.to.start, e.to.end, 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(([a, z, part]) => [
+    a + move,
+    z + move,
+    part
+  ]);
+  return {
+    rule: sure ? 'deadline' : 'time-limit',
+    weight: e.holiday ? 55 : 86,
+    title: e.title,
+    exhibits: [quote],
+    proof: { working: e.shown },
+    ...(!sure &&
+      {
+        premise: e.holiday
+          ? 'Federal holidays of the United States are not business days here.'
+          : e.relation === 'is'
+            ? 'The date is meant to be the end of the period named beside it.'
+            : 'The period and the two dates speak of the same event.'
+      }),
+    ask: e.relation === 'is' ? 'Which date counts, and does anybody rely on the other one?' : 'Was the time limit kept?'
+  };
 }
 
 /**
@@ -72,6 +93,7 @@ function* fromNames(file, tally) {
     for (const x of days) {
       if (!b.text.includes(x.name)) continue;
       for (const e of countedFrom(b.text, x.name, x.date)) {
+        remember(tally, file, b, e.to);
         if (e.ok && !e.holiday) {
           tally.dates++;
           continue;

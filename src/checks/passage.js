@@ -4,6 +4,14 @@ import { WORDS } from '../words.js';
 import { evaluate } from '../kernel.js';
 import { excerpt } from '../excerpt.js';
 
+const FEW = 12; // paragraphs
+const SHORT = 8000; // characters
+/** A text of a few sentences, such as a clause that somebody types. Everything it has to say stands in it. */
+export const brief = (file) =>
+  file.blocks.length <= FEW &&
+  !file.blocks.some((b) => b.cells) &&
+  file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
+
 /** The sentences of a passage, as [from, to]. */
 export function sentences(t) {
   const out = [];
@@ -45,32 +53,48 @@ export const oneCurrency = (list) => new Set(list.filter((q) => q.kind === 'mone
 export const calculate = (formula, parts) =>
   evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
 
-/** Builds a doubt that `stated` ought to be the formula of the other figures of one passage. */
+const place = (file, b, q) => `${file.name}|${b.at}|${q.start}`;
+/** Remembers that a check has worked out a figure or a date, so that the checks of short texts leave it alone. */
+export const remember = (tally, file, b, q) => (tally.known ??= new Set()).add(place(file, b, q));
+export const known = (tally, file, b, q) => !!tally.known?.has(place(file, b, q));
+
+/** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
+export const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
+
+/** Builds a doubt that `stated` ought to be the formula of other figures, of the same passage or of others. */
 export function sum(file, b, stated, formula, parts, whole, premise) {
-  const all = [stated, ...Object.values(parts)];
-  const from = Math.min(...all.map((q) => q.start));
-  const to = Math.max(...all.map((q) => q.end));
-  const quote = excerpt(file, b, from, to, 90);
-  const seen = quantities(quote.quote);
-  const shift = quote.mark[0][0] - from;
+  const all = Object.entries({ a: stated, ...parts }).map(([name, q]) => ({ name, block: b, ...q }));
+  const blocks = [...new Set(all.map((q) => q.block))].sort((x, y) => file.blocks.indexOf(x) - file.blocks.indexOf(y));
   const figures = {};
-  for (const [name, q] of Object.entries({ a: stated, ...parts })) {
-    const same = seen.filter((x) => x.raw.trim() === q.raw.trim());
-    const nth = same.findIndex((x) => x.start === q.start + shift);
-    figures[name] = { exhibit: 0, raw: q.raw.trim(), ...(nth > 0 && { nth }) };
-  }
+  const exhibits = blocks.map((block, exhibit) => {
+    const here = all.filter((q) => q.block === block);
+    const from = Math.min(...here.map((q) => q.start));
+    const quote = excerpt(file, block, from, Math.max(...here.map((q) => q.end)), 90);
+    const seen = quantities(quote.quote);
+    const shift = quote.mark[0][0] - from;
+    for (const q of here) {
+      const same = seen.filter((x) => x.raw.trim() === q.raw.trim());
+      const nth = same.findIndex((x) => x.start === q.start + shift);
+      figures[q.name] = { exhibit, raw: q.raw.trim(), ...(nth > 0 && { nth }) };
+    }
+    return quote;
+  });
   const value = calculate(formula, parts);
   const working = formula
-    .replace(/[a-z]/g, (n) => parts[n].raw.trim())
+    .replace(/[a-z]/g, (n) => inDigits(parts[n]))
     .replace(/\*/g, ' \u00d7 ')
     .replace(/(?<=\S)([-+/])(?=\S)/g, ' $1 ');
+  // "$2 million" may be any amount that rounds to it. In a text of a few sentences it is two million.
+  const room = evaluate(formula, parts);
+  const exact = brief(file) && room.lo <= stated.hi && stated.lo <= room.hi;
+  const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
   return {
     rule: 'formula',
     weight: 82,
     title: `${working} is ${show(value, stated.kind)}, not ${stated.raw.trim()}`,
-    exhibits: [quote],
-    proof: { stated: 'a', formula, figures, whole },
-    premise,
+    exhibits,
+    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }) },
+    premise: rounded ? `${premise.replace(/\.$/, '')}, and none of them is rounded.` : premise,
     ask: 'Which of these figures is wrong?'
   };
 }

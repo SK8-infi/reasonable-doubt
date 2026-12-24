@@ -443,3 +443,56 @@ export function deadlines(text) {
   }
   return out;
 }
+
+const TERM =
+  /\b(?:term|period|duration|length|lease|contract|agreement|limitations?|probation|warranty|subscription|policy|licen[cs]e|loan|internship|lasts?|lasted|runs?|valid)\b[^.;!?]{0,60}$/i;
+const FOR = /\b(?:within|for|in|is|was|of|takes?|took)\s+(?:an?\s+|the\s+|exactly\s+|only\s+|just\s+)?$/i;
+const TERM_AFTER =
+  /^\s*(?:long\b|(?:term|period|lease|contract|agreement|warranty|internship|probation)\b|in\s+(?:the|this)\s+(?:term|period)\b)/i;
+const BEGINS =
+  /\b(?:from|since|start\w*|beg[aiu]n\w*|commenc\w*|effective|opens?|opened|hired|moved?\s+in|happened|occurred|issued|received|served|filed|submitted|delivered|made|arrived|signed|on|between|(?<!\bas\s)of)\s*(?:on|as\s+of|from|is|was)?\s*$/i;
+const ENDS =
+  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|due(?:\s+date)?|deadline|last\s+day|no\s+later\s+than)\s*(?:on|at|is|was|will\s+be|by|:)?\s*$/i;
+const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+means|meaning)\b[^.;!?]*$/i;
+// "30 days from the date of this letter" is counted from a day of its own
+const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
+const FREE = /\b(?:renew\w*|exten[ds]\w*|options?|additional|another|either|or|unless|if|about|approximately)\b/i;
+/**
+ * A period and its two days, wherever a text of a few sentences puts them: "The term is five years. It starts on 1
+ * January 2025 and ends on 31 December 2030." Nothing when the text names more than two days or more than one period.
+ */
+export function daysApart(text) {
+  if (text.length > 260 || FREE.test(text)) return [];
+  const days = namedDays(text).filter((d) => d.kind === 'date');
+  const periods = [...text.matchAll(new RegExp(COUNT, 'giu'))];
+  if (days.length !== 2 || periods.length !== 1) return [];
+  const [m] = periods;
+  const [a, b] = days;
+  const end = m.index + m[0].length;
+  const rest = text.slice(end);
+  // "the 12 months ending 30 September" look back
+  if (/^\s*(?:end(?:ing|ed)|preceding|immediately)\b/i.test(rest)) return [];
+  if (ANCHORED.test(rest) && !(a.start >= end && a.start - end < 70 && !/[.;!?]/.test(text.slice(end, a.start))))
+    return [];
+  const dir = /^\s*(?:before|prior\s+to|ahead\s+of)\b/i.test(rest) ? 'before' : '';
+  const p = measure(text, { g: { ...m.groups, dir }, start: m.index, end });
+  if (!p || p.about || (p.relation === 'min' && !dir)) return [];
+  const lead = (d) => text.slice(Math.max(0, d.start - 90), d.start).replace(ON_DAY, '');
+  const before = text.slice(0, m.index);
+  const apart = /[.;!?]\s/.test(text.slice(Math.min(m.index, b.end), Math.max(end, a.start)));
+  const term = dir || TERM.test(before) || TERM_AFTER.test(rest) || (!apart && FOR.test(before));
+  if (!term || !BEGINS.test(lead(a)) || !(ENDS.test(lead(b)) || RESULTS.test(lead(b)))) return [];
+  const e = weigh(
+    text,
+    days,
+    p,
+    a,
+    b,
+    dir && p.relation === 'min' && !RESULTS.test(lead(b)) ? 'min' : 'is',
+    false,
+    true
+  );
+  // a contract may begin some time after it is signed
+  if (e && !e.ok && /\bsigned\s*(?:on)?\s*$/i.test(lead(a)) && /month|year/i.test(m[0]) && e.off <= 45) return [];
+  return e ? [e] : [];
+}
