@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const read = (p) => fs.readFile(path.join(root, p), 'utf8');
 const TASKS = 'https://github.com/harveyai/harvey-labs/tree/7be41d57fd5a6e97b5f246a029e810f83d09cd96/tasks/';
 const WORK = 'https://github.com/dl1683/irys-stateful-swarms/releases/tag/v2.0';
-const PICTURE = 'https://sk8-infi.github.io/reasonable-doubt/media/evidence.png';
+const PICTURE = 'https://reasonable-doubt-gules.vercel.app/media/evidence.png';
 const SAID = { raised: 'Raised', repeated: 'Repeated as fact', silent: 'Said nothing' };
 const AREAS = {
   'corporate-ma': 'Mergers and acquisitions',
@@ -243,6 +243,7 @@ const html = await inline(`<!doctype html>
 <meta property="og:description" content="Contradictions in legal papers that arithmetic or a calendar can prove, each beside the words of the AI's finished work.">
 <meta property="og:image" content="${PICTURE}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://reasonable-doubt-gules.vercel.app/evidence.html">
 <meta name="twitter:card" content="summary_large_image">
 ${icon}
 <meta name="theme-color" content="#14201b">

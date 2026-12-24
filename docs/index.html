@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qI6EC2suJ59DWmDmEGYGhiCYqzPFErQrApo257nxoEU='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0ZM/6FhZlz3yzGeHub96jgUkWlfAa5CjVtraKvhxuBE='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
 <meta property="og:title" content="Reasonable Doubt: the last check before an AI's memo leaves the building">
 <meta property="og:description" content="Finds the places where documents contradict themselves, and proves each one on the page. Nothing is uploaded.">
-<meta property="og:image" content="https://sk8-infi.github.io/reasonable-doubt/media/reasonable-doubt.png">
+<meta property="og:image" content="https://reasonable-doubt-gules.vercel.app/media/reasonable-doubt.png">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://reasonable-doubt-gules.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffda47">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffda47'/%3E%3Cpath d='M4 8h16v6.5H4zM12 17.5h16V24H12z' fill='%2314201b'/%3E%3C/svg%3E">
@@ -182,8 +183,12 @@ mark { background: none; color: var(--onmark); }
 .button.slim { min-height: 2.75rem; padding: .4rem 1.15rem; font-size: .98rem; }
 .button.clear { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
 .button:disabled { background: var(--line); color: var(--soft); cursor: default; transform: none; }
-.button svg { width: 1.1em; height: 1.1em; transition: transform .35s var(--out); }
+.button svg { flex: none; width: 1.1em; height: 1.1em; transition: transform .35s var(--out); }
 .button:hover svg { transform: translateX(3px); }
+/* a phone may have a wider font than ours: then the words take two lines */
+@media (max-width: 44rem) {
+  .button { max-width: 100%; white-space: normal; }
+}
 .link {
   background: none;
   border: 0;
@@ -960,7 +965,7 @@ dialog h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
 <section class="band over" id="desk">
   <div class="head">
     <h2>Now your own papers</h2>
-    <p class="lede">Contracts, spreadsheets, minutes, e-mails. They stay on this computer, because the page has no server to send them to. Turn off your Wi-Fi first, if you like. It still works.</p>
+    <p class="lede">Contracts, spreadsheets, minutes, e-mails. They stay on this computer, because the page has no server to send them to. Turn off your Wi&#8209;Fi first, if you like. It still works.</p>
   </div>
   <div class="trays">
     <div class="tray main" id="tray-files" data-into="files">
@@ -1637,8 +1642,9 @@ const LATER = new RegExp(
 const EARLIER = new RegExp(`(?<n>\\d[\\d.,]*)\\s?${WORD},?\\s+(?<link>and|or|to)\\s+$`, 'i');
 const SYMBOL = new RegExp(`${SIGN}$`, 'i');
 const FALLING = /\b(?:from|fell|fall\w*|decreas\w*|drop\w*|declin\w*|reduc\w*|cut|lower\w*|down)\b[^.;]*$/i;
-// "Power - $450" is a name and its amount, "- $450" alone is less than nothing
-const BEHIND_A_NAME = /[\p{L})*_"\u201d]\s+$/u;
+// "Power - $450" is a name and its amount, "- $450" alone and "is - $450" are less than nothing
+const BEHIND_A_NAME =
+  /(?:[)*_"\u201d]|(?<!\p{L})(?!(?:is|are|was|were|be|of|to|at|by|from|equals|than|and|or)\s)\p{L}+)\s+$/iu;
 // Figures that name a place rather than an amount: "Section 5.3", "Form 10-K", "No. 4".
 const NAMES_A_PLACE =
   /(?:sections?|§+|articles?|clauses?|paragraphs?|paras?|exhibits?|schedules?|items?|parts?|nos?\.?|numbers?|rules?|forms?|chapters?|titles?|pages?|pp?\.|annex(?:es)?|appendix|tabs?|lines?|notes?|steps?|phases?|versions?|v\.|ein|suite|floor|tel|fax|id|zip|docket|case|file|invoice|#|u\.s\.c\.?|c\.f\.r\.?|f\.\d?d?|cir\.|stat\.|reg\.|[a-z]\.\s?(?:2d|3d|4th)|asc|ifrs|ias|lot|unit|apt\.?|box)\s*[§#:.]?\s*$/i;
@@ -1758,16 +1764,22 @@ function readNumber(m, text, table) {
   else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(written))) factor = SCALE[x];
   const half = (10 ** -places * factor) / 2;
   const end = m.index + m[0].length;
-  // "($750,000)" is a loss in a table, but in a sentence it only repeats the words before it.
+  // "($750,000)" is a loss in a table and in the line "Returns: ($750,000)", but in a sentence it only repeats the
+  // words before it.
   const minus =
     (g.neg === '-' && !(/^-\s/.test(m[0]) && BEHIND_A_NAME.test(text.slice(Math.max(0, m.index - 12), m.index)))) ||
     g.neg === '\u2212' ||
     (g.neg === '\u2013' && g.cur && opensCell(text, m.index)) ||
     (
-      table &&
       g.neg === '(' &&
       text[end] === ')' &&
-      (kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end))))
+      (
+        table
+          ? kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end)))
+          : g.cur &&
+              /[\p{L})%][*_"\u201d]*:\s?$/u.test(text.slice(Math.max(0, m.index - 8), m.index)) &&
+              /^\)\s*(?:\n|$)/.test(text.slice(end, end + 40))
+      )
     );
   const v = (minus ? -1 : 1) * Number(raw.replace(/,/g, '')) * factor;
   return { value: v, lo: v - half, hi: v + half, kind, ...(factor > 1 && { scale: factor }) };
@@ -3657,16 +3669,13 @@ const RULES = {
       return fail('the figures add up once "million" is read with all of them');
     const points = Object.fromEntries(Object.entries(q).map(([n, v]) => [n, { lo: v.value, hi: v.value }]));
     const exact = evaluate(p.formula, points).lo;
+    const written = (v) => v.value < 0 && !/^[-(]/.test(v.raw) ? `(${v.raw.trim()})` : v.raw.trim();
     const words = p.formula.replace(/(?<=[^\s(])([-+*/])(?=[^\s)])/g, ' $1 ').replace(/ \* /g, ' \u00d7 ').replace(
-      /[a-z]\d*/g,
-      // "12 x" is a number with the sign of what follows
-      (n) =>
-        q[n].value < 0 && !/^[-(]/.test(q[n].raw)
-          ? `(${q[n].raw.trim()})`
-          : q[n].raw.trim().replace(/\s?[x\u00d7]$/, '')
+      /[a-z]\d*/g, // "12 x" is a number with the sign of what follows
+      (n) => written(q[n]).replace(/\s?[x\u00d7]$/, '')
     );
     const sum = /^[a-z]\d*(?:\+[a-z]\d*)*$/.test(p.formula) ? shortened(words) : words;
-    return pass(`${sum} = ${show(exact, x.kind, x.raw)}, not ${x.raw.trim()}`);
+    return pass(`${sum} = ${show(exact, x.kind, x.raw)}, not ${written(x)}`);
   },
   // Arithmetic the text writes out itself. The passage is read again here, and the equation has to be in it and has to
   // fail.
@@ -4540,6 +4549,11 @@ const NOTHING = /^[\s\u2010-\u2015-]*$|^(?:n\/?a|nil|none|0)$/i;
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
 const letter = (i) => (i < 26 ? 'abcdefghijklmnopqrstuvwxyz'[i] : `a${i}`);
 const meets = (a, b) => a.lo <= b.hi + 1e-9 * Math.abs(b.hi) && b.lo <= a.hi + 1e-9 * Math.abs(a.hi);
+/** The product of two figures, with the room that their rounding leaves. */
+const times = (a, b) => {
+  const ends = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
+  return { value: a.value * b.value, lo: Math.min(...ends), hi: Math.max(...ends) };
+};
 const add = (list) =>
   list.reduce((s, x) => ({ lo: s.lo + x.lo, hi: s.hi + x.hi, value: s.value + x.value }), { lo: 0, hi: 0, value: 0 });
 const unitOf = (v) => {
@@ -4698,13 +4712,202 @@ function proposal(t, [r, c], parts, formula, rest) {
   return { rule: 'formula', exhibits, proof: { stated: 'a', formula, figures }, ...rest };
 }
 
-return { TOTAL, MEMO, COUNT, PRICE, AMOUNT, plainHeading, STATISTIC, NOTHING, range, letter, meets, add, rounded, slipped, said, single, readTable, proposal };
+return { TOTAL, MEMO, COUNT, PRICE, AMOUNT, plainHeading, STATISTIC, NOTHING, range, letter, meets, times, add, rounded, slipped, said, single, readTable, proposal };
+});
+$define("src/checks/table/rates.js", () => {
+// "GST (18%): 13,500" under a subtotal of 85,000. A tax, a tip or a discount says in its own name how much it is, and
+// the total below shows which amount it is taken on. This file works out both: the line, and the total.
+const { quantities, show } = $use("src/quantity.js");
+const { range, letter, meets, add, said, proposal, TOTAL } = $use("src/checks/table/read.js");
+
+const ADDED =
+  /\b(?:(?:sales|service|value[-\s]added|excise|luxury|state|city|local|provincial)\s+tax|tax|vat|gst|[csi]gst|utgst|hst|pst|qst|cess|service\s+charge|surcharge|tip|gratuity|mark-?up|contingency)\b/i;
+const TAKEN = /\b(?:discount|rebate|tds|withh\w+|retention|retainage)\b/i;
+// a rate that needs more than its amount, or that is a share of something else
+const OTHER =
+  /\b(?:income|profits?|corporate|deferred|effective|marginal|blended|payroll|property|estate|capital\s+gains|per\s+(?:annum|year|month)|p\.?a\.?|annual\w*|monthly|interest|incl\w*|of\s+which|thereof|approx\w*|about|est\w*|up\s+to|max\w*|min\w*|avg|average|reverse|exempt)\b|[~\u2248<>\u2264\u2265]/i;
+const CLOSES = /\b(?:totals?|payable|due|balance|to\s+pay|you\s+pay|net|final|sum|amount|price|invoice|bill)\b/i;
+const RATE = /(?<![\d.,])(\d{1,2}(?:\.\d{1,3})?)\s?%/g;
+const FEW = 12; // lines whose every combination is tried
+const MOST = 60; // lines above and below a tax that it may be counted on
+
+/** The rate that a line names, as { value, raw, off }, or null. It may have a cell of its own: "GST | 18% | 13,500". */
+function rateOf(t, r, c) {
+  const words = t.rows[r].cells
+    .filter((x, k) => k < c || (k > c && /^\W*\d[\d.]*\s?%\W*$/.test(x.text)))
+    .map((x) => x.text)
+    .join(' ')
+    .trim();
+  const all = [...words.matchAll(RATE)];
+  const off = TAKEN.test(words);
+  if (all.length !== 1 || words.length > 60 || off === ADDED.test(words) || OTHER.test(words)) return null;
+  // "GST (18% for 3 months)", "Discount 2 (10%)"
+  if (/\d/.test(words.replace(all[0][0], ''))) return null;
+  const places = all[0][1].split('.')[1]?.length ?? 0;
+  return { value: Number(all[0][1]) / 100, raw: all[0][0], off, room: 10 ** -(places + 2) / 2 };
+}
+
+/** Whether some of the amounts add up to one that `fits`. */
+function anySum(values, fits) {
+  let run = 0;
+  for (const v of [...values].reverse()) if (fits((run += v))) return true;
+  if (values.length > FEW) return true;
+  return range(1, 1 << values.length).some((bits) =>
+    fits(values.reduce((n, v, i) => (bits & (1 << i) ? n + v : n), 0)));
+}
+
+/**
+ * The doubts about such lines and the totals below them. A bill of two lines has no total: "Fee: $4,000", "VAT (20%):
+ * $900". It is read only if it is `alone`, because in a longer paper the tax may belong to something else.
+ */
+function rates(t, done, alone = false) {
+  const out = [];
+  const { grid, rows, width } = t;
+  // the figures of a row, also those of a cell with two of them
+  const stated = [];
+  const figures = (r) =>
+    (stated[r] ??= quantities(rows[r].text, { table: true }).filter((q) => !['date', 'percent'].includes(q.kind)));
+  for (const c of range(1, width)) {
+    const amounts = range(0, rows.length).filter(
+      (r) => grid[r][c] && !['percent', 'multiple'].includes(grid[r][c].kind)
+    );
+    const at = (r) => grid[r][c];
+    for (let i = 1; i < amounts.length; i++) {
+      if (!rateOf(t, amounts[i], c)) continue;
+      const first = i;
+      while (i + 1 < amounts.length && rateOf(t, amounts[i + 1], c)) i++;
+      const lines = amounts.slice(first, i + 1).map((r) => ({ r, ...rateOf(t, r, c), q: at(r) }));
+      const end = amounts[i + 1];
+      const above = amounts.slice(Math.max(0, first - MOST), first);
+      const short = alone && end === undefined && above.length === 1;
+      if (!short && (end === undefined || !CLOSES.test(t.label(end, c)) || !at(end).value)) continue;
+      const [last, total] = [above.at(-1), short ? null : at(end)];
+      // the lines since the last heading
+      let from = amounts[first] - 1;
+      while (from >= 0 && grid[from].some(Boolean)) from--;
+      const list = above.filter((r) => r > from && !TOTAL.test(t.label(r, c)));
+      // the amount right above, or all the lines above it
+      const bases = [[last], ...(TOTAL.test(t.label(last, c)) || list.length < 2 ? [] : [list])];
+      // in a credit note every amount is less than nothing
+      const way = at(last).value < 0 && (short || at(end).value < 0) ? -1 : 1;
+      const sign = (x) => (x.off ? -way : way);
+      const signed = lines.map((x) => ({ ...at(x.r), ...bounds(x.q, sign(x)) }));
+      const everything = [...above, ...lines.map((x) => x.r)].map((r) => Math.abs(at(r).value));
+
+      const closing = short ? [last] : bases.find((b) => meets(add([...b.map(at), ...signed]), total));
+      if (closing) {
+        t.tally.sums++;
+        const base = add(closing.map(at));
+        for (const [n, x] of lines.entries()) {
+          const size = Math.abs(x.q.value);
+          const unit = /\.\d/.test(x.q.raw) ? 0.01 : 1;
+          // rounded to the unit, up or down
+          const fits = (b) =>
+            Math.abs(Math.abs(b) * x.value - size) <
+            Math.max(0.999 * unit, x.q.scale ? x.q.hi - x.q.lo : 0);
+          if (fits(base.value)) {
+            t.tally.sums++;
+            continue;
+          }
+          const due = Math.abs(base.value * x.value);
+          const gap = due - size;
+          if (Math.abs(gap) < 0.005 * size || Math.abs(gap) > 0.6 * size || done.has(`${x.r},${c}`)) continue;
+          // "₹241.7M (₹238.2M)": the row gives the right amount as well
+          if (figures(x.r).some((q) => Math.abs(Math.abs(q.value) - due) <= Math.max(unit, q.hi - q.lo))) continue;
+          // a tax on some of the lines only, on a figure that stands elsewhere, or on a price that contains it
+          const others = everything.filter((_, k) => k !== above.length + n);
+          const elsewhere = range(Math.max(0, x.r - MOST), Math.min(rows.length, x.r + MOST))
+            .flatMap(figures)
+            .filter((q) => q.raw.trim() !== x.q.raw.trim())
+            .map((q) => q.value);
+          const share = (v) => Math.abs(size / Math.abs(v) - x.value) <= x.room; // "2.54%" of the total, rounded
+          if (elsewhere.some((v) => fits(v) || fits(v / (1 + x.value)) || (v && share(v))) || anySum(others, fits))
+            continue;
+          out.push(line(x, closing, base, gap));
+          done.add(`${x.r},${c}`);
+        }
+        continue;
+      }
+      // the lines are right, and the total is not
+      const right = bases.find((b) => {
+        const base = Math.abs(add(b.map(at)).value);
+        return lines.every(
+          (x) => Math.abs(Math.abs(x.q.value) - base * x.value) <= Math.max(0.01, (x.q.hi - x.q.lo) / 2)
+        );
+      });
+      if (!right || done.has(`${end},${c}`)) continue;
+      const sum = add([...right.map(at), ...signed]);
+      const gap = sum.value - total.value;
+      const is = (v) => Math.abs(Math.abs(v) - Math.abs(total.value)) <= (total.hi - total.lo) / 2 + 0.01;
+      const flipped = add([...right.map(at), ...lines.map((x) => bounds(x.q, -sign(x)))]);
+      const share = Math.abs(gap / total.value);
+      if (share < 0.001 || share > 0.6) continue;
+      if (is(flipped.value) || anySum(everything, is)) continue;
+      const parts = [...right, ...lines.map((x) => x.r)];
+      const formula = parts
+        .map(
+          (r, k) =>
+            k < right.length || at(r).value * signed[k - right.length].value > 0
+              ? `+${letter(k + 1)}`
+              : `-${letter(k + 1)}`
+        )
+        .join('')
+        .slice(1);
+      const written = formula
+        .replace(/([+-])/g, ' $1 ')
+        .replace(/[a-z]\d*/g, (n) => said(at(parts[n.charCodeAt(0) - 98])))
+        .replace(/\+ -/g, '- ');
+      done.add(`${end},${c}`);
+      out.push({
+        r: end,
+        c,
+        gap,
+        ...proposal(t, [end, c], parts.map((r) => [r, c]), formula, {
+          title: `${written} is ${show(sum.value, total.kind, total.raw)}, not ${said(total)}`,
+          premise: 'Nothing else was added or taken off.',
+          ask: 'Which of these figures is wrong?',
+          weight: 82
+        })
+      });
+    }
+
+    /** The doubt about a line whose amount is not the rate of the base. */
+    function line(x, closing, base, gap) {
+      const parts = closing.map((r) => [r, c]);
+      const names = parts.map((_, k) => letter(k + 1));
+      const b = names.length > 1 ? `(${names.join('+')})` : names[0];
+      const p = letter(parts.length + 1);
+      const d = proposal(t, [x.r, c], parts, `${x.q.value * base.value < 0 ? '-' : ''}${p}*${b}`, {
+        title: `${x.raw} of ${show(Math.abs(base.value), x.q.kind, x.q.raw)} is ${show(Math.abs(base.value * x.value), x.q.kind, x.q.raw)}, not ${said(x.q).replace(/^-/, '')}`,
+        premise: `The ${x.raw.replace(/\s/g, '')} is taken on the amount that this line is ${x.off ? 'taken off from' : 'added to'}.`,
+        ask: 'Which figure is wrong, the rate or the amount?',
+        weight: 82
+      });
+      const quote = d.exhibits[0].quote;
+      const place = quantities(quote, { table: true }).find((q) => q.kind === 'percent');
+      d.proof.figures[p] = { exhibit: 0, raw: place?.raw.trim() ?? x.raw };
+      d.proof.rate = true;
+      if (place) d.exhibits[0].mark.push([place.start, place.end]);
+      return { r: x.r, c, gap, ...d };
+    }
+  }
+  return out;
+}
+
+/** An amount with the sign it has in a sum, however it is printed. */
+function bounds(q, sign) {
+  const [lo, hi] = [Math.abs(q.value) - (q.hi - q.lo) / 2, Math.abs(q.value) + (q.hi - q.lo) / 2];
+  return sign < 0 ? { value: -Math.abs(q.value), lo: -hi, hi: -lo } : { value: Math.abs(q.value), lo, hi };
+}
+
+return { ADDED, rates };
 });
 $define("src/checks/table/innocent.js", () => {
 // Presumption of innocence. Before a total or a row is called wrong, this file looks for a harmless explanation.
 // Every function returns a short reason when it finds one, or null.
 const { quantities } = $use("src/quantity.js");
-const { range, meets, add } = $use("src/checks/table/read.js");
+const { range, meets, add, times } = $use("src/checks/table/read.js");
+const { ADDED } = $use("src/checks/table/rates.js");
 
 /** Totals that say they leave something out. */
 const PARTIAL =
@@ -5132,7 +5335,7 @@ function lineExplained(t, r, c, y, others, flipped) {
         : null;
   if (CHOICE[0].test(label) && CHOICE[1].test(name)) return 'the total names a narrower group';
   // "GST (18%)" of 180 within a price of 1,180
-  const rate = Number(/(?<![\d.])(\d{1,2}(?:\.\d+)?)\s?%/.exec(name)?.[1] ?? 0) / 100;
+  const rate = ADDED.test(name) ? Number(/(?<![\d.])(\d{1,2}(?:\.\d+)?)\s?%/.exec(name)?.[1] ?? 0) / 100 : 0;
   const [part, whole] = [t.grid[y][c], t.grid[r][c]].map((q) => Math.abs(q.value));
   if (rate && Math.abs((whole * rate) / (1 + rate) - part) <= Math.max(1, 0.002 * part))
     return 'the other amounts contain it';
@@ -5220,7 +5423,7 @@ function rowExplained(t, k, parts, { r, x }, good, bad, op) {
   const rest = range(0, t.width).filter((c) => c !== k && !parts.includes(c) && t.grid[r][c]?.value);
   const equal = (a, b) => !a?.value || (b && Math.abs(a.value - b.value) <= 1e-9 * Math.abs(a.value));
   const run = {
-    '*': (u, v) => ({ lo: u.lo * v.lo, hi: u.hi * v.hi }),
+    '*': times,
     '+': (u, v) => ({ lo: u.lo + v.lo, hi: u.hi + v.hi }),
     '-': (u, v) => ({ lo: u.lo - v.hi, hi: u.hi - v.lo })
   }[op];
@@ -6105,195 +6308,13 @@ function columnRules(t, done) {
 
 return { columnRules };
 });
-$define("src/checks/table/rates.js", () => {
-// "GST (18%): 13,500" under a subtotal of 85,000. A tax, a tip or a discount says in its own name how much it is, and
-// the total below shows which amount it is taken on. This file works out both: the line, and the total.
-const { quantities, show } = $use("src/quantity.js");
-const { range, letter, meets, add, said, proposal, TOTAL } = $use("src/checks/table/read.js");
-
-const ADDED =
-  /\b(?:(?:sales|service|value[-\s]added|excise|luxury|state|city|local|provincial)\s+tax|tax|vat|gst|[csi]gst|utgst|hst|pst|qst|cess|service\s+charge|surcharge|tip|gratuity|mark-?up|contingency)\b/i;
-const TAKEN = /\b(?:discount|rebate|tds|withh\w+|retention|retainage)\b/i;
-// a rate that needs more than its amount, or that is a share of something else
-const OTHER =
-  /\b(?:income|profits?|corporate|deferred|effective|marginal|blended|payroll|property|estate|capital\s+gains|per\s+(?:annum|year|month)|p\.?a\.?|annual\w*|monthly|interest|incl\w*|of\s+which|thereof|approx\w*|about|est\w*|up\s+to|max\w*|min\w*|avg|average|reverse|exempt)\b|[~\u2248<>\u2264\u2265]/i;
-const CLOSES = /\b(?:totals?|payable|due|balance|to\s+pay|you\s+pay|net|final|sum|amount|price|invoice|bill)\b/i;
-const RATE = /(?<![\d.,])(\d{1,2}(?:\.\d{1,3})?)\s?%/g;
-const FEW = 12; // lines whose every combination is tried
-const MOST = 60; // lines above and below a tax that it may be counted on
-
-/** The rate that a line names, as { value, raw, off }, or null. It may have a cell of its own: "GST | 18% | 13,500". */
-function rateOf(t, r, c) {
-  const words = t.rows[r].cells
-    .filter((x, k) => k < c || (k > c && /^\W*\d[\d.]*\s?%\W*$/.test(x.text)))
-    .map((x) => x.text)
-    .join(' ')
-    .trim();
-  const all = [...words.matchAll(RATE)];
-  const off = TAKEN.test(words);
-  if (all.length !== 1 || words.length > 60 || off === ADDED.test(words) || OTHER.test(words)) return null;
-  // "GST (18% for 3 months)", "Discount 2 (10%)"
-  if (/\d/.test(words.replace(all[0][0], ''))) return null;
-  const places = all[0][1].split('.')[1]?.length ?? 0;
-  return { value: Number(all[0][1]) / 100, raw: all[0][0], off, room: 10 ** -(places + 2) / 2 };
-}
-
-/** Whether some of the amounts add up to one that `fits`. */
-function anySum(values, fits) {
-  let run = 0;
-  for (const v of [...values].reverse()) if (fits((run += v))) return true;
-  if (values.length > FEW) return true;
-  return range(1, 1 << values.length).some((bits) =>
-    fits(values.reduce((n, v, i) => (bits & (1 << i) ? n + v : n), 0)));
-}
-
-/**
- * The doubts about such lines and the totals below them. A bill of two lines has no total: "Fee: $4,000", "VAT (20%):
- * $900". It is read only if it is `alone`, because in a longer paper the tax may belong to something else.
- */
-function rates(t, done, alone = false) {
-  const out = [];
-  const { grid, rows, width } = t;
-  // the figures of a row, also those of a cell with two of them
-  const stated = [];
-  const figures = (r) =>
-    (stated[r] ??= quantities(rows[r].text, { table: true }).filter((q) => !['date', 'percent'].includes(q.kind)));
-  for (const c of range(1, width)) {
-    const amounts = range(0, rows.length).filter(
-      (r) => grid[r][c] && !['percent', 'multiple'].includes(grid[r][c].kind)
-    );
-    const at = (r) => grid[r][c];
-    for (let i = 1; i < amounts.length; i++) {
-      if (!rateOf(t, amounts[i], c)) continue;
-      const first = i;
-      while (i + 1 < amounts.length && rateOf(t, amounts[i + 1], c)) i++;
-      const lines = amounts.slice(first, i + 1).map((r) => ({ r, ...rateOf(t, r, c), q: at(r) }));
-      const end = amounts[i + 1];
-      const above = amounts.slice(Math.max(0, first - MOST), first);
-      const short = alone && end === undefined && above.length === 1;
-      if (!short && (end === undefined || !CLOSES.test(t.label(end, c)) || !at(end).value)) continue;
-      const [last, total] = [above.at(-1), short ? null : at(end)];
-      // the lines since the last heading
-      let from = amounts[first] - 1;
-      while (from >= 0 && grid[from].some(Boolean)) from--;
-      const list = above.filter((r) => r > from && !TOTAL.test(t.label(r, c)));
-      // the amount right above, or all the lines above it
-      const bases = [[last], ...(TOTAL.test(t.label(last, c)) || list.length < 2 ? [] : [list])];
-      const sign = (x) => (x.off ? -1 : 1);
-      const signed = lines.map((x) => ({ ...at(x.r), ...bounds(x.q, sign(x)) }));
-      const everything = [...above, ...lines.map((x) => x.r)].map((r) => Math.abs(at(r).value));
-
-      const closing = short ? [last] : bases.find((b) => meets(add([...b.map(at), ...signed]), total));
-      if (closing) {
-        t.tally.sums++;
-        const base = add(closing.map(at));
-        for (const [n, x] of lines.entries()) {
-          const size = Math.abs(x.q.value);
-          const unit = /\.\d/.test(x.q.raw) ? 0.01 : 1;
-          // rounded to the unit, up or down
-          const fits = (b) =>
-            Math.abs(Math.abs(b) * x.value - size) <
-            Math.max(0.999 * unit, x.q.scale ? x.q.hi - x.q.lo : 0);
-          if (fits(base.value)) {
-            t.tally.sums++;
-            continue;
-          }
-          const gap = base.value * x.value - size;
-          if (Math.abs(gap) < 0.005 * size || Math.abs(gap) > 0.6 * size || done.has(`${x.r},${c}`)) continue;
-          // "₹241.7M (₹238.2M)": the row gives the right amount as well
-          const due = Math.abs(base.value * x.value);
-          if (figures(x.r).some((q) => Math.abs(Math.abs(q.value) - due) <= Math.max(unit, q.hi - q.lo))) continue;
-          // a tax on some of the lines only, on a figure that stands elsewhere, or on a price that contains it
-          const others = everything.filter((_, k) => k !== above.length + n);
-          const elsewhere = range(Math.max(0, x.r - MOST), Math.min(rows.length, x.r + MOST))
-            .flatMap(figures)
-            .filter((q) => q.raw.trim() !== x.q.raw.trim())
-            .map((q) => q.value);
-          const share = (v) => Math.abs(size / Math.abs(v) - x.value) <= x.room; // "2.54%" of the total, rounded
-          if (elsewhere.some((v) => fits(v) || fits(v / (1 + x.value)) || (v && share(v))) || anySum(others, fits))
-            continue;
-          out.push(line(x, closing, base, gap));
-          done.add(`${x.r},${c}`);
-        }
-        continue;
-      }
-      // the lines are right, and the total is not
-      const right = bases.find((b) => {
-        const base = add(b.map(at)).value;
-        return lines.every(
-          (x) => Math.abs(Math.abs(x.q.value) - base * x.value) <= Math.max(0.01, (x.q.hi - x.q.lo) / 2)
-        );
-      });
-      if (!right || done.has(`${end},${c}`)) continue;
-      const sum = add([...right.map(at), ...signed]);
-      const gap = sum.value - total.value;
-      const is = (v) => Math.abs(Math.abs(v) - Math.abs(total.value)) <= (total.hi - total.lo) / 2 + 0.01;
-      const flipped = add([...right.map(at), ...lines.map((x) => bounds(x.q, -sign(x)))]);
-      if (Math.abs(gap) < 0.001 * total.value || Math.abs(gap) > 0.6 * total.value) continue;
-      if (is(flipped.value) || anySum(everything, is)) continue;
-      const parts = [...right, ...lines.map((x) => x.r)];
-      const formula = parts
-        .map(
-          (r, k) =>
-            k < right.length || at(r).value < 0 || !lines[k - right.length].off
-              ? `+${letter(k + 1)}`
-              : `-${letter(k + 1)}`
-        )
-        .join('')
-        .slice(1);
-      const written = formula
-        .replace(/([+-])/g, ' $1 ')
-        .replace(/[a-z]\d*/g, (n) => said(at(parts[n.charCodeAt(0) - 98])));
-      done.add(`${end},${c}`);
-      out.push({
-        r: end,
-        c,
-        gap,
-        ...proposal(t, [end, c], parts.map((r) => [r, c]), formula, {
-          title: `${written} is ${show(sum.value, total.kind, total.raw)}, not ${said(total)}`,
-          premise: 'Nothing else was added or taken off.',
-          ask: 'Which of these figures is wrong?',
-          weight: 82
-        })
-      });
-    }
-
-    /** The doubt about a line whose amount is not the rate of the base. */
-    function line(x, closing, base, gap) {
-      const parts = closing.map((r) => [r, c]);
-      const names = parts.map((_, k) => letter(k + 1));
-      const b = names.length > 1 ? `(${names.join('+')})` : names[0];
-      const p = letter(parts.length + 1);
-      const d = proposal(t, [x.r, c], parts, `${x.q.value < 0 ? '-' : ''}${p}*${b}`, {
-        title: `${x.raw} of ${show(base.value, x.q.kind, x.q.raw)} is ${show(Math.abs(base.value * x.value), x.q.kind, x.q.raw)}, not ${said(x.q).replace(/^-/, '')}`,
-        premise: `The ${x.raw.replace(/\s/g, '')} is taken on the amount that this line is ${x.off ? 'taken off from' : 'added to'}.`,
-        ask: 'Which figure is wrong, the rate or the amount?',
-        weight: 82
-      });
-      const quote = d.exhibits[0].quote;
-      const place = quantities(quote, { table: true }).find((q) => q.kind === 'percent');
-      d.proof.figures[p] = { exhibit: 0, raw: place?.raw.trim() ?? x.raw };
-      d.proof.rate = true;
-      if (place) d.exhibits[0].mark.push([place.start, place.end]);
-      return { r: x.r, c, gap, ...d };
-    }
-  }
-  return out;
-}
-
-/** An amount with the sign it has in a sum, however it is printed. */
-function bounds(q, sign) {
-  const [lo, hi] = [Math.abs(q.value) - (q.hi - q.lo) / 2, Math.abs(q.value) + (q.hi - q.lo) / 2];
-  return sign < 0 ? { value: -Math.abs(q.value), lo: -hi, hi: -lo } : { value: Math.abs(q.value), lo, hi };
-}
-
-return { rates };
-});
 $define("src/checks/table/priced.js", () => {
 // "Qty | Rate | Amount": the headings themselves say that the amount is the product of the other two. So one row can be
 // checked without three others that prove the rule, which is what src/checks/table/rules.js needs.
 const { show } = $use("src/quantity.js");
-const { range, meets, rounded, said, slipped, proposal, plainHeading, TOTAL, COUNT, PRICE, AMOUNT } = $use("src/checks/table/read.js");
+const {
+  range, meets, times, rounded, said, slipped, proposal, plainHeading, TOTAL, COUNT, PRICE, AMOUNT
+} = $use("src/checks/table/read.js");
 const { rowExplained } = $use("src/checks/table/innocent.js");
 
 // a line with terms of its own
@@ -6325,7 +6346,7 @@ function priced(t, done, found) {
     const [n, p, a] = [count, price, amount].map((c) => t.grid[r][c]);
     if (!n?.value || !p?.value || !a?.value || TOTAL.test(t.name(r))) continue;
     if (n.kind === 'money' || [n, p, a].some((q) => ['percent', 'multiple'].includes(q.kind))) return [];
-    const x = { lo: n.lo * p.lo, hi: n.hi * p.hi, value: n.value * p.value };
+    const x = times(n, p);
     (meets(x, a) || rounded(a, x, [n, p]) ? good : bad).push({ r, x });
   }
   // the headings mean something else when most rows do not follow them
@@ -6479,10 +6500,14 @@ const AMOUNT = new RegExp(
 );
 // also "2024" and "Q3 2024", for the lines of a list of years
 const NAME = /\p{L}{2}|^(?=.)(?:(?:Q[1-4]|H[12]),?\s*)?(?:(?:19|20)\d\d)?$/iu;
-const NOTE = /[*_]*\s*\([^()]*\)$/;
+// "$300 (two trips)", while "($300)" is the amount itself
+const NOTE = /(?<=[^*_\s])[*_]*\s*\([^()]*\)$/;
 // "The rent is $2,000" and "Payment of $2,000" are no names
 const OPEN =
   /\b(?:is|are|was|were|be|been|has|have|had|will|shall|must|may|can|paid|pays?|costs?|and|or|of|to|than|by|in|on|at|for|from|with|about|approximately|the|an?|per|over|under|up|plus|minus|only|exceeds?|exceeding|equals?|totals?|totaling|least|most|another|additional)$/i;
+
+/** Whether a line may be a heading among such lines: short, without a figure, and no sentence. */
+const heads = (line) => !!line.trim() && line.length <= 80 && !/\d|[.!?;,]\s*$/.test(line);
 
 /** The name and the amount of a line, with the mark before it and the note in brackets behind it, or null. */
 function entry(line) {
@@ -6507,7 +6532,7 @@ function entry(line) {
   return null;
 }
 
-return { entry };
+return { heads, entry };
 });
 $define("src/checks/passage.js", () => {
 // What the checks of sentences share: where a sentence ends, and how a doubt about its figures is put together.
@@ -6619,10 +6644,14 @@ const oneCurrency = (list) =>
 const calculate = (formula, parts) =>
   evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
 
-const place = (file, b, q) => `${file.name}|${b.at}|${q.start}`;
+const place = (b, q) => `${b.at}|${q.start}`;
 /** Remembers that a check has worked out a figure or a date, so that the checks of short texts leave it alone. */
-const remember = (tally, file, b, q) => (tally.known ??= new Set()).add(place(file, b, q));
-const known = (tally, file, b, q) => !!tally.known?.has(place(file, b, q));
+const remember = (tally, file, b, q) => {
+  tally.known ??= new Map();
+  if (!tally.known.has(file)) tally.known.set(file, new Set());
+  tally.known.get(file).add(place(b, q));
+};
+const known = (tally, file, b, q) => !!tally.known?.get(file)?.has(place(b, q));
 
 /** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
 const inDigits = (q) =>
@@ -6722,8 +6751,8 @@ $define("src/checks/lists.js", () => {
 // A list such as "Rent: $2,000", line by line, is a table without lines around it. This file reads such lists and hands
 // them to the checks of tables, which know when a total may differ from its lines.
 const { quantities, show } = $use("src/quantity.js");
-const { entry } = $use("src/entry.js");
-const { readTable, proposal, meets, plainHeading, TOTAL, COUNT, PRICE, AMOUNT } = $use("src/checks/table/read.js");
+const { entry, heads } = $use("src/entry.js");
+const { readTable, proposal, meets, times, plainHeading, TOTAL, COUNT, PRICE, AMOUNT } = $use("src/checks/table/read.js");
 const { totals } = $use("src/checks/table/totals.js");
 const { rates } = $use("src/checks/table/rates.js");
 const { LONGEST, brief, known, near, remember } = $use("src/checks/passage.js");
@@ -6768,9 +6797,8 @@ function* listsOf(file) {
       from += line.length + 1;
       if (!line.trim()) continue;
       const is = entry(line);
-      const heads = !is && !/\d/.test(line) && line.length <= 80 && !/[.!?;,]\s*$/.test(line);
-      if (is || (heads && rows.length)) rows.push(row(block, start, line, is));
-      else if (!heads) yield* close();
+      if (is || (heads(line) && rows.length)) rows.push(row(block, start, line, is));
+      else if (!heads(line)) yield* close();
     }
   }
   yield* close();
@@ -6865,15 +6893,18 @@ function* product(t) {
     if (!COUNT.test(names[count]) || !PRICE.test(names[price]) || !AMOUNT.test(names[r])) continue;
     const [n, p, a] = [count, price, r].map((i) => t.grid[i][1]);
     if (n.kind !== 'number' || p.kind !== a.kind || p.kind === 'percent' || !a.value) continue;
-    const x = { lo: n.lo * p.lo, hi: n.hi * p.hi, value: n.value * p.value };
+    const x = times(n, p);
     const gap = Math.abs(x.value - a.value);
+    const share = gap / Math.abs(a.value);
     t.tally.sums++;
-    if (meets(x, a) || gap < 0.001 * a.value || gap > 0.9 * a.value) continue;
-    // a discount, a tax or a fee
+    if (meets(x, a) || share < 0.001 || share > 0.9) continue;
+    // a discount, a tax or a fee, but not "200 sites"
     const changed = (q) =>
       q.kind === 'percent'
         ? [x.value * (1 - q.value), x.value * (1 + q.value)]
-        : [x.value - q.value, x.value + q.value];
+        : q.kind === a.kind
+          ? [x.value - q.value, x.value + q.value]
+          : [];
     if (beside(t.file, t.rows).some((q) => changed(q).some((v) => near(v, a.value)))) continue;
     yield {
       r,
@@ -7593,6 +7624,12 @@ const UNRELATED = {
   'a longer product': ({ name, before }) =>
     /^(?:line|price-at)$/.test(name) &&
     />[^<>]{0,20}(?:[x\u00d7*/+\u00f7-]|times|by) ?$/i.test(before),
+  // "3 chairs at $120 and 2 chairs at $300 = $960"
+  'several prices and one amount': ({ name, before }) =>
+    /^(?:line|price)/.test(name) &&
+    /(?:\bat|@|x|\u00d7|\*|for) ?<\$\d+>(?: ?(?:each|apiece|ea\.?|(?:per |an |a |\/ ?)[\w-]+))?(?: [\w-]+){0,3}? ?(?:,|;|&|\band\b|\bplus\b|\+)[^<>]{0,30}$/i.test(
+      before
+    ),
   // "about 12 hours at $250: $3,200"
   'nobody counted': ({ name, before }) =>
     /^(?:line|price|price-at|rate)$/.test(name) &&
@@ -7665,6 +7702,9 @@ function judge(r) {
     })
   );
   const value = evaluate(formula, each(exact)).lo;
+  // "$425,000 represents 0.23% of the price" describes, and the percentage is rounded. "18% of $85,000 is $15,500"
+  // computes: in 23,000 papers no such percentage was a rounded one. The doubt names this as its premise.
+  const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
   const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);
   const others = figures.filter((q) => ![x, y, z].includes(q));
@@ -7694,8 +7734,12 @@ function judge(r) {
   const loose =
     LOOSE.test(words.slice(Math.max(0, at - 60), at + said.length + 40)) ||
     (up && YEARLY.test(said + after.slice(0, 40))) ||
-    ((name === 'line' || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) && apart(value, x.value, 2));
-  return { name, stated: x, formula, parts, whole, ok, loose, value };
+    // "12 x $250 $10,000": nothing says that the last figure is the amount of the others
+    (
+      ((name === 'line' && !/[:=]/.test(said)) || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) &&
+      apart(value, x.value, 2)
+    );
+  return { name, stated: x, formula, parts, whole, ok, loose, strict, value };
 }
 
 /**
@@ -7732,7 +7776,12 @@ function relations(text, face = false) {
         after: words.slice(m.index + m[0].length)
       };
       if (Object.values(UNRELATED).some((reason) => reason(r))) continue;
-      out.push({ ...judge(r), premise, title: title?.(y && inDigits(y), z.raw.trim(), formula) });
+      const found = judge(r);
+      out.push({
+        ...found,
+        premise: found.strict && !/rounded/.test(premise) ? 'The percentage is exact and not rounded.' : premise,
+        title: title?.(y && inDigits(y), z.raw.trim(), formula)
+      });
     }
   return out;
 }
@@ -8064,7 +8113,7 @@ const CLOSING =
 const OPENING =
   /\b(?:opening|beginning|starting|initial)\b|\b(?:had|began|started)\s+(?:(?:with|at|off|only|about|exactly)\s+){0,2}[$\u20ac\u00a3\u20b9]?\d/i;
 const EQUALS = new RegExp(
-  `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing|after\\s+(?:an?|the|this|that)\\s+[^.;]{0,24}?\\b(?:discount|rebate|reduction|deduction)\\b,?(?:\\s+${W}){1,4}?\\s+(?:is|are|was|costs?|pays?))(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
+  `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing|(?:after\\s+an?|(?:discount|rebate|reduction|deduction)\\b[^;]{0,40}?\\bafter\\s+(?:the|this|that))\\s+[^.;]{0,24}?\\b(?:discount|rebate|reduction|deduction)\\b,?(?:\\s+${W}){1,4}?\\s+(?:is|are|was|costs?|pays?))(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
   'iu'
 );
 const TAKES = new RegExp(
@@ -11604,7 +11653,7 @@ return { LABEL, html };
 });
 $define("src/read/text.js", () => {
 const { tidy } = $use("src/read/xml.js");
-const { entry } = $use("src/entry.js");
+const { entry, heads } = $use("src/entry.js");
 
 const LISTY =
   /^\s*(?:[-*•·]\s|[*_]*[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlc]{1,5})[)\].][*_]*\s|#{1,6}\s|(?:section|article|clause|schedule|exhibit)\s+[\dIVXLC]+)/i;
@@ -11722,7 +11771,8 @@ function text(source) {
   };
   // "Rent: $2,000" in a row of such lines is a line of its own, and not a part of a wrapped sentence
   const amounts = lines.map((l) => /\d/.test(l) && !!entry(l));
-  const listed = (i) => amounts[i] && (amounts[i - 1] || amounts[i + 1]);
+  const between = (i) => !amounts[i] && amounts[i - 1] && amounts[i + 1] && heads(lines[i]);
+  const listed = (i) => amounts[i] ? amounts[i - 1] || amounts[i + 1] || between(i - 1) || between(i + 1) : between(i);
   lines.forEach((l, i) => {
     if (PAGE.test(l)) return;
     if (i && depth[i] !== depth[i - 1]) flush();

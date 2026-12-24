@@ -1,6 +1,6 @@
 // The doubt test: one question as a new lawyer would get it, then six passages. The passages stand in the page as data.
 const DATA = JSON.parse(document.getElementById('data').textContent);
-const LINK = 'https://sk8-infi.github.io/reasonable-doubt/doubt-test.html';
+const LINK = 'https://reasonable-doubt-gules.vercel.app/doubt-test.html';
 const main = document.getElementById('main');
 const steps = document.getElementById('steps');
 const hits = []; // for each passage: whether it was wrong, and whether the answer was good
