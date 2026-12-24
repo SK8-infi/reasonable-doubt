@@ -143,4 +143,35 @@ For those we drew 60,000 lines at random from the texts by AI models and pasted 
 
 **On contracts nobody had looked at** we did what we had done four times before: froze the engine, drew new contracts from the SEC collection at random and read every difference. In 7,461 contracts with 976 million characters it raised three new doubts, and all three were false. It added the "1" of "Count 1" to an amount of $400. It took one balance off another and came out below zero. And in "Ten, this Agreement is signed in six copies" it saw ten of something. One right doubt was lost, because a whole contract had been filed as one single paragraph and looked like a clause. All four are repaired. So this reader is for memos: in contracts it found nothing that the older checks had not.
 
+After the repair we did it once more: 5,446 new contracts with 670 million characters, one new doubt and none lost. The new one was false as well: premiums "for ten weeks from September 1, 2001", and in the same sentence some forms "prior to November 1, 2001". The reader now sees that the second date belongs to something else.
+
+## Every currency, and digits that stand first (24 December 2026)
+
+**One space hid the mistake.** The papers of the benchmark are American and write "$300". In much of the world people write "₹ 300", "Rs. 300/-" or "US$ 300", and the checks did not know all of these. We took 592 sentences with dollar amounts from our tests and lists, wrote each one in 15 other ways and compared the verdicts. The version before finds a contradiction in 114 of them, the one of today in 124:
+
+| Written as | The version before | Now |
+|---|---|---|
+| "€300", "£300", "₹300" | the same as in dollars | the same as in dollars |
+| "USD 300", "INR 300", "Rs 300", "US$300" | up to 4 missed, 1 false | the same as in dollars |
+| "CHF 300" | 16 missed, 1 false | the same as in dollars |
+| "$ 300", "US$ 300", "₹ 300" | 76 or 77 missed, 4 or 5 false | the same as in dollars |
+| "Rs. 300", "Rs.300" | 7 missed, 6 or 7 false | the same as in dollars |
+| "Rs. 300/-" | 61 missed, 8 false | 2 missed, 0 false |
+
+"₹5 lakhs" with an "s" was read as five rupees, and "₹1.2 Cr" as one rupee and twenty paise. Both are read now, also "Rs. 1 crore 25 lakhs" as one amount. And a result is shown in the currency of the page: "₹18,00,000", where the version before wrote "$1,800,000".
+
+**Digits first.** "Sixty (30) days" was compared, "30 (sixty) days" was not. In the papers of the benchmark and 456 contracts 1,556 figures have nothing but a number in words behind them, and 1,476 of these pairs agree. Nearly all the others say something else on purpose, such as "December 31, 2030 (five years)" or "$21,600,000 (ten quarters)". One is a contradiction: a contract for slot machines says "USD5,470,000 (United States Dollars Five Million Three Hundred and Forty Thousand Only)".
+
+**Everyday sums.** Three kinds of sentence were read, but not worked out: a price with its tax ("VAT at 20% on $250,000 is $50,000, for a total of $295,000"), a fee in per cent ("A brokerage of 2% comes to $350,000", which the kernel took for a rounded 2.33%), and one rent for a month and for a year.
+
+In all papers of the benchmark and the 456 contracts this makes two doubts more, and both are real. The second one is in a memo about taxes: EUR 14,200,000 at 15.825% and EUR 9,800,000 at 17.15% come to EUR 3,927,850, not to "approximately EUR 7,360,000". Nothing was lost. In 4,467 texts by AI models no new doubt came up, and one that was only "worth a look" went away.
+
+**On contracts nobody had looked at** this was the best of the seven draws. In 5,116 new contracts with 685 million characters the engine raised three new doubts, all three are real, and none was lost:
+
+- "United States Dollars Seventy Thousand Only (US$74,000)", the price of a [sale of shares](https://www.sec.gov/Archives/edgar/data/1500122/000168316818002171/noble_8k-ex1002.htm) in 2018,
+- "RMB 740,000.00 (Seventy-Four Thousand)", the most that a [guarantee](https://www.sec.gov/Archives/edgar/data/1485933/000114420412018759/v305279_ex10-23.htm) of 2012 covers,
+- "$55,000 (fifty-five thousand five hundred dollars)", the principal of a [note](https://www.sec.gov/Archives/edgar/data/1589149/000121390020009660/ea120874ex10-6_massroots.htm) of 2020.
+
+All seven draws together: 43,414 contracts, 19 new doubts, 8 of them real. Most of the false ones came from the reader of plain sentences, and each has been repaired. The engine takes about 8% longer than before.
+
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

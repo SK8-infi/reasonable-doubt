@@ -2,6 +2,7 @@
 // "Ann owns 60% and Bob owns 50% of the company".
 import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
+import { bare } from '../currency.js';
 import {
   brief, plain, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
 } from './passage.js';
@@ -77,7 +78,7 @@ export function* wholeAndParts(file, files, tally) {
         if (!oneCurrency([whole, ...parts])) return null;
         if (parts.length < 2 || parts.length > 12 || parts.some((x) => x.value >= whole.value * 1.5)) return null;
         // the par value of a share is none of its parts
-        const plain = thing === null ? words : words.replace(/[^,;]{0,40}\bper\s+share\b/gi, '');
+        const plain = thing === null ? bare(words) : words.replace(/[^,;]{0,40}\bper\s+share\b/gi, '');
         return noParts(plain) || COMPOSED.test(plain) || !LAST.test(text(parts.at(-2).end, parts.at(-1).start))
           ? null
           : parts;

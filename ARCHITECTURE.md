@@ -6,7 +6,7 @@ There is no AI in it, and it is no list of known mistakes either. The engine rea
 flowchart LR
   papers[Papers] --> readers[Readers]
   readers --> pages[Passages, tables, figures]
-  pages --> checks[24 checks]
+  pages --> checks[25 checks]
   checks -- propose --> kernel{Kernel}
   model[A language model, if you want] -. proposes .-> kernel
   kernel -- holds --> report[Report]

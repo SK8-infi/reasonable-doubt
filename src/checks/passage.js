@@ -1,5 +1,6 @@
 // What the checks of sentences share: where a sentence ends, and how a doubt about its figures is put together.
 import { quantities, readQuantity, show, lead, asides, unmarked } from '../quantity.js';
+import { bare, currencyOf } from '../currency.js';
 import { WORDS } from '../words.js';
 import { evaluate } from '../kernel.js';
 import { excerpt } from '../excerpt.js';
@@ -13,8 +14,8 @@ export const brief = (file) =>
   file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
 // brackets, dashes, lists and marks; the colons of "7:30" and "Total: 5" are none of them
 const NOTES = /[()[\]{}*_|/=<>"\u201c\u201d\u2013\u2014\u2190-\u21ff\u2022@+~]|#(?!\d)|(?<!\btotal):(?!\d\d)/i;
-/** A passage without its own number and without the marks of sources: "4.2 (a) The fee is $350. [1]" */
-const own = (t) => unmarked(t.slice(lead(t)));
+/** A passage without its own number, the marks of sources and the "/-" of rupees: "4.2 (a) The fee is $350. [1]" */
+const own = (t) => bare(unmarked(t.slice(lead(t))));
 /**
  * Whole sentences, as in a letter. A long paper is full of notes as well, such as "Cap: 5% (or $29,166)", and how the
  * figures of a note belong together is known only to its writer.
@@ -31,7 +32,7 @@ export const paragraphs = (file) => file.blocks.filter((b) => !b.cells && b.text
 
 // "Claim No. 247", "Dkt. No. 489" and "Mr. Weber" go on; and in "... on June 1. 4.3 The deposit" a paragraph begins
 const END =
-  /(?<=[a-z\d)\]"\u201d%]{2})(?<!\b(?:Nos?|Dkt|Mrs?|Ms|Dr|vs|Sec|Art|Exh?|Cf|Dept|Fig|Vol|Para))[.;?!](?=[*_]*\s+(?:["\u201c(*_]*[A-Z(]|\d{1,3}(?:\.\d{1,3})+\s+[A-Z]))/g;
+  /(?<=[a-z\d)\]"\u201d%]{2}|\/-)(?<!\b(?:Nos?|Dkt|Mrs?|Ms|Dr|vs|Sec|Art|Exh?|Cf|Dept|Fig|Vol|Para))[.;?!](?=[*_]*\s+(?:["\u201c(*_]*[A-Z(]|\d{1,3}(?:\.\d{1,3})+\s+[A-Z]))/g;
 /** Cuts a passage at its ends, as [from, to]. In "(Data Center $375,000; Network $87,500)" the sentence goes on. */
 export function cut(t, ends) {
   const out = [];
@@ -56,7 +57,7 @@ const NUMBER =
   /\d[\d.,]*|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter|\w+(?:teen|ty)|hundred|thousand)\b/gi;
 // the sentences of a short text end also after "in Q2." and "Total: 5?"
 export const ENDS =
-  /(?<=[\p{L}\d)\]"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
+  /(?<=[\p{L}\d)\]"\u201d%]{2}|\/-)(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
 /** The runs of up to three plain sentences in a paragraph of several, as [from, to], if they hold enough figures. */
 export function* runs(t, least) {
   const all = cut(t, ENDS).map(([from, to]) => {
@@ -97,18 +98,10 @@ export const apart = (x, y, most) => {
   // thousands for millions, but nobody is wrong by a hundred million times
   return !(r <= most) && !(Math.abs(power - Math.round(power)) < 0.0015 && power < 6.5);
 };
-const CURRENCIES = [
-  ['E', /\u20ac|EUR/i],
-  ['P', /\u00a3|GBP/i],
-  ['R', /\u20b9|Rs|INR/i],
-  ['C', /C\$|CAD/i],
-  ['A', /A\$|AUD/i],
-  ['F', /CHF/i],
-  ['Y', /\u00a5|JPY|CNY|RMB/i]
-];
-export const currency = (q) => CURRENCIES.find(([, re]) => re.test(q.raw))?.[0] ?? '$';
 /** True when the amounts among some figures are in one currency. */
-export const oneCurrency = (list) => new Set(list.filter((q) => q.kind === 'money').map(currency)).size < 2;
+export const oneCurrency = (list) =>
+  new Set(list.filter((q) => q.kind === 'money').map((q) => currencyOf(q.raw) ?? 'USD')).size <
+  2;
 
 /** What the figures of a formula give as they are printed, without the room that rounding leaves. */
 export const calculate = (formula, parts) =>
@@ -122,8 +115,11 @@ export const known = (tally, file, b, q) => !!tally.known?.has(place(file, b, q)
 /** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
 export const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
 
-/** Builds a doubt that `stated` ought to be the formula of other figures, of the same passage or of others. */
-export function sum(file, b, stated, formula, parts, whole, premise) {
+/**
+ * Builds a doubt that `stated` ought to be the formula of other figures, of the same passage or of others. A percentage
+ * may be a rounded result, unless it is the `rate` of a fee or a tax.
+ */
+export function sum(file, b, stated, formula, parts, whole, premise, rate = false) {
   const all = Object.entries({ a: stated, ...parts }).map(([name, q]) => ({ name, block: b, ...q }));
   const blocks = [...new Set(all.map((q) => q.block))].sort((x, y) => file.blocks.indexOf(x) - file.blocks.indexOf(y));
   const figures = {};
@@ -142,23 +138,23 @@ export function sum(file, b, stated, formula, parts, whole, premise) {
   });
   const value = calculate(formula, parts);
   const working = formula
-    .replace(/[a-z]/g, (n) => inDigits(parts[n]))
     .replace(/\*/g, ' \u00d7 ')
-    .replace(/(?<=\S)([-+/])(?=\S)/g, ' $1 ');
+    .replace(/(?<=\S)([-+/])(?=\S)/g, ' $1 ')
+    .replace(/[a-z]/g, (n) => inDigits(parts[n]));
   // "$2 million" may be any amount that rounds to it. In a text of a few sentences it is two million, and five miles
   // are five miles in every plain sentence.
   const room = evaluate(formula, parts);
   const counted = () =>
-    all.every((q) => Number.isInteger(q.value) && !q.scale && !/\.\d/.test(q.raw)) &&
+    all.every((q) => q.kind === 'percent' ? rate : Number.isInteger(q.value) && !q.scale && !/\.\d/.test(q.raw)) &&
     blocks.every((x) => plain(x.text));
   const exact = room.lo <= stated.hi && stated.lo <= room.hi && (brief(file) || counted());
   const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
   return {
     rule: 'formula',
     weight: 82,
-    title: `${working} is ${show(value, stated.kind)}, not ${stated.raw.trim()}`,
+    title: `${working} is ${show(value, stated.kind, stated.raw)}, not ${stated.raw.trim()}`,
     exhibits,
-    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }) },
+    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }), ...(exact && rate && { rate }) },
     premise: rounded ? `${premise.replace(/\.$/, '')}, and none of them is rounded.` : premise,
     ask: 'Which of these figures is wrong?'
   };

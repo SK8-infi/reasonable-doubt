@@ -1,14 +1,14 @@
 // Checks on figures inside one passage. None of them needs AI, and none needs an assumption about what the parties
 // meant.
 import { WORDS, DASH, wordsToNumber, nearNumberWord } from '../words.js';
-import { quantities, upTo } from '../quantity.js';
+import { quantities, upTo, SCALE } from '../quantity.js';
+import { SIGN, SPELT, DONE, currencyOf } from '../currency.js';
 import { excerpt } from '../excerpt.js';
 
-const CUR = '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|\\$|€|£|¥|₹|Rs\\.?\\s?|(?:USD|EUR|GBP|INR)\\s?)?';
 const UNIT =
-  '(?:per\\s?cent|percentage\\s+points?|(?:united\\s+states\\s+|u\\.?s\\.?\\s+)?dollars?|pounds?(?:\\s+sterling)?|euros?|rupees|and\\s+(?:no|00|xx|zero)\\s*/\\s*(?:100|one\\s+hundred)(?:ths)?|business|calendar|consecutive|trading|working|full|additional|days?|weeks?|months?|years?|hours?|minutes?|shares?|units?)';
+  '(?:only|per\\s?cent|percentage\\s+points?|(?:united\\s+states\\s+|u\\.?s\\.?\\s+)?dollars?|pounds?(?:\\s+sterling)?|euros?|rupees|and\\s+(?:no|00|xx|zero)\\s*/\\s*(?:100|one\\s+hundred)(?:ths)?|business|calendar|consecutive|trading|working|full|additional|days?|weeks?|months?|years?|hours?|minutes?|shares?|units?)';
 const PAIR = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?<w>${WORDS})(?<of>\\s+of\\s+(?:one|1)(?=\\s+per\\s?cent))?(?<u>(?:(?:\\s+|\\s*${DASH}\\s*)${UNIT}){0,4})\\s*\\(\\s*(?<d>${CUR}\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:%|per\\s?cent|thousand|million|billion|crore|lakh))?)(?:st|nd|rd|th)?(?<u2>(?:[\\s-]*${UNIT}){0,3})\\s*\\)`,
+  `(?<![\\p{L}\\p{N}])(?<w>${WORDS})(?<of>\\s+of\\s+(?:one|1)(?=\\s+per\\s?cent))?(?<u>(?:(?:\\s+|\\s*${DASH}\\s*)${UNIT}){0,4})\\s*\\(\\s*(?<d>${SIGN}?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:%|per\\s?cent|${SPELT}))?)${DONE}?(?:st|nd|rd|th)?(?<u2>(?:[\\s-]*${UNIT}){0,3})\\s*\\)`,
   'giu'
 );
 
@@ -68,7 +68,7 @@ export function* wordsAgainstDigits(file, files, tally) {
       // "100,000 shares a year for three years (300,000 shares)"
       if (time(u) && m.groups.u2?.trim() && !time(m.groups.u2)) continue;
       // "in five to seven years ($1,800,000)"
-      if ((time(u) || /\b(?:shares?|units?)\b/i.test(u)) && /[$€£¥₹]|\b(?:USD|EUR|GBP|INR|Rs)\b/i.test(d)) continue;
+      if ((time(u) || /\b(?:shares?|units?)\b/i.test(u)) && currencyOf(d)) continue;
       // In a markup the number may begin before the struck-out text: "Two Hundred ~~Twelve Thousand ($212,000)~~
       // Forty-Two Thousand ($242,000)".
       const lead = before
@@ -115,7 +115,7 @@ export function* wordsAgainstDigits(file, files, tally) {
       if (
         /^(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)$/i.test(w) &&
         !/per\s?cent/i.test(u) &&
-        /[$€£¥₹]|\b(?:USD|EUR|GBP|INR|Rs)\b|\d{4}|\d\.\d|%/i.test(d)
+        (currencyOf(d) || /\d{4}|\d\.\d|%/.test(d))
       )
         continue;
       if (/^(?:19|20)\d\d$/.test(d.trim()) && !(wordsToNumber(w) >= 1000)) continue; // "the first year (2025)"
@@ -125,11 +125,8 @@ export function* wordsAgainstDigits(file, files, tally) {
         ? 10 ** -(d.match(/\.(\d+)/)?.[1].length ?? 0)
         : 10 ** -(d.match(/\.(\d+)/)?.[1].length ?? 9) / 2;
       const digits =
-        Number(d.replace(/[^\d.]/g, '')) *
-        (
-          { thousand: 1e3, million: 1e6, billion: 1e9, crore: 1e7, lakh: 1e5 }[/[a-z]+$/i.exec(d)?.[0].toLowerCase()] ??
-          1
-        );
+        Number(/\d[\d,]*(?:\.\d+)?/.exec(d)[0].replace(/,/g, '')) *
+        (SCALE[/\d\s?([a-z]+)$/i.exec(d)?.[1].toLowerCase()] ?? 1);
       // "750.000" as written in much of Europe
       if (/^\D*\d{1,3}(?:\.\d{3})+$/.test(d.trim()) && Math.abs(said - Number(d.replace(/\D/g, ''))) < 0.5) {
         tally.words++;

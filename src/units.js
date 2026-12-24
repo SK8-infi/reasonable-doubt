@@ -4,6 +4,7 @@
 // Meant for a few plain sentences. `measured` reads its figures, each with its unit and with what the words beside
 // it call it: a total, a result, or what is left. `working` looks for the one way in which others lead to a figure.
 import { quantities, readQuantity, asides } from './quantity.js';
+import { flat } from './currency.js';
 import { WORDS } from './words.js';
 import { namedDays } from './named-days.js';
 
@@ -128,6 +129,11 @@ const SPREAD =
 const INTEREST = /\b(?:APR|APY|rate|interest|yield|coupon)\b/i;
 const LIMIT =
   /\b(?:within|after|in|net|every|before|for\s+at\s+least|at\s+least|no\s+more\s+than|up\s+to|those|these|next|last|first)\s*(?:the\s+(?:first|next|last)\s+)?$/i;
+// the last one in "In addition to the salary, the monthly rent is $2,000"
+const PAY = /^[^]*\b(rent|salar|wage|stipend|retainer)(?:y|ies|s)?\b/i;
+// what may make a year cost more or less than twelve months
+const CHANGES =
+  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*|promo\w*|introductory|special\s+(?:\w+\s+)?(?:offer|price|rate|rent|salary|fee|deal)|reduced|teaser|upfront|(?:in\s+)?advance|early)\b/i;
 const TIMES = /^\s*(?:times|x|\u00d7)\b/i;
 const ORDINAL = /^(?:first|second|third|half|quarter|\p{L}+(?:th|st|nd|rd))$/iu;
 
@@ -224,8 +230,9 @@ export function clock(t, x) {
 }
 
 /** Every figure of a passage with its unit, what it is counted for, and what the words beside it call it. */
-export function measured(t) {
-  const list = figures(t).map((q) => {
+export function measured(source) {
+  const t = flat(source);
+  const list = figures(source).map((q) => {
     const before = t.slice(Math.max(0, q.start - 90), q.start);
     const sentence = before.replace(/^[^]*[.!?;]\s+(?=\p{Lu})/u, '');
     const after = t.slice(q.end, q.end + 70);
@@ -245,6 +252,7 @@ export function measured(t) {
       each,
       rough: q.rough && !(time && SPREAD.test(before)),
       interest: kind === 'percent' && INTEREST.test(sentence + after.slice(0, 20)),
+      wage: kind === 'money' ? PAY.exec(sentence)?.[1].toLowerCase() : undefined,
       ...cues(t, before, sentence, after, time),
       per: per(kind, sentence, after, run)
     };
@@ -440,7 +448,9 @@ export function working(x, others, between, words) {
   }
   if (terms.length === 1) {
     if (t.product) return same(t) && says ? found(t.write(), 'The figures belong to one calculation.') : null;
-    if (!(x.equals || x.so)) return null;
+    // "The rent is $2,000 per month. The yearly rent is $26,000."
+    const twin = x.named && x.wage && x.wage === t.wage && !CHANGES.test(words);
+    if (!(x.equals || x.so || twin)) return null;
     // "$2,000 a month, or $26,000 a year"
     const byTime = [t, x].every((q) => Object.values(TIME).includes(q.per)) && alike(t, x) && change(t.per, x.per);
     if (byTime) {

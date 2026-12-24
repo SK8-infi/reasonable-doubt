@@ -2,6 +2,7 @@
 // "24 months x $5,000, for a total of $120,000". The kernel uses this file. It reports a working as wrong only when it
 // could read all of it and no harmless reading explains the difference.
 import { quantities, show, upTo, asides } from './quantity.js';
+import { SIGN as MONEY, currencyOf, flat } from './currency.js';
 
 const EQUALS =
   '=|\\u2248|(?:,\\s*)?\\b(?:which\\s+)?(?:equals|totals|totall?ing|is\\s+equal\\s+to)\\b|(?:,\\s*)?\\bfor\\s+an?\\s+(?:grand\\s+)?(?:total|aggregate)\\s+of\\b';
@@ -59,20 +60,10 @@ const SCALES = [100, 1e3, 1e6, 1e9];
  * dollars.
  */
 const CODES = '(?:USD|EUR|GBP|INR|CHF|CAD|AUD|NZD|HKD|SGD|JPY|CNY|RMB|MXN|BRL|ZAR)';
-const SIGNS = [
-  [/^(?:US\$|U\.S\.|USD|\$)/i, 'USD'],
-  [/^(?:C\$|CAD)/i, 'CAD'],
-  [/^(?:A\$|AUD)/i, 'AUD'],
-  [/^(?:\u20ac|EUR)/i, 'EUR'],
-  [/^(?:\u00a3|GBP)/i, 'GBP'],
-  [/^(?:\u20b9|Rs|INR)/i, 'INR']
-];
-const currency = (q) =>
-  q.kind === 'money'
-    ? q.code ?? SIGNS.find(([re]) => re.test(q.raw.trim()))?.[1] ?? q.raw.replace(/[\d\s].*$/s, '')
-    : null;
+const currency = (q) => q.kind === 'money' ? q.code ?? currencyOf(q.raw) ?? q.raw.replace(/[\d\s].*$/s, '') : null;
 const isYear = (q) => q.kind === 'number' && q.value >= 1900 && q.value <= 2100 && !/[.,]/.test(q.raw);
 
+const FACTOR = new RegExp(`^\\s*\\(?\\s*${MONEY}?\\d`, 'i');
 /** Figures as arithmetic uses them. A minus before a figure is read as a sign, and "5,500 x" is a number and a sign. */
 function figures(text) {
   const aside = asides(text);
@@ -88,14 +79,14 @@ function figures(text) {
     if (
       sign &&
       (
-        /^\s*\(?\s*[$\u20ac\u00a3\u20b9\d]/.test(text.slice(q.end)) ||
+        FACTOR.test(text.slice(q.end, q.end + 20)) ||
         (/\u00d7$/.test(q.raw) && /^\s*\(?\s*\p{L}/u.test(text.slice(q.end)))
       )
     )
       Object.assign(out, {
         raw: q.raw.slice(0, -sign[0].length),
         end: q.end - sign[0].length,
-        kind: /[$\u20ac\u00a3\u00a5\u20b9]/.test(q.raw) ? 'money' : 'number'
+        kind: currencyOf(q.raw) ? 'money' : 'number'
       });
     // A whole number of things is exact. A price or a rate may have been rounded.
     // "52.0M" is rounded
@@ -176,14 +167,15 @@ export const unwrap = (s) =>
 
 /** Every working the text writes out, as { start, end, stated, parts, ok, shown }. */
 export function equations(source) {
-  const text = unwrap(source);
+  const clean = unwrap(source);
+  const text = flat(clean);
   if (
     !/[=+*\u00d7\u00f7\u2248]|\s[xX/\u2212\u2013-]\s|\b(?:plus|times|minus|less|multiplied|divided|equals|totall?ing|(?:total|aggregate) of)\b/.test(
       text
     )
   )
     return [];
-  const q = figures(text);
+  const q = figures(text).map((x) => ({ ...x, raw: clean.slice(x.start, x.end) }));
   const out = [];
   let linked = -1; // the last figure that a sign joined to the one before it
   for (let i = 0; i < q.length;) {
@@ -564,7 +556,7 @@ export function equations(source) {
     // the figure as it is printed
     const whole = (x) => {
       const m = /^\S*?\\text\{[^{}]*\}/.exec(source.slice(x.start, x.end + 12));
-      return m && m[0].length > x.end - x.start && text.slice(x.start, x.end) !== source.slice(x.start, x.end)
+      return m && m[0].length > x.end - x.start && clean.slice(x.start, x.end) !== source.slice(x.start, x.end)
         ? { ...x, end: x.start + m[0].length }
         : x;
     };
@@ -576,7 +568,7 @@ export function equations(source) {
       ok: !!ok,
       value: mid,
       share: gap / size,
-      shown: `${shown} = ${show(mid, value.kind === 'share' ? stated.kind : value.kind)}, not ${stated.raw.trim()}`
+      shown: `${shown} = ${show(mid, value.kind === 'share' ? stated.kind : value.kind, stated.raw)}, not ${stated.raw.trim()}`
     });
   }
 }

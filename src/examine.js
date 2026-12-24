@@ -2,6 +2,7 @@
 import { verify } from './kernel.js';
 import { quantities, figuresOf } from './quantity.js';
 import { wordsAgainstDigits, sharesInWords, impossibleRanges } from './checks/figures.js';
+import { digitsInWords } from './checks/in-words.js';
 import { tableArithmetic } from './checks/tables.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
 import { wholeAndParts, moreThanAll } from './checks/parts.js';
@@ -17,6 +18,7 @@ import { alteredQuotes } from './checks/quotes.js';
 
 export const CHECKS = {
   wordsAgainstDigits,
+  digitsInWords,
   sharesInWords,
   impossibleRanges,
   tableArithmetic,

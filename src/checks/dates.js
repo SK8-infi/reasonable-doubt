@@ -3,6 +3,7 @@ import { quantities, fromDay, showDate, upTo, DATE } from '../quantity.js';
 import { shift } from '../calendar.js';
 import { chosen } from '../deadline.js';
 import { WORDS, wordsToNumber } from '../words.js';
+import { SIGN } from '../currency.js';
 import { excerpt } from '../excerpt.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -21,7 +22,7 @@ const MONTH_DAY = new RegExp(
   'g'
 );
 const DAY_MONTH = new RegExp(
-  `(?<![\\d/.,$€£₹-]|(?:vol|no|pp?|page|issue)\\.?\\s)\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:day\\s+of\\s+)?(${MONTH})(?:,?\\s+((?:19|20)\\d\\d))?\\b(?!\\s+\\d{1,2},)`,
+  `(?<![\\d/.,-]|${SIGN}|(?:vol|no|pp?|page|issue)\\.?\\s)\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:day\\s+of\\s+)?(${MONTH})(?:,?\\s+((?:19|20)\\d\\d))?\\b(?!\\s+\\d{1,2},)`,
   'gi'
 );
 const MOST = { February: 29, April: 30, June: 30, September: 30, November: 30 };

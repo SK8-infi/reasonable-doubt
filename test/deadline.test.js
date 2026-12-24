@@ -6,6 +6,7 @@ import { day, showDate } from '../src/quantity.js';
 import { examine } from '../src/examine.js';
 import { fromText } from '../src/index.js';
 import { verify } from '../src/kernel.js';
+import { titles } from './sentences.js';
 
 const wrong = (t) => deadlines(t).filter((e) => !e.ok || e.holiday).map((e) => e.title);
 test('the calendar', () => {
@@ -108,6 +109,26 @@ test('dates that are right, rounded or about something else are left alone', () 
     'The parties met on March 1, 2025. Within 30 days of June 5, 2025 they met again.'
   ])
     assert.deepEqual(wrong(text), [], text);
+});
+test('a date in a clause of its own does not end a period, the last day does', () => {
+  const period = 'The premiums are paid for ten weeks from September 1, 2001';
+  assert.deepEqual(
+    titles(`${period} and the employee shall be given the forms prior to November 1, 2001.`),
+    [],
+    'from a contract of 2001'
+  );
+  for (const end of [
+    'and end on November 1, 2001.',
+    'and it shall end on November 1, 2001.',
+    'and the final day shall be November 1, 2001.',
+    'and the term’s final day shall be no later than November 1, 2001.',
+    'and the term will end no later than November 1, 2001.'
+  ])
+    assert.deepEqual(
+      titles(`${period} ${end}`),
+      ['10 weeks after 1 September 2001 is 10 November 2001, not 1 November 2001'],
+      end
+    );
 });
 test('the kernel counts again and accepts no other dates', () => {
   const text = 'Proposals must arrive no later than December 8, 2025 (120 calendar days prior to April 10, 2026).';

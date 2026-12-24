@@ -1,4 +1,5 @@
 import { scan, tidy } from './xml.js';
+import { SIGN, DONE } from '../currency.js';
 
 const BLOCK = new Set(
   'p div li h1 h2 h3 h4 h5 h6 blockquote center dd dt pre section article header footer ul ol hr body title'.split(' ')
@@ -8,8 +9,8 @@ export const LABEL =
   /^(?:[-•·*o§–—]|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-z]{1,2}|[ivxlc]{1,6})[)\].]{0,2}|(?:section|article|clause)\s+[\dIVXLC.]+)$/i;
 
 // "$" and "(" stand before the amount in the next cell. A lone "-" and "$-" are amounts of nothing.
-const PREFIX = /^(?:[(-]*(?:(?:US|C|CDN|A|AU|HK|S)?\$|[€£₹¥]|USD|EUR|GBP|INR)\s?\(?|\()$/;
-const FIGURE = /^[\s([]*(?:[A-Z]{1,3}\s?)?[$€£₹¥]?\s*[(-]?\s*[$€£₹¥]?\s*\.?\d[\d,.\s]*[%)\]\s]*(?:\(\w\))?$/;
+const PREFIX = new RegExp(`^(?:[(-]*${SIGN}\\(?|\\()$`);
+const FIGURE = new RegExp(`^[\\s([]*(?:[A-Z]{1,3}\\s?)?${SIGN}?\\s*[(-]?\\s*${SIGN}?\\s*\\.?\\d[\\d,.\\s]*[%)\\]\\s]*${DONE}?(?:\\(\\w\\))?$`);
 /**
  * Puts the cells of a table under each other. Pages leave cells empty and let others span several columns, and "$"
  * often has a cell of its own. Figures belong to one column when their places overlap, and all other cells join the
