@@ -22,3 +22,17 @@ test('a contract that comes as a single paragraph is read nearly as fast as one 
   const one = time(' ');
   assert.ok(one < 1000 + 30 * many, `${one} ms for one paragraph, ${many} ms for many`);
 });
+
+test('a list of loans without line breaks takes no longer than its length asks for', () => {
+  // Some filings list thousands of loans one behind the other, without a full stop in between.
+  const loan = (i) => `${100000 + i} 1 360 2 $${(i % 900) + 100},250.00 6.875% 3 80.00% 4 180`;
+  const time = (n) => {
+    const file = fromText('loans.txt', Array.from({ length: n }, (_, i) => loan(i)).join(' '));
+    const start = performance.now();
+    examine([file]);
+    return Math.round(performance.now() - start);
+  };
+  time(200); // the first run is always slow
+  const [short, long] = [time(1000), time(8000)];
+  assert.ok(long < 1000 + 20 * short, `${short} ms for 1,000 loans, ${long} ms for 8,000`);
+});

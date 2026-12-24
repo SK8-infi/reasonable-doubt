@@ -88,6 +88,7 @@ export function readTable(file, rows) {
       g.fill(null);
   }
   const textAt = (r, c) => rows[r].cells[c]?.text ?? '';
+  const words = rows.map(() => []);
   const heads = range(0, width).map((c) => textAt(0, c));
   const middle = heads.some((h) => /\b(?:mean|median|average|avg)\b/i.test(h));
   const t = {
@@ -96,6 +97,8 @@ export function readTable(file, rows) {
     grid,
     width,
     textAt,
+    // the same without capitals and outer spaces, kept because every subtotal looks through all names
+    wordsAt: (r, c) => (words[r][c] ??= textAt(r, c).trim().toLowerCase()),
     // Columns of statistics, such as "Low | Median | High", have no totals.
     statistic: heads.map(
       (h) =>
@@ -157,6 +160,7 @@ export function readTable(file, rows) {
 /** Builds the proposal: the stated figure is "a", the figures it is compared with are b, c, d... */
 export function proposal(t, [r, c], parts, formula, rest) {
   const used = [...new Set([r, ...parts.map((p) => p[0])])];
+  const place = new Map(used.map((y, i) => [y, i]));
   const figures = {};
   const exhibits = used.map((y) => ({ file: t.file.name, at: t.rows[y].at, quote: t.rows[y].text, mark: [] }));
   [[r, c], ...parts].forEach(([y, x], i) => {
@@ -164,7 +168,7 @@ export function proposal(t, [r, c], parts, formula, rest) {
     const raw = t.grid[y][x].raw.trim();
     const before = t.rows[y].cells.slice(0, x).map((k) => k?.text ?? '').join(' | ');
     const nth = quantities(before, { table: true }).filter((q) => q.raw.trim() === raw).length;
-    const exhibit = used.indexOf(y);
+    const exhibit = place.get(y);
     const at = quantities(t.rows[y].text, { table: true }).filter((q) => q.raw.trim() === raw)[nth];
     figures[letter(i)] = { exhibit, raw, ...(nth && { nth }) };
     if (at) exhibits[exhibit].mark.push([at.start, at.end]);

@@ -13,6 +13,7 @@ const CHOICE = [
 const DEDUCTED =
   /\b(?:less|treasury|accumulated|contra|deduct\w*|discount|allowance|depreciation|amorti[sz]ation|reduction|credit)\b/i;
 const MAX_GROUPS = 8;
+const MAX_GROUP = 2000; // the most lines a breakdown may have
 // "Number of investments: 14" is no line of a sum of money, and "Selected items" are not all the items.
 const COUNTED =
   /^\W*(?:number|no\.|nos\.|#|count|average|avg|median|vintage|years?|rate|ratio|term(?!\s+(?:loans?|debts?|notes?|facilit\w*|credits?)\b)|duration|tenor|multiple|age)\b(?!\s*\d)/i;
@@ -40,7 +41,7 @@ function repeated(values) {
       let sum = 0;
       let size = 0;
       let n = 0;
-      for (let k = i + step; k >= 0 && k < values.length; k += step) {
+      for (let k = i + step; k >= 0 && k < values.length && Math.abs(k - i) <= MAX_GROUP; k += step) {
         sum += values[k].value;
         size += Math.abs(values[k].value);
         if (values[k].value) n++;
@@ -83,36 +84,35 @@ export function withoutBreakdown(t, c, parts, total) {
     return outer;
   const v = parts.map(([y]) => t.grid[y][c]);
   const digits = (q) => q.raw.replace(/\D/g, '').replace(/^0+|0+$/g, '').length;
-  const drop = new Set();
   const heads = [];
+  const taken = new Set();
   for (const step of [1, -1])
     for (let i = 0; i < v.length; i++) {
-      if (!v[i].value || drop.has(i) || heads.some((h) => h.i === i)) continue;
-      const own = [];
+      if (!v[i].value || taken.has(i)) continue;
       let sum = 0;
-      for (let k = i + step; k >= 0 && k < v.length && !drop.has(k) && !heads.some((h) => h.i === k); k += step) {
+      let n = 0;
+      for (let k = i + step; k >= 0 && k < v.length && !taken.has(k) && Math.abs(k - i) <= MAX_GROUP; k += step) {
         sum += v[k].value;
-        own.push(k);
-        if (
-          own.filter((n) => v[n].value).length > 1 &&
-          Math.abs(sum - v[i].value) <= 1e-9 * Math.abs(sum) + (v[i].hi - v[i].lo) / 2
-        ) {
+        if (v[k].value) n++;
+        if (n > 1 && Math.abs(sum - v[i].value) <= 1e-9 * Math.abs(sum) + (v[i].hi - v[i].lo) / 2) {
+          const own = range(0, Math.abs(k - i)).map((x) => i + step * (x + 1));
           heads.push({ i, own });
-          for (const n of own) drop.add(n);
+          for (const x of [i, ...own]) taken.add(x);
           break;
         }
       }
     }
-  const all = heads.length > 1 && heads.length + drop.size === v.length;
+  const all = heads.length > 1 && taken.size === v.length;
   const words = (n) => t.name(parts[n][0]).toLowerCase().match(/\p{L}{5,}/gu) ?? [];
   const named = (h) => h.own.every((n) => words(n).some((w) => words(h.i).includes(w)));
   const sure = all ? heads : heads.filter((h) => v.length ** 2 <= 10 ** (digits(v[h.i]) - 1) || named(h));
   const gone = new Set(sure.flatMap((h) => h.own));
   // the subtotal of a single line repeats it
+  let above = -1;
   if (gone.size)
     v.forEach((q, n) => {
-      const p = v.findLastIndex((x, k) => k < n && x.value);
-      if (p >= 0 && q.value === v[p].value && !gone.has(n) && !gone.has(p)) gone.add(n);
+      if (above >= 0 && q.value === v[above].value && !gone.has(n) && !gone.has(above)) gone.add(n);
+      if (q.value) above = n;
     });
   const kept = parts.filter((_, n) => !gone.has(n));
   // it has to bring the sum closer to the total
@@ -238,8 +238,7 @@ export function totalExplained(t, r, c, { parts, sum, memo = [], off = [], befor
   const uneven = parts.filter(([y]) => cells(y) !== cells(parts[0][0])).length;
   const same = t.grid[r].some((q, k) => k !== c && q?.kind === total.kind && near(q.value, sum.value));
   if (same && cells(r) !== cells(parts[0][0])) return 'the row of totals stands under the wrong columns';
-  const counts = parts.map(([y]) => cells(y));
-  const usual = counts.sort((a, b) => counts.filter((n) => n === b).length - counts.filter((n) => n === a).length)[0];
+  const usual = commonest(parts.map(([y]) => cells(y)));
   const figures = t.grid[r].filter(Boolean).length;
   if (!t.agrees && figures > 1 && (cells(r) < usual || underNumbers(t, r, parts)))
     return 'the row of totals has a cell less than its lines, so it stands under the wrong columns';
@@ -292,6 +291,14 @@ export function totalExplained(t, r, c, { parts, sum, memo = [], off = [], befor
   return null;
 }
 
+/** The value that occurs most often, and of several the one that comes first. */
+function commonest(list) {
+  const count = new Map();
+  for (const x of list) count.set(x, (count.get(x) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  return list.find((x) => count.get(x) === most);
+}
+
 /** "Total Shares Purchased" over a list in which one column says "Buy" and "Sell". */
 function bothWays(t, r, c, parts) {
   const ways = [
@@ -310,9 +317,8 @@ function bothWays(t, r, c, parts) {
  */
 function fromEarlier(t, r, c, parts, total) {
   const first = Math.min(...parts.map(([y]) => y));
-  const earlier = range(0, r)
-    .filter((y) => t.grid[y][c]?.value && t.isTotal(y, c) && !parts.some(([p]) => p === y))
-    .slice(-4);
+  const mine = new Set(parts.map(([y]) => y));
+  const earlier = range(0, r).filter((y) => t.grid[y][c]?.value && t.isTotal(y, c) && !mine.has(y)).slice(-4);
   const lines = [...parts.map(([y]) => y), ...range(Math.max(0, first - 3), first)]
     .filter((y) => t.grid[y][c]?.value && !earlier.includes(y))
     .slice(0, 12)
@@ -378,9 +384,7 @@ function startsAt(t) {
 function otherUnit(t, c, parts, total) {
   return range(0, t.width).some((k) => {
     const units = parts.map(([y]) => (t.grid[y][k] ? '' : t.textAt(y, k).trim()));
-    const most = units
-      .filter((u) => u && u.length <= 14)
-      .sort((a, b) => units.filter((u) => u === b).length - units.filter((u) => u === a).length)[0];
+    const most = commonest(units.filter((u) => u && u.length <= 14));
     if (k === c || !most || units.filter((u) => u === most).length < 0.6 * units.length) return false;
     const same = parts.filter((_, n) => units[n] === most);
     return same.length > 1 && same.length < parts.length && meets(add(same.map(([y]) => t.grid[y][c])), total);

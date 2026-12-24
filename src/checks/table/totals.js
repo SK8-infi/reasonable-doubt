@@ -3,9 +3,6 @@ import { show } from '../../quantity.js';
 import { TOTAL, range, letter, meets, add, rounded, said, slipped, proposal } from './read.js';
 import { PARTIAL, totalExplained, lineExplained, withoutBreakdown, dashed } from './innocent.js';
 
-const MAX = 80;
-const MAX_NAMED = 600; // the longest list of lines a doubt may add up
-
 /**
  * "Subtotal \u2014 Rebecca Tanaka" covers the lines that carry this name, wherever they stand, and "Subtotal \u2014 all
  * FT employees (47)" the 47 lines marked "FT". "Common Stock" also covers "Common Stock (Options)". Returns those
@@ -31,7 +28,7 @@ function namesakes(t, r, c, lines) {
     /^\W*([^()|]{3,60}?)[\s\u2013\u2014:(-]+sub[-\s]?totals?\b/i.exec(s);
   const who = m?.[1].trim().toLowerCase();
   if (!who) return [];
-  const text = (y, k) => (t.grid[y][k] ? '' : t.textAt(y, k).trim().toLowerCase());
+  const text = (y, k) => (t.grid[y][k] ? '' : t.wordsAt(y, k));
   const column = range(0, t.width).find((k) => lines.some((y) => text(y, k) === who));
   const count = Number(/\((\d{1,3})\)/.exec(s)?.[1]);
   const same = column === undefined
@@ -45,7 +42,7 @@ function namesakes(t, r, c, lines) {
   const words = new Set(who.split(/[^\p{L}\p{N}]+/u));
   for (const k of range(0, t.width))
     for (const w of words) {
-      const marked = lines.filter((y) => t.textAt(y, k).trim().toLowerCase() === w);
+      const marked = lines.filter((y) => t.wordsAt(y, k) === w);
       if (marked.length === count) return marked;
     }
   return [];
@@ -118,10 +115,11 @@ export function totals(t, done, before = []) {
     const items = open.at(-1) === null ? open.slice(0, -1) : open; // a gap right above the total does not separate it
     // A subtotal counts neither the subtotal before it nor the lines of that one.
     const sub = (y) => SUBTOTAL.test(t.name(y));
+    const closed = closers.findLast((k) => sub(k.r))?.r ?? -1;
     const last = sub(r)
       ? Math.max(
           items.slice(0, -1).findLastIndex((y) => y !== null && sub(y)),
-          items.findLastIndex((y) => y !== null && closers.some((k) => sub(k.r) && y < k.r))
+          items.findLastIndex((y) => y !== null && y < closed)
         )
       : -1;
     const natural = Math.max(items.lastIndexOf(null), last < items.length - 2 ? last : -1) + 1;
@@ -146,9 +144,10 @@ export function totals(t, done, before = []) {
         : starts.set(s, (starts.get(s) ?? new Set()).add(c));
     for (const c of sumCols) {
       const total = grid[r][c];
-      const sums = [];
+      const sums = []; // for every line the list may begin with: what the lines from there on add up to
+      const lines = []; // from the total upwards, so that a long list is built only once
+      const figures = [];
       let sum = { lo: 0, hi: 0, value: 0 };
-      let parts = [];
       let mixed = false;
       for (let s = items.length - 1; s >= 0; s--) {
         let stop = false;
@@ -161,18 +160,20 @@ export function totals(t, done, before = []) {
             }
             if (isLine(y, c, total)) {
               sum = add([sum, grid[y][c]]);
-              parts = [[y, c], ...parts];
+              lines.push([y, c]);
+              figures.push(grid[y][c]);
             } else if (grid[y][c]) mixed = true;
           }
         if (stop) break;
-        sums[s] = { sum, parts, mixed };
+        const size = lines.length;
+        sums[s] = { sum, size, mixed };
         // One line that equals the total says something only when it stands right above it.
         if (
-          (parts.length > 1 || (parts.length && s === items.length - 1)) &&
+          (size > 1 || (size && s === items.length - 1)) &&
           (
             meets(sum, total) ||
             meets({ lo: -sum.hi, hi: -sum.lo }, total) ||
-            (parts.length > 1 && rounded(total, sum, parts.map(([y]) => grid[y][c])))
+            (size > 1 && rounded(total, sum, figures))
           )
         )
           vote(s, c, sum);
@@ -207,7 +208,7 @@ export function totals(t, done, before = []) {
           break;
         }
       }
-      columns.push({ c, total, sums });
+      columns.push({ c, total, sums, lines });
     }
     const best = [...starts].sort(
       (a, b) => b[1].size - a[1].size || Math.abs(a[0] - natural) - Math.abs(b[0] - natural)
@@ -239,7 +240,7 @@ export function totals(t, done, before = []) {
           const sum = add(parts.map(([y]) => grid[y][c]));
           const gap = sum.value - total.value;
           const share = Math.abs(gap / total.value);
-          if (parts.length < 2 || parts.length > MAX_NAMED || total.kind === 'percent') continue;
+          if (parts.length < 2 || total.kind === 'percent') continue;
           if (matched(c) || meets(sum, total) || rounded(total, sum, parts.map(([y]) => grid[y][c]))) {
             t.tally.sums++;
             confirmed++;
@@ -260,8 +261,9 @@ export function totals(t, done, before = []) {
         }
         if (wrong.length) found.push({ r, agree: 1, wrong, simple: true, named: true });
         // The lines this subtotal covers are done with. A total below adds up the subtotals.
+        const covered = new Set(own);
         open = own.length > 1
-          ? open.filter((y) => !own.includes(y))
+          ? open.filter((y) => !covered.has(y))
           : SUBTOTAL.test(t.name(r - 1))
             ? open
             : [...open, null];
@@ -277,9 +279,10 @@ export function totals(t, done, before = []) {
       rows.length;
     const under = range(r + 1, stop);
 
-    for (const { c, total, sums } of columns) {
-      let s = sums[start];
-      if (!s || s.parts.filter(([y]) => grid[y][c].value).length < 2 || s.parts.length > MAX || matched(c)) continue;
+    for (const { c, total, sums, lines: upwards } of columns) {
+      if (!sums[start] || matched(c)) continue;
+      let s = { ...sums[start], parts: upwards.slice(0, sums[start].size).reverse() };
+      if (s.parts.filter(([y]) => grid[y][c].value).length < 2) continue;
       // growth rates and margins do not add up
       if (total.kind === 'percent' && Math.abs(total.value - 1) > 0.005) continue;
       const values = s.parts.map(([y]) => grid[y][c].value);
@@ -295,6 +298,16 @@ export function totals(t, done, before = []) {
       // the total stands above its lines
       if (lower.length > 1 && range(2, lower.length + 1).some((n) => meets(add(lower.slice(0, n)), total))) continue;
       if (PARTIAL.test(t.label(r, c))) continue;
+      // A total that counts an earlier one as its lines add up, and not as it is printed, shows which figure is wrong.
+      const rounding = (s.sum.hi - s.sum.lo + total.hi - total.lo) / 2;
+      const mended = off.find(
+        (o) => o.c === c && s.parts.some(([y]) => y === o.r) && Math.abs(o.gap + s.sum.value - total.value) <= rounding
+      );
+      if (mended) {
+        mended.witness = r;
+        excuse(c, s.sum, `it fits what the lines of "${t.label(mended.r, c)}" add up to`);
+        continue;
+      }
       const why = totalExplained(t, r, c, { parts: s.parts, sum: s.sum, memo, off, before, closers });
       if (why) {
         excuse(c, s.sum, why);
@@ -311,7 +324,8 @@ export function totals(t, done, before = []) {
       }
       const gap = s.sum.value - total.value;
       const share = Math.abs(gap / total.value);
-      off.push({ c, gap });
+      const own = { r, c, gap };
+      off.push(own);
       if (share > 0.6) continue;
       const slack = (y) => grid[y][c].hi - grid[y][c].lo + total.hi - total.lo;
       const lines = plain.filter((y) => grid[y][c]);
@@ -370,6 +384,7 @@ export function totals(t, done, before = []) {
         swap: swapped(total, s.sum),
         last: stop === r + 1,
         twice: double.get(c),
+        own,
         byColumn: left !== undefined && counted(left)
       });
     }
@@ -482,7 +497,7 @@ export function totals(t, done, before = []) {
     );
     if (!known.length) return [];
     // the amount a reader knows the total by
-    const { c, total, s, gap, share, left, sign, swap, twice, byColumn } = known.sort(
+    const { c, total, s, gap, share, left, sign, swap, twice, byColumn, own } = known.sort(
       (a, b) =>
         (a.left !== undefined) - (b.left !== undefined) ||
         (a.share < 0.0005) - (b.share < 0.0005) ||
@@ -502,20 +517,23 @@ export function totals(t, done, before = []) {
       const lines = show(w.s.sum.value, w.total.kind);
       return `${heading(w.c)}${said(w.total)}, where the lines give ${lines}`;
     });
-    const hint = twice !== undefined
-      ? `The total is right only if ${named(twice)} is counted twice.`
-      : left !== undefined
-        ? `The total is right if ${named(left)} is left out. Was that intended?`
-        : sign !== undefined
-          ? `The total is right if ${named(sign)} is taken off instead of added.`
-          : swap
-            ? 'Two digits look swapped.'
-            : slip(c, s.parts, gap);
+    const hint = own?.witness !== undefined
+      ? `"${t.label(own.witness, c)}" further down fits what the lines give, so the slip is probably in this figure.`
+      : twice !== undefined
+        ? `The total is right only if ${named(twice)} is counted twice.`
+        : left !== undefined
+          ? `The total is right if ${named(left)} is left out. Was that intended?`
+          : sign !== undefined
+            ? `The total is right if ${named(sign)} is taken off instead of added.`
+            : swap
+              ? 'Two digits look swapped.'
+              : slip(c, s.parts, gap);
     return [
       {
         r,
         c,
         gap,
+        slack: (s.sum.hi - s.sum.lo + total.hi - total.lo) / 2,
         ...proposal(t, [r, c], s.parts, s.parts.map((_, i) => letter(i + 1)).join('+'), {
           title: left !== undefined
             ? `"${t.label(r, c)}" (${said(total)}) leaves out ${named(left)}`

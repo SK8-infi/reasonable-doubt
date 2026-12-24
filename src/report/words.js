@@ -67,10 +67,15 @@ export function covered({ checked: c, stats }) {
   ].filter(([n]) => n);
   const { asked = 0, failed = 0 } = stats ?? {};
   const unanswered = `${failed} of ${many(asked, 'question')}`;
+  const long = (c.unchecked ?? []).map((x) => `${x.what} in ${x.file}`);
+  const gaps = [
+    long.length && `Too long to check: ${long.join(', ')}.`,
+    failed && `The language model did not answer ${unanswered}, so it may have missed something.`
+  ];
   return {
     read: `${many(c.files, 'document')}, ${many(c.passages, 'passage')}, ${many(c.figures, 'figure')}`,
     fine: list.map(([n, one, more]) => many(n, one, more)),
-    gap: failed ? `The language model did not answer ${unanswered}, so it may have missed something.` : ''
+    gap: gaps.filter(Boolean).join(' ')
   };
 }
 /** The doubts in two groups. Slips come first; what often turns out to have a reason comes under "Worth a look". */

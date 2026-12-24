@@ -1,6 +1,6 @@
 # What changed after the last sealed test
 
-The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in the README and in [`NOTES.md`](NOTES.md) belong to the frozen engines. The engine in `src/` is v4 with these repairs, all made on 23 December 2026 after the test was over, and with [new checks for sentences in plain words](#sentences-in-plain-words-24-december-2026):
+The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in the README and in [`NOTES.md`](NOTES.md) belong to the frozen engines. The engine in `src/` is v4 with these repairs, all made on 23 December 2026 after the test was over, with [new checks for sentences in plain words](#sentences-in-plain-words-24-december-2026), and with checks for [long tables](#long-and-wide-tables-24-december-2026):
 
 | Repair | What was wrong |
 |---|---|
@@ -71,5 +71,15 @@ Then we gave it every paragraph of real papers as if somebody had typed it: 88,9
 - One thing with two figures in long papers. 926 things are stated twice or more in plain words, 839 with one figure. We read 14 of the others, and none was a sure contradiction: two loans, two licences, a limit for each claim and one for the year. So this check stays with short texts, of at most twelve paragraphs.
 - Amounts that are defined twice, 196 candidates, none real.
 - Shares of an amount that another paper of the same task names. The papers often speak of different deals.
+
+## Long and wide tables (24 December 2026)
+
+Until now a table with more than 600 rows was passed over without a word, and a total of more than 80 lines was never doubted. **These limits hold for the sealed engine too**, so its numbers leave such errors out. They were there to save time: without them a table with 4,000 rows took over a minute. The sums are now built up line by line. 4,000 rows take 0.6 seconds, and the limit is 20,000. The report names every table beyond it as not checked.
+
+In the papers of the benchmark this finds eight wrong totals more, in eight tasks. In a law firm's invoice 117 entries add up to $215,680, and the subtotal says $193,372.50. In the costs of an arbitration 303 lines add up to 3,651,470, and the grand total says 3,954,350. Tables with more than 16 columns of figures had no check of their rows either. Two rows of a trial budget are wrong. One row more looks wrong and is not, and the report lists it under "worth a look". We read all of them.
+
+In a table where a subtotal is wrong and the total below it is right, the report now says so and doubts the subtotal alone.
+
+A list without sentences, such as 8,000 loans in one single paragraph, took 20 seconds. It now takes half a second.
 
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

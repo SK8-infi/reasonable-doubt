@@ -52,7 +52,7 @@ export function terminal(r, { color = false, width = 100, all = false } = {}) {
       c('bold', `${i + 1}. ${d.title}`),
       `   ${c(GRADE[d.grade], GRADES[d.grade].label)} ${c('dim', `· ${kindOf(d)}`)}`,
       ...few.flatMap((x) => [c('dim', wrap(`${x.file}, ${x.at}`)), wrap(quote(x), '   │ ')]),
-      ...(rest ? [c('dim', `   and ${rest} lines of the same table`)] : []),
+      ...(rest ? [c('dim', `   and ${many(rest, 'line')} of the same table`)] : []),
       ...notes.filter(Boolean).map((x) => wrap(x)),
       ''
     ].join('\n');

@@ -14,12 +14,16 @@ const DIFFERENCE =
 const RELATED =
   /\b(?:net|gross|balanc|open|clos|begin|end|chang|vari|diff|delta|\u0394|vs\b|versus|compar|cumul|remain|unvest|vest|less|after|before|total|credit|debit|deduct|reduc|paid|due|outstanding|avail|draw|used|retain|withh|adjust|surplus|deficit|margin|profit|cost|revenue|income|expens|increas|decreas|excess|gain|loss|basis|proceeds|spread|headroom|cushion|hours|discount|rebate|allowance|price|rent|tax|exempt|current|prior|non-?|un)/i;
 
+const MANY = 16; // among more columns of figures, some product or difference of two always fits by luck
+const ENOUGH = 100; // rows that show whether a rule is worth following any further
+
 export function columnRules(t, done) {
   const { rows, grid, width } = t;
   const cols = range(0, width).filter((c) => grid.filter((g) => g[c]).length >= 4);
-  if (cols.length < 3 || cols.length > 16) return [];
+  if (cols.length < 3) return [];
   const broken = new Map();
-  const kind = (c) => grid.map((g) => g[c]?.kind).find(Boolean);
+  const kinds = range(0, width).map((c) => grid.find((g) => g[c])?.[c].kind);
+  const kind = (c) => kinds[c];
   const special = rows.map((x, r) => x.cells.some((k) => STATISTIC.test(k.text.slice(0, 60))));
   const titles = range(0, rows.length).findIndex((r) => grid[r].some(Boolean));
   const heads = range(0, Math.max(1, Math.min(4, titles)));
@@ -44,6 +48,7 @@ export function columnRules(t, done) {
     let good = [];
     let bad = [];
     for (let r = 0; r < rows.length; r++) {
+      if (bad.length > good.length && good.length + bad.length >= ENOUGH) return;
       const total = grid[r][k];
       const q = parts.map((c) => grid[r][c]);
       if (
@@ -121,11 +126,34 @@ export function columnRules(t, done) {
     const p = [f(a.lo, b.lo), f(a.lo, b.hi), f(a.hi, b.lo), f(a.hi, b.hi)];
     return { lo: Math.min(...p), hi: Math.max(...p), value: f(a.value, b.value) };
   };
+  // Running sums across, one table for each kind of figure. A stretch of columns that adds up to the next one in fewer
+  // than three rows is dismissed at a glance.
+  const running = new Map();
+  for (const x of new Set(cols.map(kind))) {
+    const mine = range(0, width).map((c) => cols.includes(c) && kind(c) === x);
+    running.set(
+      x,
+      grid.map((g) => {
+        let sum = { lo: 0, hi: 0 };
+        return g.map((q, c) => {
+          const before = sum;
+          if (q && mine[c]) sum = { lo: sum.lo + q.lo, hi: sum.hi + q.hi };
+          return before;
+        });
+      })
+    );
+  }
+  const hopeful = (from, k) => {
+    const fits = (s, r) => grid[r][k] && meets({ lo: s[k].lo - s[from].lo, hi: s[k].hi - s[from].hi }, grid[r][k]);
+    return running.get(kind(k)).filter(fits).length > 2;
+  };
   for (const k of cols) {
     for (let from = 0; from < k - 1; from++) {
+      if (!hopeful(from, k)) continue;
       const parts = range(from, k).filter((c) => cols.includes(c) && kind(c) === kind(k));
       if (parts.length > 1) learn(k, parts, '+', add);
     }
+    if (cols.length > MANY) continue;
     for (const i of cols)
       for (const j of cols) {
         if (i === k || j === k || i === j) continue;
