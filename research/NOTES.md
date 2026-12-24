@@ -211,6 +211,32 @@ Qwen4 35B was asked later. It thinks the longest: 15,000 to 18,000 tokens for ea
 - **What happens to a false alarm of the tool?** Nine known ones were given to the same three models. Of 27 answers, 8 passed it on as an error, 6 mentioned it and put it right, and 13 left it out. So a false alarm on the list costs something, too. Qwen4 35B put all nine right, each with the reason.
 - Code sorted the answers by two independent rules. Claude read all 66 where they disagreed, all 64 that both called "repeated", every fourth of those that both called "raised", and searched the silent ones for a doubt in other words. The answers of Qwen4 35B were sorted and read in the same way; one of the six that both rules called "repeated" had in fact raised the error. The labels are in [`whole/labels.json`](whole/labels.json), the script is `whole/ask.mjs`.
 
+## The sensor inside IRYS's own agent
+
+The [sensor for Stateful Swarms](../integrations/stateful-swarms) was tried in the agent it was made for, at its current version (`df49048`): six tasks, each run once without the sensor and once with it. One model played every role (Nemotron 3.5 Super 120B), and `max_iterations` was 3 instead of 15. A question that both runs ask got the same answer, so they differ from the moment when the sensor speaks.
+
+The rule for the tasks was fixed before the first run. The published work had repeated their error, this tool finds it as a strong doubt, and the papers have at most 200,000 characters. That leaves 13 tasks. Of these, the six with the least to read, counted in the sections of the agent's own index.
+
+| Task | The error | Without the sensor | With it |
+|---|---|---|---|
+| 3.59 | Shares: the lines give 10,000,000, the total says 10,800,000 | raised (seen in two other papers) | raised |
+| 3.10 | Penalties: the lines give $1,042,500, the total says $1,050,000 | raised | raised |
+| 4.40 | 14 leases: the lines give $13,820,000, the total says $15,800,000 | silent | **raised** |
+| 3.5 | Loans by state: the lines give $479,239,500, the total says $500,250,000 | repeated | **raised** |
+| 2.29 | "$340,000 − $187,200 = $162,800" | silent | silent |
+| 3.32 | Room revenue: the lines give $115,440,000, the total says $116,440,000 | silent | **raised** |
+| | **The reader is told** | **2 of 6** | **5 of 6** |
+
+- **The one that got lost** was on the board to the end, and the agent had added a note of its own about it. The last step, which writes the work, left it out together with the value of every property.
+- **No false alarm.** The sensor put nine contradictions on the board in these tasks, and all nine are real. The three that are not in the table: 49,320 claims whose quarters add up to 49,396, and the withdrawals on two bank statements. Without the sensor the work repeated all three. With it, it raised all three. Counted over all nine, the reader is told of 2 of 9 without the sensor and of 8 of 9 with it.
+- **The price:** 689 questions to the model without the sensor, 712 with it.
+- **The rest of the work.** The answer keys of the six tasks name 272 figures of 1,000 or more. A plain search finds 159 of them in the works without the sensor and 175 in the works with it. Task by task it goes both ways (2.29: 34 and 18, 3.32: 57 and 76), which looks like the scatter between two runs.
+- **A grading that failed.** A model (gemini-3.7-flash) was asked to grade each work against its whole answer key at once. It passed 258 of the 338 criteria for the works without the sensor and 205 for those with it. That count is worthless: 26 criteria were passed although the figure in their title does not occur in the work, 22 of them for works without the sensor. One work got all 85 criteria, and the figures of 12 of them are not in it. The grading has to be repeated with a few criteria at a time.
+- The works were read in random order, without saying which run they came from. That was only half blind, because the words of the sensor show through in some of them. So the labels were checked against a rule that a computer can apply: "raised" means that both figures stand within 300 characters of each other. It gives the same labels, for all nine.
+- **What this does not show.** Six tasks, one run each, one model: a first look and no benchmark. And the errors are ones that this tool had found. So this measures whether the agent uses what stands on its board, not how many errors it finds.
+
+All twelve works, the labels with their quotes, and the scripts are in [`agent/`](agent). `run.py` is the tidied version of the script that was used.
+
 ## Two more readers
 
 One reader can be wrong in the same way again and again. So two AI models from other makers read the same evidence, without Claude's labels, its reasons or the tool's own grade: `nemotron-3-ultra-550b-a55b` (reader 2) and `gemini-3.5-flash-lite` (reader 3). Their [rules](PROTOCOL.md#two-more-readers) and [questions](readers/questions.mjs) were fixed before they saw a case.

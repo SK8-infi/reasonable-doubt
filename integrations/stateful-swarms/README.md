@@ -30,10 +30,22 @@ It is off by default, like the other sensors. Whatever goes wrong with it is log
 
 The patch adds eleven lines in three files and changes none: `src/swarm/__init__.py` and `src/loop/__init__.py`, the two ways of running, and `src/runner.py`, which writes the finished work. It was made from commit `df49048`.
 
+## Does it help?
+
+We ran the agent on six tasks of Harvey LAB, each once without and once with the sensor (Nemotron 3.5 Super 120B in every role, `max_iterations` 3, commit `df49048`). They are the shortest of the tasks where the published run had repeated an error in the papers.
+
+| | Without the sensor | With it |
+|---|---|---|
+| The finished work tells the reader about the error | 2 of 6 | **5 of 6** |
+| Figures from the answer key that stand in the work | 159 of 272 | 175 of 272 |
+| Questions to the model | 689 | 712 |
+
+All nine contradictions that the sensor put on the board were real. Six tasks are few, and neither the full benchmark nor its grading has been run. [How it was done, and all twelve finished works](../../research/NOTES.md#the-sensor-inside-iryss-own-agent).
+
 ## Tests
 
 ```
 STATEFUL_SWARMS=<irys-stateful-swarms, with the sensor in place> python -m unittest discover -s integrations/stateful-swarms
 ```
 
-They use the project's own boards, both ways of running and its runner, and call no model. GitHub runs them on every change, inside the project at the commit above. We have not measured what the sensor does for the score of the benchmark.
+They use the project's own boards, both ways of running and its runner, and call no model. GitHub runs them on every change, inside the project at the commit above.

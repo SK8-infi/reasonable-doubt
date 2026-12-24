@@ -183,7 +183,7 @@ const files = await Promise.all(paths.map(async (p) => read(p, await readFile(p)
 const { doubts, draft, checked } = await doubt(files, { draft: await read('memo.docx', bytes) });
 ```
 
-**In IRYS Stateful Swarms.** [A sensor](integrations/stateful-swarms) puts proven contradictions on the swarm's blackboard before its first working round, and checks the finished work at the end. Stateful Swarms already has plain code that checks whether a value *made it* into the memo. This one checks whether the value was *right*. With [Blackboard MCP](integrations/blackboard-mcp) no code is needed: the doubts become open signals, and the board does not converge until they are settled.
+**In IRYS Stateful Swarms.** [A sensor](integrations/stateful-swarms) puts proven contradictions on the swarm's blackboard before its first working round, and checks the finished work at the end. Stateful Swarms already has plain code that checks whether a value *made it* into the memo. This one checks whether the value was *right*. In a [first test](research/NOTES.md#the-sensor-inside-iryss-own-agent) on six tasks, the agent told its reader about the known error in 2 without the sensor and in 5 with it. With [Blackboard MCP](integrations/blackboard-mcp) no code is needed: the doubts become open signals, and the board does not converge until they are settled.
 
 **With a language model, if you want.** `--model gemini:gemini-3.5-flash-lite`, or `ollama:` for a model on your own computer. It proposes gaps, vague terms and conflicts of meaning, and the kernel throws out what does not hold. This part is new and has not been through a sealed test.
 
