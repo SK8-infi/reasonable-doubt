@@ -7,9 +7,10 @@ import { writtenOut, sentenceArithmetic } from './checks/prose.js';
 import { wholeAndParts, moreThanAll } from './checks/parts.js';
 import { relatedFigures, sharesOfNamed } from './checks/relations.js';
 import { twoFigures } from './checks/twice.js';
-import { briefSums, briefParts, briefShares } from './checks/brief.js';
+import { plainParts, plainShares } from './checks/plain.js';
+import { plainResults } from './checks/results.js';
 import { calendar, termLength, backwards } from './checks/dates.js';
-import { countedDays, countedFromNames, briefDays } from './checks/deadlines.js';
+import { countedDays, countedFromNames, plainDays } from './checks/deadlines.js';
 import { deadReferences, missingAttachments, doubleDefinitions, leftovers } from './checks/structure.js';
 import { legalForms, spellings } from './checks/names.js';
 import { alteredQuotes } from './checks/quotes.js';
@@ -26,12 +27,12 @@ export const CHECKS = {
   relatedFigures,
   sharesOfNamed,
   twoFigures,
-  briefSums,
-  briefParts,
-  briefShares,
+  plainResults,
+  plainParts,
+  plainShares,
   countedDays,
   countedFromNames,
-  briefDays,
+  plainDays,
   calendar,
   termLength,
   backwards,

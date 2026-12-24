@@ -2,7 +2,7 @@
 import { figuresOf, show } from '../quantity.js';
 import { excerpt } from '../excerpt.js';
 import { amounts } from '../amounts.js';
-import { brief, sentences, bySentence, near, apart, sum, remember } from './passage.js';
+import { brief, plain, sentences, bySentence, near, apart, sum, remember } from './passage.js';
 import { relations } from './forms.js';
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
@@ -17,7 +17,7 @@ export function* relatedFigures(file, files, tally) {
       const s = b.text.slice(from, to);
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
-      for (const r of relations(s, short)) {
+      for (const r of relations(s, short || plain(s))) {
         const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
         if (r.ok) {
           remember(tally, file, b, at(r.stated));

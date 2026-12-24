@@ -3,7 +3,7 @@
 import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
 import {
-  brief, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
+  brief, plain, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
 } from './passage.js';
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
@@ -161,10 +161,10 @@ const APART = /\b(?:which|turn|together|from|down|directly|indirectly|class|seri
 
 /** "Ann owns 60% and Bob owns 50% of the company": the shares of one whole come to more than all of it. */
 export function* moreThanAll(file, files, tally) {
-  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells || figuresOf(b).filter((x) => x.kind === 'percent').length < 2) continue;
     for (const [from, to] of sentences(b.text)) {
+      const short = brief(file) || plain(b.text.slice(from, to));
       const { words: all, figures } = skeleton(b.text.slice(from, to));
       const words = short ? all.replace(/,? (?:so|together|giving|which means)\b[^<]*$/i, '') : all;
       const q = figures.filter((x) => x.kind === 'percent');

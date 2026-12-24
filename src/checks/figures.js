@@ -65,6 +65,8 @@ export function* wordsAgainstDigits(file, files, tally) {
       const time = (x) => /(day|week|month|year|hour|minute)/i.exec(x ?? '')?.[1].toLowerCase();
       // "five years and six months (5.5 years)"
       if (time(m.groups.u2) && time(u) && time(m.groups.u2) !== time(u)) continue;
+      // "100,000 shares a year for three years (300,000 shares)"
+      if (time(u) && m.groups.u2?.trim() && !time(m.groups.u2)) continue;
       // "in five to seven years ($1,800,000)"
       if ((time(u) || /\b(?:shares?|units?)\b/i.test(u)) && /[$€£¥₹]|\b(?:USD|EUR|GBP|INR|Rs)\b/i.test(d)) continue;
       // In a markup the number may begin before the struck-out text: "Two Hundred ~~Twelve Thousand ($212,000)~~

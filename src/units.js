@@ -1,7 +1,7 @@
 // Figures with their units, and what the units let one work out: an amount per hour goes with a number of hours, a bill
 // that six people share is an amount per person, and 45 pages at 15 pages per hour take three hours.
 //
-// Meant for a text of a few sentences. `measured` reads its figures, each with its unit and with what the words beside
+// Meant for a few plain sentences. `measured` reads its figures, each with its unit and with what the words beside
 // it call it: a total, a result, or what is left. `working` looks for the one way in which others lead to a figure.
 import { quantities, readQuantity, asides } from './quantity.js';
 import { WORDS } from './words.js';
@@ -65,6 +65,11 @@ const EACH_OF = new RegExp(`(?<![\\d%]\\s)\\beach\\b(?:\\s+(?!(?:and|or|total)\\
 const LY = Object.keys(EVERY).join('|');
 const RATE_BEFORE = new RegExp(`\\b(${LY})\\b(?:\\s+${W}){0,5}?\\s*(?::|=)?\\s*$`, 'iu');
 const RATE_AFTER = new RegExp(`^\\s*(${LY})\\b(?!\\s+(?:payments?|installments?|instalments?))`, 'iu');
+// "$2,000 is the monthly rent", "$2,000 is the rent per month"
+const RATE_IS = new RegExp(
+  `^\\s+(?:is|was)\\s+(?:the|our|my|his|her|their|your|its)\\s+(?:(${LY})\\s+${W}|${W}\\s+(?:per|an?|each|every)\\s+(${W}))`,
+  'iu'
+);
 
 const LINK =
   "(?:\\s+(?:an?|the|about|exactly|only|just|of|to|is|are|was|were|be|will|would|shall|should|come|comes|due|for|my|our|your|his|her|its|their|now|still)|\\s*[:=\u2014\u2013-])*\\s*$";
@@ -76,6 +81,17 @@ const TOTAL_AFTER = new RegExp(
   `^(?:\\s+(?!(?:and|or|for|of)\\b)${W}){0,3}?\\s*,?\\s*(?:in\\s+(?:total|all|aggregate)|altogether|total|combined)\\b(?!(?:\\s+${W}){0,4}\\s*[:=$\u20ac\u00a3\u20b9\\d])`,
   'iu'
 );
+// "extendable to 120 days total", "an overall score of 8"
+const NO_TOTAL =
+  /\b(?:exten[ds]\w*|increas\w*|rais\w*|reduc\w*|expand\w*)\s+to\s*$|(?:score|rating|rank|grade|index)\s+(?:of|is|was)\s*$/i;
+// "Revenue of $110 million, EBITDA of $22 million, and Total Debt of $137 million"
+const ONE_MORE =
+  /^,?\s+and\s+(?:an?\s+|the\s+|its\s+)?(?:total|aggregate|combined|overall)\s+(?:[\p{L}-]+\s+){1,3}(?:of|at)\s*$/iu;
+// "a closing balance" needs one to begin with
+const CLOSING =
+  /\b(?:closing|ending|end|final)\s+(?:\p{L}+\s+){0,2}?balance\b|\bdeposits?\b[^]{0,80}\bwithdr\w+[^]{0,80}\bbalance\b/iu;
+const OPENING =
+  /\b(?:opening|beginning|starting|initial)\b|\b(?:had|began|started)\s+(?:(?:with|at|off|only|about|exactly)\s+){0,2}[$\u20ac\u00a3\u20b9]?\d/i;
 const EQUALS = new RegExp(
   `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing)(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
   'iu'
@@ -106,6 +122,10 @@ const REST = new RegExp(
   'iu'
 );
 const REST_AFTER = new RegExp(`^(?:\\s+(?!(?:and|or)\\b)${W}){0,2}?\\s*(?:remain(?:s|ing)?|left|outstanding)\\b`, 'iu');
+// "Over 12 months, the total is $24,000" and "$24,000 over 12 months", but not "it lasted over 12 months"
+const SPREAD =
+  /(?:^|[.;!?,]\s+|\d\s+(?:\w+\s+)?|\b(?:paid|payable|due|spread|spent|earn(?:s|ed)?|sav(?:es|ed)|billed|total)\s+)over\s+(?:(?:the|a|next|last|past|first|period|of)\s+)*$/i;
+const INTEREST = /\b(?:APR|APY|rate|interest|yield|coupon)\b/i;
 const LIMIT =
   /\b(?:within|after|in|net|every|before|for\s+at\s+least|at\s+least|no\s+more\s+than|up\s+to|those|these|next|last|first)\s*(?:the\s+(?:first|next|last)\s+)?$/i;
 const TIMES = /^\s*(?:times|x|\u00d7)\b/i;
@@ -148,9 +168,14 @@ function figures(t) {
       q.kind === 'number' &&
       (
         NUMBERED.test(pre) ||
+        OF_CHARGES.test(pre) ||
         LISTED.test(t.slice(0, q.start)) ||
         NAMED.test(pre) ||
-        (/^\W*$/.test(pre) && /^[.)]\s/.test(post))
+        // also "Ten, this agreement is signed in six copies"
+        (
+          /^\W*$/.test(pre) &&
+          (/\d/.test(q.raw) ? /^[.)]\s/ : /^[.),:]\s/).test(post)
+        )
       );
     return !twice && !label;
   });
@@ -159,17 +184,24 @@ function figures(t) {
 const BRACKET =
   /^\s*(?:(?:and\s+(?:no|00)\/100\s+)?(?:(?:US|U\.S\.|United\s+States)\s+)?(?:dollars?|euros?|pounds?|rupees|per\s?cent|days?|weeks?|months?|years?|hours?|shares|units)\s*)?\($/i;
 const NUMBERED =
-  /\b(?:tier|phase|section|sections|no|nos|number|level|class|series|line|lines|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|pages|paragraph|note|site|building|room|floor|suite|apartment|apt|day|week|month|year|question|figure|model|route|highway|rule|chapter|title|top|age|aged)\.?\s*#?$/i;
+  /\b(?:tier|phase|section|sections|no|nos|number|level|class|series|line|lines|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|pages|paragraph|note|site|building|room|floor|suite|apartment|apt|day|week|month|year|question|figure|model|route|highway|rule|chapter|title|top|age|aged|row|column|claim|tranche)\.?\s*#?$/i;
+// "Count 1 and $400 for Count 2", but not "we count 5 people"
+const OF_CHARGES = /\bCounts?\s+$/;
 const NAMED =
   /(?:[^.!?:;\s]\s+|\()(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|I\b|Total\b)\p{Lu}[\p{L}.]*\s+#?$|\b\p{Lu}{2,}\s+$/u;
 // "Sections 4.02, 7.05, 9.03, and 12.01"
 const LISTED =
-  /\b(?:sections|articles|clauses|paragraphs|items|rules|exhibits|schedules|lines|pages|nos\.?)\s+(?:[\w.()]{1,10}(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|through)\s+))+$/i;
+  /\b(?:sections|articles|clauses|paragraphs|items|rules|exhibits|schedules|lines|pages|rows|columns|claims|phases|tranches|nos\.?)\s+(?:[\w.()]{1,10}(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|through)\s+))+$/i;
 // "$205,000-$350,000", "from 5 to 7"
 const RANGE = /^\s*(?:-|\u2013|\u2014|to|through)\s*$/i;
 const OPERATOR = /^\s*(?:[+\u00d7*\u00f7=]|[-\u2212\u2013x/]\s*(?=[$\u20ac\u00a3\u20b9(\d]))/;
 const CLOCK = /(?<![\d:.,])(?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*[ap]\.?m\b/gi;
 const JOURNEY = /\b(?:flights?|fl(?:y|ies|ew)|plane|time\s+zones?|[ECMP][SD]T|GMT|UTC)\b/i;
+const OUTSIDE = /\b(?:before|after|prior\s+to|(?:earlier|later)\s+than)\s+$/i;
+const LATE = new RegExp(
+  `\\b(?:expir\\w*|end(?:s|ed|ing)?|clos(?:es?|ed|ing)|finish\\w*|until|till|by)\\s+(?:(?:at|on|by)\\s+)?$|${OUTSIDE.source}`,
+  'i'
+);
 /** "from 9:00 AM to 5:00 PM, a total of 10 hours": the hours between the only two times of a text. */
 export function clock(t, x) {
   if (!['hour', 'minute'].includes(x.time) || (x.per && x.per !== 'day') || JOURNEY.test(t)) return null;
@@ -181,6 +213,8 @@ export function clock(t, x) {
   }));
   if (all.length !== 2 || new Set(namedDays(t).map((d) => d.weekday ?? d.raw)).size > 1) return null;
   const [b, c] = all;
+  // "a window that expires at 2:00 PM", "prior to 2:30 PM"
+  if (LATE.test(t.slice(0, b.start)) || OUTSIDE.test(t.slice(0, c.start))) return null;
   const span = `${c.value <= b.value ? '24+' : ''}c-b`;
   return {
     formula: x.time === 'hour' ? span : `(${span})*60`,
@@ -209,7 +243,9 @@ export function measured(t) {
       nouns: kind === 'number' ? nouns : [],
       time,
       each,
-      ...cues(before, sentence, after, time),
+      rough: q.rough && !(time && SPREAD.test(before)),
+      interest: kind === 'percent' && INTEREST.test(sentence + after.slice(0, 20)),
+      ...cues(t, before, sentence, after, time),
       per: per(kind, sentence, after, run)
     };
   });
@@ -243,9 +279,13 @@ export function measured(t) {
 function per(kind, sentence, after, run) {
   if (kind === 'percent') return undefined;
   const m = PER.exec(after) ?? (run && PER.exec(after.slice(run[0].length)));
-  const words = m?.slice(1).filter(Boolean).map(singular) ?? [];
+  // "8 hours a day", but not "2 nm steps across a total range"
+  const loose = m && !PER.test(after) && /^\s*an?\s/i.test(m[0]) && !TIME[singular(m[1])];
+  const words = loose ? [] : (m?.slice(1).filter(Boolean).map(singular) ?? []);
   const unit = words.map((w) => TIME[w]).find(Boolean) ?? EVERY[RATE_AFTER.exec(after)?.[1].toLowerCase()];
   if (unit) return { unit };
+  const is = kind === 'money' && RATE_IS.exec(after);
+  if (is) return { unit: EVERY[is[1]?.toLowerCase()] ?? TIME[singular(is[2] ?? '')] };
   if (words.length) return { words, sure: true };
   const ly = kind === 'money' && EVERY[RATE_BEFORE.exec(sentence)?.[1].toLowerCase()];
   if (ly) return { unit: ly };
@@ -256,7 +296,7 @@ function per(kind, sentence, after, run) {
   return every ? { unit: every } : each && { words: each, sure: EACH_OF.test(sentence) };
 }
 
-function cues(before, sentence, after, time) {
+function cues(t, before, sentence, after, time) {
   // "which is $50 more than last year"
   if (COMPARED.test(after)) return { limit: !!time && LIMIT.test(before) };
   return {
@@ -264,11 +304,11 @@ function cues(before, sentence, after, time) {
     // "shares outstanding of 12,500,000": the words before say what it counts
     named: /(?:\b(?:of|is|was|are|were|be)|[:=])\s*$/i.test(before),
     // "Total: $14,250,000 + $7,125,000 = $21,375,000" gives the total last
-    total: !OPERATOR.test(after) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
+    total: !OPERATOR.test(after) && !NO_TOTAL.test(before) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
     equals: EQUALS.test(before),
     so: TAKES.test(sentence),
     has: HAS.test(sentence),
-    rest: REST.test(sentence) || REST_AFTER.test(after),
+    rest: (REST.test(sentence) || REST_AFTER.test(after)) && (OPENING.test(t) || !CLOSING.test(t)),
     limit: !!time && LIMIT.test(before),
     factor: TIMES.test(after)
   };
@@ -285,7 +325,7 @@ const times = (k) => (k ? (k[0] === '*' ? +k.slice(1) : 1 / k.slice(1)) : 1);
 const ANY =
   /^(?:item|thing|person|piece|unit|product|object|animal|pet|fruit|vehicle|staff|good|drink|member|guest|marble|order|sibling|child|kid)$/;
 /** Two figures that count the same thing. */
-const alike = (a, b) => {
+export const alike = (a, b) => {
   // "We have $100 and spend 30"
   const bare = (q) => q.kind === 'number' && !q.nouns.length && !q.named;
   if (a.kind !== b.kind) return (a.kind === 'money' && bare(b)) || (b.kind === 'money' && bare(a));
@@ -318,6 +358,8 @@ const MINUS =
   /\b(?:discount\w*|off|less|minus|rebate|decreas\w*|reduc\w*|cut|drop\w*|fall\w*|fell|lower\w*|declin\w*|sale)\b/i;
 const TAKEN =
   /\b(?:less|minus|los[et]s?|spen[dt]s?|eats?|ate|sold|sells?|paid|pays?|gave|gives?|giving|used?|uses|withdr\w+|quit|left|leaves?|fired|returned|deduct\w*|fewer|took|takes?|taken|donat\w+)\b/i;
+const WITHIN =
+  /\bof\s+(?:which|whom|these|those|them)\b|\bthereof\b|\b(?:reduced|increased|raised|lowered|cut|changed|revised|amended|adjusted|corrected|updated|converted|restated|reflected|reported|recorded|shown|stated|listed|rounded|booked)\s+(?:down\s+|up\s+)?(?:as|at|to|from)\b/i;
 const OF_THEM = /\b(?:of|from|out\s+of)\s+(?:(?:the|its|our|my|his|her|their|these|those)\s+)?$/i;
 
 /**
@@ -357,6 +399,14 @@ export function working(x, others, between, words) {
       write: () => `${name(n)}*${name(r)}${k}`
     });
   }
+  // "with three 5-year renewal terms"
+  for (const [i, q] of counts.entries()) {
+    const r = counts[i + 1];
+    if (!r || used.has(q) || used.has(r) || q.kind !== 'number' || q.time || !/^\s+$/.test(between(q, r))) continue;
+    used.add(q).add(r);
+    const value = q.value * r.value;
+    terms.push({ ...r, value, product: true, at: q.start, write: () => `${name(q)}*${name(r)}` });
+  }
   for (const q of counts) if (!used.has(q)) terms.push({ ...q, at: q.start, write: () => name(q) });
   terms.sort((a, b) => a.at - b.at);
   if (!terms.length || terms.length > 7 || percents.length > 1 || factors.length > 1) return null;
@@ -373,6 +423,8 @@ export function working(x, others, between, words) {
     // "8% of $1,000,000, which is $80,000 per year"
     const yearly = alike(t, x) && !t.per && x.per === 'year';
     if (terms.length > 1 || !(same(t) || yearly) || !(says || x.rest)) return null;
+    // "APR: 6.42%. Term: 68 months. Remaining: 55 months."
+    if (x.rest && percents[0].interest) return null;
     const base = t.write();
     const p = name(percents[0]);
     const [b, v] = [t.value, percents[0].value];
@@ -400,7 +452,14 @@ export function working(x, others, between, words) {
         : found(`${t.write()}${byTime}`, 'Both figures state the same amount, for two lengths of time.');
     }
     // "two weeks, which is 15 days", "24 months, i.e. 3 years"
-    const lengths = x.equals && t.time && x.time && t.time !== x.time && ![t, x].some((q) => q.per || q.working);
+    const lengths =
+      x.equals &&
+      t.time &&
+      x.time &&
+      t.time !== x.time &&
+      ![t, x].some((q) => q.per || q.working) &&
+      // "24 months, or 2 years", but not "1 hour's notice or 30 minutes after it"
+      !/(?<!^\s*\S+,)\s+or\s*$/i.test(between(t, x));
     const [more, less] = lengths ? [made(t.time, x.time), made(x.time, t.time)] : [];
     if (!more && !less) return null;
     return found(`${t.write()}${more ? `*${more}` : `/${less}`}`, 'Both figures state the same length of time.');
@@ -419,7 +478,9 @@ export function working(x, others, between, words) {
       (b.per === x.time || x.nouns.includes(b.per));
     if (shared || paced) return found(`${a.write()}/${b.write()}`, 'The figures belong to one calculation.');
     // "The filing fee is $350. I'm filing 4 documents, so the total cost is $1,050."
-    if (x.total && !x.per && x.kind === 'money' && a.kind === 'money' && !a.per && b.kind === 'number' && !b.per)
+    // but not "We are 5 lawyers. The deposit is $100,000 and the total price is $1,000,000."
+    const due = x.total && (x.so || x.equals) && !x.per && x.kind === 'money' && a.kind === 'money' && !a.per;
+    if (due && b.kind === 'number' && !b.per)
       return found(`${b.write()}*${a.write()}`, `The amount is due for every ${b.time ?? b.nouns.at(-1) ?? 'one'}.`);
   }
   const any = (x.total || x.sums || (x.has && x.so)) && x.kind === 'number' && x.nouns.some((w) => ANY.test(w));
@@ -432,15 +493,15 @@ export function working(x, others, between, words) {
   if (x.rest) {
     // "15 families here and 12 there, with the remaining 4 in a third group": nobody says how many there are in all
     const whole = TAKEN.test(between(t, u ?? x)) || OF_THEM.test(words.slice(0, Math.max(0, words.indexOf(t.raw))));
+    const left = terms.reduce((n, q, i) => (i ? n - q.value : q.value), 0);
     // "$200 million outstanding in December and $193 million outstanding in March": a rest is not taken off again
-    return whole && !terms.slice(1).some((q) => q.rest)
+    return whole && left >= 0 && !terms.slice(1).some((q) => q.rest)
       ? found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.')
       : null;
   }
-  // "$48 million, of which $9 million": the one is a part of the other
-  const within = terms.some(
-    (q, i) => q.total || (i && /\bof\s+(?:which|whom|these|those|them)\b|\bthereof\b/i.test(between(terms[i - 1], q)))
-  );
+  // "$48 million, of which $9 million": the one is a part of the other. "$9 million was cut to $8 million": it is gone.
+  const within = terms.some((q, i) => q.total || (i && WITHIN.test(between(terms[i - 1], q))));
+  if (x.total && ONE_MORE.test(between(terms.at(-1), x))) return null;
   if (x.total || (x.sums && terms.length > 1))
     return within ? null : found(terms.map((q) => q.write()).join('+'), 'These are all the parts of the total.');
   if (!(x.has && (x.so || x.equals) && (x.kind === 'number' || x.again))) return null;
