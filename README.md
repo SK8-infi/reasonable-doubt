@@ -122,7 +122,7 @@ A pattern, a person or a language model may *propose* a doubt. Only a small kern
 3. It looks for an innocent explanation first: a subtotal, a rounded figure, a holiday, a column in thousands. What can be explained is dropped and counted.
 4. It writes down what it had to assume. **Proved** means the page contradicts itself. **One premise** means the sum is certain and rests on one stated assumption, for example that a total is meant to add up the lines above it.
 
-`doubt verify report.json <files>` repeats all of this for a finished report, so nobody has to trust the tool that wrote it.
+`doubt verify report.json <files>` repeats all of this for a finished report, so nobody has to trust the tool that wrote it. [ARCHITECTURE.md](ARCHITECTURE.md) explains the engine on one page, with the decisions behind it and what they cost.
 
 ## How well it works
 
