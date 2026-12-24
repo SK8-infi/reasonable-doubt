@@ -7,7 +7,8 @@ import { WORDS } from '../words.js';
 import { excerpt } from '../excerpt.js';
 import { sentences } from './passage.js';
 
-const FEW = 12;
+const FEW = 12; // paragraphs
+const SHORT = 8000; // characters
 const THING =
   '(?:price|rent|fee|salary|deposit|term|rate|amount|cap|limit|premium|budget|deductible|retainer|bonus|commission|penalty|costs?|payment|period|escrow|threshold|commitment|severance|royalty|discount|valuation|value|date|closing|deadline|meeting|hearing|damages|compensation|principal|loan|notice)';
 const SMALL =
@@ -53,6 +54,7 @@ function* statements(file) {
 
 export function* twoFigures(file, files, tally) {
   if (file.blocks.length > FEW || file.blocks.some((b) => b.cells)) return;
+  if (file.blocks.reduce((n, b) => n + b.text.length, 0) > SHORT) return;
   const said = new Map();
   for (const s of statements(file)) {
     const key = `${s.name}|${s.like}`;

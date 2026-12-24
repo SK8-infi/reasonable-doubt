@@ -50,7 +50,7 @@ BLIND
 **What we tried and left out**, because the papers did not bear it out:
 
 - Lists that are announced with a number ("three conditions: (a) ..., (b) ..."). Of 1,378 such lists 1,356 fit. Of the 12 that seemed not to, two were real slips.
-- One thing with two figures in long papers. 926 things are stated twice or more in plain words, 839 with one figure. We read 14 of the others, and none was a sure contradiction: two loans, two licences, a limit for each claim and one for the year. So this check stays with texts of at most twelve paragraphs.
+- One thing with two figures in long papers. 926 things are stated twice or more in plain words, 839 with one figure. We read 14 of the others, and none was a sure contradiction: two loans, two licences, a limit for each claim and one for the year. So this check stays with short texts, of at most twelve paragraphs.
 - Amounts that are defined twice, 196 candidates, none real.
 - Shares of an amount that another paper of the same task names. The papers often speak of different deals.
 
