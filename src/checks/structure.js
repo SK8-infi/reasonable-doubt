@@ -63,7 +63,8 @@ export function* deadReferences(file, files, tally) {
   const outside = new Set();
   const seen = new Map();
   const amends = file.blocks.findIndex((b, i) => i > 5 && b.text.length < 160 && AMENDS.test(b.text));
-  for (const [i, b] of file.blocks.entries())
+  for (const [i, b] of file.blocks.entries()) {
+    const upper = UPPER_LEASE.test(b.text);
     for (const m of b.text.matchAll(REFERENCE)) {
       const after = sentence(b.text.slice(m.index + m[0].length));
       const before = b.text.slice(Math.max(0, m.index - 60), m.index);
@@ -88,7 +89,7 @@ export function* deadReferences(file, files, tally) {
         outside.add(m[2]);
         continue;
       }
-      if ((UPPER_LEASE.test(b.text) && !/^\s*(?:hereof|of\s+this)\b/.test(after)) || CHANGED.test(after)) {
+      if ((upper && !/^\s*(?:hereof|of\s+this)\b/.test(after)) || CHANGED.test(after)) {
         outside.add(m[2]);
         continue;
       }
@@ -97,6 +98,7 @@ export function* deadReferences(file, files, tally) {
       else if (amends >= 0 && i > amends && !OURS.test(after)) outside.add(m[2]);
       else if (!seen.has(m[2])) seen.set(m[2], { b, m });
     }
+  }
   if (all < 6 || good / all < 0.85) return;
   tally.references += good;
   const dead = [];
@@ -289,7 +291,8 @@ export function* leftovers(file) {
       title: `${some} of ${f.pages} pages could not be read in full`,
       exhibits: [],
       proof: { file: file.name, fact: 'partly' },
-      ask: 'What do these pages say? Print the file to a new PDF or run text recognition (OCR) on it, so that all of it is checked.'
+      ask:
+        'What do these pages say? Print the file to a new PDF or run text recognition (OCR) on it, so that all of it is checked.'
     };
   if (f.blank?.length)
     yield {
@@ -300,7 +303,8 @@ export function* leftovers(file) {
         : `The results of ${f.blank.length} formulas are not in the file`,
       exhibits: [],
       proof: { file: file.name, fact: 'blank' },
-      ask: 'Was this workbook written by a program? Open it in Excel and save it. Then the results are stored and can be checked.'
+      ask:
+        'Was this workbook written by a program? Open it in Excel and save it. Then the results are stored and can be checked.'
     };
   if (f.missing)
     yield {

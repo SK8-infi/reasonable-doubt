@@ -1,5 +1,5 @@
 // Checks on dates that need nothing but a calendar: weekdays, days that do not exist, and terms with both their ends.
-import { quantities, fromDay, showDate, DATE } from '../quantity.js';
+import { quantities, fromDay, showDate, upTo, DATE } from '../quantity.js';
 import { shift } from '../calendar.js';
 import { WORDS, wordsToNumber } from '../words.js';
 import { excerpt } from '../excerpt.js';
@@ -31,7 +31,7 @@ export function* calendar(file, files, tally) {
     const after = [...b.text.matchAll(DAY_AFTER)]
       .filter(
         (m) =>
-          !SUPPOSED.test(b.text.slice(0, m.index)) &&
+          !SUPPOSED.test(upTo(b.text, m.index)) &&
           !named.some(
             (x) =>
               x.m.index + x.m[0].length > m.index &&
@@ -130,7 +130,7 @@ export function* termLength(file, files, tally) {
       // "any twelve-month period from ... through ..."
       if (/\b(?:any|each|every)\s+(?:\S+\s+){0,2}$/i.test(b.text.slice(Math.max(0, m.index - 40), m.index))) continue;
       // "the first year (15 March 2019 to 31 December 2019)", "outside 90 days: 14 March 2024 - 13 December 2024"
-      if (/^(?:first|second|third|\p{L}+th)$/iu.test(g.n) || NOT_LONG.test(b.text.slice(0, m.index))) continue;
+      if (/^(?:first|second|third|\p{L}+th)$/iu.test(g.n) || NOT_LONG.test(upTo(b.text, m.index))) continue;
       if (SAID.test(b.text.slice(m.index + m[0].length))) continue;
       // "(13 months remaining from 16 February 2025)"
       if (/^\s*(?:remain(?:s|ing)?|left|unexpired|to\s+go|to\s+run)\b/i.test(b.text.slice(m.index + m[0].length)))

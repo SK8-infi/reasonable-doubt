@@ -2,7 +2,9 @@
 // "Ann owns 60% and Bob owns 50% of the company".
 import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
-import { brief, sentences, skeleton, calculate, near, apart, oneCurrency, sum, remember } from './passage.js';
+import {
+  brief, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
+} from './passage.js';
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
 const COMPOSED =
@@ -47,8 +49,7 @@ export function* wholeAndParts(file, files, tally) {
     if (b.cells) continue;
     const all = figuresOf(b).filter((x) => x.kind !== 'date');
     if (all.length < 3) continue;
-    for (const [from, to] of sentences(b.text)) {
-      const q = all.filter((x) => x.start >= from && x.end <= to);
+    for (const [from, to, q] of bySentence(b.text, all)) {
       if (q.length < 3 || SIGNS.test(b.text.slice(from, to))) continue;
       const text = (a, z) => b.text.slice(a, z);
       const noun = (x) => NOUN.exec(text(x.end, x.end + 40))?.[1].toLowerCase() ?? '';

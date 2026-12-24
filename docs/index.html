@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EX/ZtWK2b/XB2x8SHq+VOCwMKXdopJtzSWMjc3GkdyI='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Uvr3sy8L05Wu5u3jmIhDsPnTiE+zxfM63+3c8y4gnm4='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -1616,19 +1616,26 @@ function readNumber(m, text, table) {
   const minus =
     g.neg === '-' ||
     g.neg === '\u2212' ||
-    (g.neg === '\u2013' && g.cur && /(?:^|\|)\s*$/.test(text.slice(0, m.index))) ||
+    (g.neg === '\u2013' && g.cur && opensCell(text, m.index)) ||
     (
       table &&
       g.neg === '(' &&
       text[end] === ')' &&
-      (
-        kind === 'money' ||
-        /[.,]/.test(raw) ||
-        (/(?:^|\|)\s*$/.test(text.slice(0, m.index)) && /^\)\s*(?:\||$)/.test(text.slice(end)))
-      )
+      (kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end))))
     );
   const v = (minus ? -1 : 1) * Number(raw.replace(/,/g, '')) * factor;
   return { value: v, lo: v - half, hi: v + half, kind };
+}
+
+/**
+ * The words right before a position. Some papers are one paragraph of 700,000 characters. Whoever reads all of it again
+ * before every figure needs seconds for them, or minutes.
+ */
+const upTo = (text, at, most = 400) => text.slice(Math.max(0, at - most), at);
+/** True when only spaces stand between a position and a bar, or the beginning of the text. */
+function opensCell(text, at) {
+  const before = text.slice(0, at).trimEnd();
+  return !before || before.endsWith('|');
 }
 
 /** All figures and dates in a piece of text, left to right. */
@@ -1648,12 +1655,14 @@ function quantities(text, { table = false } = {}) {
       });
   }
   const dates = [...out];
+  let next = 0; // the first date that does not end before the number
   for (const m of text.matchAll(NUMBER)) {
     const g = m.groups;
     const body = (g.cur ?? '') + g.n + (g.x ?? '');
     const end = m.index + m[0].length;
     const start = end - body.length;
-    if (dates.some((d) => d.start < end && start < d.end)) continue;
+    while (dates[next]?.end <= start) next++;
+    if (dates[next]?.start < end) continue;
     const before = text.slice(Math.max(0, start - 24), start);
     const after = text.slice(end, end + 24);
     if (!g.cur && /[A-Za-z0-9][-–/.]$|[A-Za-z]$/.test(before)) continue;
@@ -1748,7 +1757,7 @@ function show(value, kind = 'number') {
 }
 const trim = (v, d) => String(Number(v.toFixed(d)));
 
-return { DATE, day, fromDay, daysIn, monthNumber, showDate, quantities, figuresOf, readQuantity, show };
+return { DATE, day, fromDay, daysIn, monthNumber, showDate, upTo, quantities, figuresOf, readQuantity, show };
 });
 $define("src/align.js", () => {
 // Lines two texts up word by word.
@@ -1802,7 +1811,7 @@ $define("src/equation.js", () => {
 // Arithmetic that a text writes out itself: "$1,360,000 + $940,000 = $2,300,000", "$2,300,000 ($1,360,000 + $940,000)",
 // "24 months x $5,000, for a total of $120,000". The kernel uses this file. It reports a working as wrong only when it
 // could read all of it and no harmless reading explains the difference.
-const { quantities, show } = $use("src/quantity.js");
+const { quantities, show, upTo } = $use("src/quantity.js");
 
 const EQUALS =
   '=|\\u2248|(?:,\\s*)?\\b(?:which\\s+)?(?:equals|totals|totall?ing|is\\s+equal\\s+to)\\b|(?:,\\s*)?\\bfor\\s+an?\\s+(?:grand\\s+)?(?:total|aggregate)\\s+of\\b';
@@ -2078,7 +2087,7 @@ function equations(source) {
       chain.some(
         (f) =>
           f.kind === 'money' &&
-          /\(\s*$/.test(text.slice(0, f.start)) &&
+          /\(\s*$/.test(upTo(text, f.start)) &&
           /^\s*(?!(?:per|an?|each|\/|months?|years?|shares?)\b)[^()\d]*\p{L}{4}[^()\d]*\)/u.test(
             text.slice(f.end, f.end + 60)
           )
@@ -2528,7 +2537,7 @@ $define("src/deadline.js", () => {
 // Dates that a sentence works out itself: "8 December 2025 (120 days before 10 April 2026)", "unpaid for more than 90
 // days after 10 July 2023, it gave notice on 1 October 2023". The kernel uses this file, so it reads only forms that
 // leave no choice.
-const { showDate, fromDay } = $use("src/quantity.js");
+const { showDate, fromDay, upTo } = $use("src/quantity.js");
 const { WORDS, wordsToNumber } = $use("src/words.js");
 const { reach } = $use("src/calendar.js");
 const { namedDays, inYears, WEEKDAYS } = $use("src/named-days.js");
@@ -2831,8 +2840,12 @@ function deadlines(text) {
     const e = weigh(text, dates, p, from, to, relation, certain, plainly);
     if (e) out.push(e);
   };
-  const after = (list, at) => list.filter((d) => d.start >= at);
-  const before = (list, at) => list.filter((d) => d.end <= at).at(-1);
+  /** The three days that follow a position, and the one before it. */
+  const after = (list, at) => {
+    const i = list.findIndex((d) => d.start >= at);
+    return i < 0 ? [] : list.slice(i, i + 3);
+  };
+  const before = (list, at) => list.findLast((d) => d.end <= at);
 
   /** The forms that say outright which date is which. True when one of them was read. */
   function stated(p, list) {
@@ -2844,9 +2857,11 @@ function deadlines(text) {
     // "45 days after 31 March, 30 June, 30 September and 31 December"
     if (b && AND.test(between(a.end, b.start)) && ((a.m && b.m) || (c && AND.test(between(b.end, c.start)))))
       return true;
-    const says = (relation !== 'is' && BACK.exec(text.slice(0, at))) || THAT.exec(text.slice(0, at));
-    const due = says && before(list, says.index);
-    if (due && FULL_STOP.test(between(due.end, says.index)) && near(a, end, 90)) {
+    const lead = upTo(text, at);
+    const says = (relation !== 'is' && BACK.exec(lead)) || THAT.exec(lead);
+    const sentence = says && at - lead.length + says.index;
+    const due = says && before(list, sentence);
+    if (due && FULL_STOP.test(between(due.end, sentence)) && near(a, end, 90)) {
       // the sentence before ends with the date that "this" stands for
       add(p, a, due, relation, false);
       return true;
@@ -3035,7 +3050,7 @@ $define("src/events.js", () => {
 // Days that a paper gives a name: "Petition Date: March 14, 2025", "March 15, 2022 (the "Effective Date")", "The
 // closing is on March 31, 2026". A period counted from such a day is read with the date in the place of the name. The
 // kernel uses this file as well.
-const { DATE, quantities } = $use("src/quantity.js");
+const { DATE, quantities, upTo } = $use("src/quantity.js");
 const { WEEKDAYS } = $use("src/named-days.js");
 const { deadlines } = $use("src/deadline.js");
 
@@ -3126,6 +3141,7 @@ const oneDate = (file, name) => {
   return new Set((events(file).get(name) ?? []).map((x) => value(x.date))).size === 1;
 };
 
+const AROUND = 700;
 const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 /**
  * Deadlines that a passage counts from a named day, as `deadlines` returns them, each with the name and its day. The
@@ -3139,11 +3155,18 @@ function countedFrom(text, name, date) {
   const out = [];
   for (const m of text.matchAll(use)) {
     const [from, to] = [m.index, m.index + m[0].length];
+    // only what stands around it, since a paragraph can be as long as a contract
+    const before = upTo(text, from, AROUND);
+    const cut = from - before.length;
     const longer = date.length - m[0].length;
-    const back = (at) => (at <= from ? at : at >= from + date.length ? at - longer : to);
+    /** A position in the text with the date, as one in the text with the name. */
+    const back = (at) => {
+      if (at <= before.length) return cut + at;
+      return at < before.length + date.length ? to : cut + at - longer;
+    };
     const put = (d) => ({ ...d, start: back(d.start), end: back(d.end) });
-    for (const e of deadlines(text.slice(0, from) + date + text.slice(to)))
-      if (e.from.start === from)
+    for (const e of deadlines(before + date + text.slice(to, to + AROUND)))
+      if (e.from.start === before.length)
         out.push({
           ...e,
           name: m[0],
@@ -3793,7 +3816,7 @@ $define("src/checks/figures.js", () => {
 // Checks on figures inside one passage. None of them needs AI, and none needs an assumption about what the parties
 // meant.
 const { WORDS, DASH, wordsToNumber, nearNumberWord } = $use("src/words.js");
-const { quantities } = $use("src/quantity.js");
+const { quantities, upTo } = $use("src/quantity.js");
 const { excerpt } = $use("src/excerpt.js");
 
 const CUR = '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|\\$|€|£|¥|₹|Rs\\.?\\s?|(?:USD|EUR|GBP|INR)\\s?)?';
@@ -3831,7 +3854,7 @@ function* sharesInWords(file, files, tally) {
       const [said, [a, z]] = [wordsToNumber(w), d.split('/').map(Number)];
       // "nine (9/16)" is a number and a date or a size
       // "one-half (50/50)" is a split, not a fraction
-      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(b.text.slice(0, m.index))) continue;
+      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(upTo(b.text, m.index))) continue;
       if (Math.abs(said - a / z) < 1e-6) {
         tally.words++;
         continue;
@@ -3852,7 +3875,7 @@ function* wordsAgainstDigits(file, files, tally) {
   for (const [n, b] of file.blocks.entries())
     for (const m of b.text.matchAll(PAIR)) {
       const { w, u, d } = m.groups;
-      const before = b.text.slice(0, m.index);
+      const before = upTo(b.text, m.index, 2000);
       const after = b.text.slice(m.index + m[0].length);
       const time = (x) => /(day|week|month|year|hour|minute)/i.exec(x ?? '')?.[1].toLowerCase();
       // "five years and six months (5.5 years)"
@@ -3870,7 +3893,7 @@ function* wordsAgainstDigits(file, files, tally) {
       if (NUMBER_ENDS.test(lead) || GLUED.test(lead)) continue;
       // the number begins a line above, or before a page header
       if (
-        /^[\W_]*(?:and\s+)?$/i.test(before) &&
+        /^[\W_]*(?:and\s+)?$/i.test(b.text.slice(0, m.index)) &&
         file.blocks
           .slice(Math.max(0, n - 3), n)
           .some(
@@ -5660,6 +5683,16 @@ function sentences(t) {
   out.push([from, t.length]);
   return out;
 }
+/** The sentences of a passage, each with those of its figures that stand in it. The figures come in their order. */
+function* bySentence(text, figures) {
+  let first = 0;
+  for (const [from, to] of sentences(text)) {
+    while (figures[first]?.start < from) first++;
+    let last = first;
+    while (figures[last]?.end <= to) last++;
+    yield [from, to, figures.slice(first, last)];
+  }
+}
 
 const near = (x, y) => Math.abs(x - y) <= 0.0035 * Math.abs(y);
 /** "$26,800,000" stands for $26,771,800 when the text rounds. */
@@ -5765,7 +5798,7 @@ function skeleton(text) {
   return { words: (words + text.slice(at)).replace(/\s+/g, ' '), figures };
 }
 
-return { brief, sentences, near, rounded, apart, currency, oneCurrency, calculate, remember, known, inDigits, sum, skeleton };
+return { brief, sentences, bySentence, near, rounded, apart, currency, oneCurrency, calculate, remember, known, inDigits, sum, skeleton };
 });
 $define("src/checks/prose.js", () => {
 // Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers.
@@ -5773,7 +5806,7 @@ $define("src/checks/prose.js", () => {
 const { equations } = $use("src/equation.js");
 const { excerpt } = $use("src/excerpt.js");
 const { figuresOf } = $use("src/quantity.js");
-const { sentences, calculate, near, sum, remember } = $use("src/checks/passage.js");
+const { bySentence, calculate, near, sum, remember } = $use("src/checks/passage.js");
 const { slipped } = $use("src/checks/table/read.js");
 
 /** "$2,560,000 ($1,360,000 + $940,000)": the page's own working does not give the page's own result. */
@@ -5824,10 +5857,9 @@ const EACH =
 function* sentenceArithmetic(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || !/\b(?:month|installment|instalment|per\s+\w+|aggregate|total)|%\s+of\b/i.test(b.text)) continue;
-    const all = figuresOf(b);
+    const all = figuresOf(b).filter((x) => x.kind !== 'date');
     if (all.length < 2) continue;
-    for (const [from, to] of sentences(b.text)) {
-      const q = all.filter((x) => x.start >= from && x.end <= to && x.kind !== 'date');
+    for (const [from, to, q] of bySentence(b.text, all)) {
       const money = q.filter((x) => x.kind === 'money');
       if (q.length < 2 || !money.length) continue;
       const pre = (x) => b.text.slice(Math.max(from, x.start - 70), x.start);
@@ -5910,7 +5942,9 @@ $define("src/checks/parts.js", () => {
 // "Ann owns 60% and Bob owns 50% of the company".
 const { excerpt } = $use("src/excerpt.js");
 const { figuresOf } = $use("src/quantity.js");
-const { brief, sentences, skeleton, calculate, near, apart, oneCurrency, sum, remember } = $use("src/checks/passage.js");
+const {
+  brief, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
+} = $use("src/checks/passage.js");
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
 const COMPOSED =
@@ -5955,8 +5989,7 @@ function* wholeAndParts(file, files, tally) {
     if (b.cells) continue;
     const all = figuresOf(b).filter((x) => x.kind !== 'date');
     if (all.length < 3) continue;
-    for (const [from, to] of sentences(b.text)) {
-      const q = all.filter((x) => x.start >= from && x.end <= to);
+    for (const [from, to, q] of bySentence(b.text, all)) {
       if (q.length < 3 || SIGNS.test(b.text.slice(from, to))) continue;
       const text = (a, z) => b.text.slice(a, z);
       const noun = (x) => NOUN.exec(text(x.end, x.end + 40))?.[1].toLowerCase() ?? '';
@@ -6510,7 +6543,7 @@ $define("src/checks/relations.js", () => {
 const { figuresOf, show } = $use("src/quantity.js");
 const { excerpt } = $use("src/excerpt.js");
 const { amounts } = $use("src/amounts.js");
-const { brief, sentences, near, apart, sum, remember } = $use("src/checks/passage.js");
+const { brief, sentences, bySentence, near, apart, sum, remember } = $use("src/checks/passage.js");
 const { relations } = $use("src/checks/forms.js");
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
@@ -6521,9 +6554,8 @@ function* relatedFigures(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || !/\d/.test(b.text)) continue;
     const all = figuresOf(b).filter((q) => q.kind !== 'date');
-    for (const [from, to] of sentences(b.text)) {
+    for (const [from, to, { length: n }] of bySentence(b.text, all)) {
       const s = b.text.slice(from, to);
-      const n = all.filter((q) => q.start >= from && q.end <= to).length;
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
       for (const r of relations(s, short)) {
@@ -7495,7 +7527,7 @@ return { briefSums, briefParts, briefShares };
 });
 $define("src/checks/dates.js", () => {
 // Checks on dates that need nothing but a calendar: weekdays, days that do not exist, and terms with both their ends.
-const { quantities, fromDay, showDate, DATE } = $use("src/quantity.js");
+const { quantities, fromDay, showDate, upTo, DATE } = $use("src/quantity.js");
 const { shift } = $use("src/calendar.js");
 const { WORDS, wordsToNumber } = $use("src/words.js");
 const { excerpt } = $use("src/excerpt.js");
@@ -7527,7 +7559,7 @@ function* calendar(file, files, tally) {
     const after = [...b.text.matchAll(DAY_AFTER)]
       .filter(
         (m) =>
-          !SUPPOSED.test(b.text.slice(0, m.index)) &&
+          !SUPPOSED.test(upTo(b.text, m.index)) &&
           !named.some(
             (x) =>
               x.m.index + x.m[0].length > m.index &&
@@ -7626,7 +7658,7 @@ function* termLength(file, files, tally) {
       // "any twelve-month period from ... through ..."
       if (/\b(?:any|each|every)\s+(?:\S+\s+){0,2}$/i.test(b.text.slice(Math.max(0, m.index - 40), m.index))) continue;
       // "the first year (15 March 2019 to 31 December 2019)", "outside 90 days: 14 March 2024 - 13 December 2024"
-      if (/^(?:first|second|third|\p{L}+th)$/iu.test(g.n) || NOT_LONG.test(b.text.slice(0, m.index))) continue;
+      if (/^(?:first|second|third|\p{L}+th)$/iu.test(g.n) || NOT_LONG.test(upTo(b.text, m.index))) continue;
       if (SAID.test(b.text.slice(m.index + m[0].length))) continue;
       // "(13 months remaining from 16 February 2025)"
       if (/^\s*(?:remain(?:s|ing)?|left|unexpired|to\s+go|to\s+run)\b/i.test(b.text.slice(m.index + m[0].length)))
@@ -7934,7 +7966,8 @@ function* deadReferences(file, files, tally) {
   const outside = new Set();
   const seen = new Map();
   const amends = file.blocks.findIndex((b, i) => i > 5 && b.text.length < 160 && AMENDS.test(b.text));
-  for (const [i, b] of file.blocks.entries())
+  for (const [i, b] of file.blocks.entries()) {
+    const upper = UPPER_LEASE.test(b.text);
     for (const m of b.text.matchAll(REFERENCE)) {
       const after = sentence(b.text.slice(m.index + m[0].length));
       const before = b.text.slice(Math.max(0, m.index - 60), m.index);
@@ -7959,7 +7992,7 @@ function* deadReferences(file, files, tally) {
         outside.add(m[2]);
         continue;
       }
-      if ((UPPER_LEASE.test(b.text) && !/^\s*(?:hereof|of\s+this)\b/.test(after)) || CHANGED.test(after)) {
+      if ((upper && !/^\s*(?:hereof|of\s+this)\b/.test(after)) || CHANGED.test(after)) {
         outside.add(m[2]);
         continue;
       }
@@ -7968,6 +8001,7 @@ function* deadReferences(file, files, tally) {
       else if (amends >= 0 && i > amends && !OURS.test(after)) outside.add(m[2]);
       else if (!seen.has(m[2])) seen.set(m[2], { b, m });
     }
+  }
   if (all < 6 || good / all < 0.85) return;
   tally.references += good;
   const dead = [];
@@ -8160,7 +8194,8 @@ function* leftovers(file) {
       title: `${some} of ${f.pages} pages could not be read in full`,
       exhibits: [],
       proof: { file: file.name, fact: 'partly' },
-      ask: 'What do these pages say? Print the file to a new PDF or run text recognition (OCR) on it, so that all of it is checked.'
+      ask:
+        'What do these pages say? Print the file to a new PDF or run text recognition (OCR) on it, so that all of it is checked.'
     };
   if (f.blank?.length)
     yield {
@@ -8171,7 +8206,8 @@ function* leftovers(file) {
         : `The results of ${f.blank.length} formulas are not in the file`,
       exhibits: [],
       proof: { file: file.name, fact: 'blank' },
-      ask: 'Was this workbook written by a program? Open it in Excel and save it. Then the results are stored and can be checked.'
+      ask:
+        'Was this workbook written by a program? Open it in Excel and save it. Then the results are stored and can be checked.'
     };
   if (f.missing)
     yield {
