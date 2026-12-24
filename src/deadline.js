@@ -476,6 +476,16 @@ const ENDS =
 const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+means|meaning)\b[^.;!?]*$/i;
 // "30 days from the date of this letter" is counted from a day of its own
 const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
+// "three business days before the closing. The closing is on Monday, May 5"
+const NAMED =
+  /^\s*(?:from|after|following|before|prior\s+to|ahead\s+of)\s+(?:the|our|your|my|his|her|its|their)\s+((?:[\p{L}-]+\s+){0,2}[\p{L}-]+)/iu;
+const tells = (name) =>
+  new RegExp(
+    `\\b${name}\\s+(?:date\\s+)?(?:is|was|will\\s+be|takes?\\s+place|falls|happen(?:s|ed)|occur(?:s|red))\\s*(?:(?:set|scheduled|planned)\\s+)?(?:on|for)?\\s*$`,
+    'iu'
+  );
+const OF_TIME =
+  /^\s*(?:[^\w\s]|$)|^\s+(?:[\w-]+\s+){0,2}?(?:term|period|duration|lease|contract|agreement|warranty|guarantee|internship|probation|trial|notice|subscription|policy|licen[cs]e|loan|extension|deadline|window|timeline|limit|course|project|plan|stay|visit|membership|program(?:me)?|option|mandate|assignment|engagement|employment|sprint|vacation|trip)s?\b/i;
 const FREE = /\b(?:renew\w*|exten[ds]\w*|options?|additional|another|either|or|unless|if|about|approximately)\b/i;
 // "a term of 24 months but was terminated on", "24 months from today and the insurance until"
 const ELSE =
@@ -495,11 +505,61 @@ function touched(text, p, from, to) {
     /\b(?:each|every|consecutive|monthly|payments?|instal\w+)\b/i.test(text)
   );
 }
+const SENTENCE = /[.;!?]["\u201d')]?\s+(?=\p{Lu})/gu;
+/** The sentence that a place lies in, as [from, to]. */
+function sentenceAt(text, at) {
+  let from = 0;
+  for (const m of text.matchAll(SENTENCE)) {
+    if (m.index >= at) return [from, m.index];
+    from = m.index + m[0].length;
+  }
+  return [from, text.length];
+}
+const EMPTY =
+  /^(?:days?|weeks?|months?|years?|business|calendar|from|with|that|this|will|shall|must|have|been|they|their|there|then|than|when|which|after|before|until|within|please|also|only|your|january|february|march|april|june|july|august|september|october|november|december|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/;
+const stems = (s) =>
+  new Set((s.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter((w) => !EMPTY.test(w)).map((w) => w.slice(0, 5)));
+const POINTS = /^(?:(?:so|thus|hence|therefore|then|and|but),?\s+)?(?:it|this|that)\b/i;
+const FIRST =
+  /\b(?:term|period|start(?:ing)?\s+date|effective\s+date|commencement|happened|occurred|took\s+place|(?:we|i|he|she|they|you)\s[^.;!?]{0,60}?(?:start\w*|beg[aiu]n\w*|commenc\w*|hired|moved?\s+in|issued|received|served|filed|submitted|delivered|signed|opened))\b/i;
+const LAST =
+  /\b(?:term|period|deadline|(?:last|final)\s+day|(?:due|end)\s+date|expir\w+|(?:we|i|he|she|they|you)\s[^.;!?]{0,40}?(?:finish|end|leave|left|stop|complete)\w*)\b/i;
+/**
+ * Whether one of the two days belongs to something else. The sentences have to speak of one thing: "Please let us know
+ * by 30 June" is no end of a lease, and in "The trial is in May. It ends on 15 May" the trial ends.
+ */
+function strange(text, p, a, b) {
+  const [of, first, last] = [p, a, b].map((x) => sentenceAt(text, x.start));
+  const odd = (own, others, known) => {
+    if (others.some((o) => o[0] === own[0])) return false;
+    const s = text.slice(...own);
+    if (own[0] && POINTS.test(s)) return ![of, first, last].some((o) => o[0] === sentenceAt(text, own[0] - 2)[0]);
+    if (known.test(s)) return false;
+    const words = stems(s);
+    return !others.some((o) => [...stems(text.slice(...o))].some((w) => words.has(w)));
+  };
+  return odd(first, [of], FIRST) || odd(last, [of, first], LAST);
+}
+const ADDED =
+  /\b(?:renew\w*|exten[ds]\w*|prolong\w*|postpon\w*|suspen\w*|(?:more|extra|further|additional|longer)\s+(?:\w+\s+)?(?:days?|weeks?|months?|years?))\b/i;
+/** Whether the rest of the paragraph gives a reason: "In May the parties added one more year", another first day. */
+function excused(beside, p, a, b) {
+  if (ADDED.test(beside)) return true;
+  const fits = (n, from) => weigh('', [], { ...p, n }, from, b, 'is', false, true)?.ok;
+  const more = [...beside.matchAll(new RegExp(COUNT, 'giu'))]
+    .map((m) => measure(beside, { g: { ...m.groups, dir: '' }, start: m.index, end: m.index + m[0].length }))
+    .filter((q) => q && q.unit === p.unit);
+  return (
+    more.some((q) => fits(p.n + q.n, a) || (p.n > q.n && fits(p.n - q.n, a))) ||
+    namedDays(beside).some((d) => d.kind === a.kind && fits(p.n, d))
+  );
+}
+
 /**
  * A period and its two days, wherever a text of a few sentences puts them: "The term is five years. It starts on 1
  * January 2025 and ends on 31 December 2030." Nothing when the text names more than two days or more than one period.
  */
-export function daysApart(text) {
+export function daysApart(text, beside = '') {
   if (text.length > 260 || FREE.test(text)) return [];
   const days = namedDays(text);
   const periods = [...text.matchAll(new RegExp(COUNT, 'giu'))];
@@ -508,9 +568,18 @@ export function daysApart(text) {
   const [a, b] = days;
   const end = m.index + m[0].length;
   const rest = text.slice(end);
+  // "the 90-day area", but "a 30-day period"
+  if (/[\s-](?:day|week|month|year)$/i.test(m[0]) && !/^(?:1|one|an?)\b/i.test(m[0]) && !OF_TIME.test(rest)) return [];
   // "the 12 months ending 30 September" look back
   if (/^\s*(?:end(?:ing|ed)|preceding|immediately)\b/i.test(rest)) return [];
-  if (ANCHORED.test(rest) && !(a.start >= end && a.start - end < 70 && !/[.;!?]/.test(text.slice(end, a.start))))
+  const lead = (d) => text.slice(Math.max(0, d.start - 90), d.start).replace(ON_DAY, '');
+  const words = NAMED.exec(rest)?.[1].split(/\s+/) ?? [];
+  const named = words.some((w, i) => tells(words.slice(0, i + 1).join(' ')).test(lead(a)));
+  if (
+    !named &&
+    ANCHORED.test(rest) &&
+    !(a.start >= end && a.start - end < 70 && !/[.;!?]/.test(text.slice(end, a.start)))
+  )
     return [];
   const dir = /^\s*(?:before|prior\s+to|ahead\s+of)\b/i.test(rest) ? 'before' : '';
   const p = measure(text, { g: { ...m.groups, dir }, start: m.index, end });
@@ -520,11 +589,10 @@ export function daysApart(text) {
     const spare = (p.n - (b.weekday - a.weekday)) % 7;
     if (p.unit !== 'day' || p.business || dir || spare === 0 || spare === 1) return [];
   }
-  const lead = (d) => text.slice(Math.max(0, d.start - 90), d.start).replace(ON_DAY, '');
   const before = text.slice(0, m.index);
   const apart = /[.;!?]\s/.test(text.slice(Math.min(m.index, b.end), Math.max(end, a.start)));
-  const term = dir || TERM.test(before) || TERM_AFTER.test(rest) || (!apart && FOR.test(before));
-  if (!term || !BEGINS.test(lead(a)) || !(ENDS.test(lead(b)) || RESULTS.test(lead(b)))) return [];
+  const term = named || dir || TERM.test(before) || TERM_AFTER.test(rest) || (!apart && FOR.test(before));
+  if (!term || !(named || BEGINS.test(lead(a))) || !(ENDS.test(lead(b)) || RESULTS.test(lead(b)))) return [];
   const gap = text.slice(a.end, b.start);
   // "due on January 31 and July 31 of each year"
   if (/^\W*(?:and|or)?\W*$/i.test(gap) && !/\bbetween\W+$/i.test(lead(a))) return [];
@@ -535,11 +603,16 @@ export function daysApart(text) {
     p,
     a,
     b,
-    dir && p.relation === 'min' && !RESULTS.test(lead(b)) ? 'min' : 'is',
+    (dir || named) && p.relation === 'min' && !RESULTS.test(lead(b))
+      ? 'min'
+      : named && p.relation === 'max'
+        ? 'max'
+        : 'is',
     false,
     true
   );
   if (e && !e.ok && pairsOf(p, a, b).some(([x, y]) => touched(text, p, x, y))) return [];
+  if (e && !e.ok && (strange(text, p, a, b) || excused(beside, p, a, b))) return [];
   // a contract may begin some time after it is signed
   if (e && !e.ok && /\bsigned\s*(?:on)?\s*$/i.test(lead(a)) && /month|year/i.test(m[0]) && e.off <= 45) return [];
   return e ? [e] : [];

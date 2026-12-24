@@ -76,9 +76,11 @@ export function evaluate(formula, values) {
 }
 
 function counted(p, ex, files, wrong) {
+  const { quote } = ex[0];
   const text = locate(files, ex[0])?.text ?? '';
-  const e = [...deadlines(text), ...daysApart(text)].find(
-    (x) => x.shown === p.working && ex[0].quote.includes(x.to.raw) && ex[0].quote.includes(x.from.raw)
+  // a few sentences of a long paragraph count on their own, unless the rest of it gives a reason
+  const e = [...deadlines(text), ...daysApart(text), ...daysApart(quote, text.replace(quote, '\n'))].find(
+    (x) => x.shown === p.working && quote.includes(x.to.raw) && quote.includes(x.from.raw)
   );
   return !e ? fail('the passage has no such dates') : wrong(e) ? pass(e.shown) : fail('the dates agree');
 }

@@ -126,17 +126,21 @@ The reader of plain words used to stay with short texts, because long papers are
 | | The version before | Now |
 |---|---|---|
 | In a memo of 40 paragraphs | 10 of 87 | 80 of 87 |
-| In a longer paragraph | 16 of 85 | 80 of 85 |
-| In a longer paragraph with other figures in it | 16 of 85 | 76 of 85 |
-| In a longer paragraph of such a memo | 10 of 85 | 75 of 85 |
+| In a longer paragraph | 16 of 85 | 85 of 85 |
+| In a longer paragraph with other figures in it | 16 of 85 | 79 of 85 |
+| In a longer paragraph of such a memo | 10 of 85 | 80 of 85 |
 | 320 harmless texts in the same places, doubted | 0 | 0 |
 
-The reader now takes plain sentences wherever they stand, one, two or three in a row. Plain means whole sentences without brackets, dashes or lists. It doubts a result only if every figure of these sentences is used and if nothing else in the paragraph explains it: after "a filing fee of $500 is due on top", 10 hours at $300 may well cost $3,500.
+We repaired the reader on these same sentences, so the table says what it does now, not how it will do with new ones.
+
+It takes plain sentences wherever they stand, one, two or three in a row. Plain means whole sentences without brackets, dashes or lists. It doubts a result only if every figure of these sentences is used and if nothing else in the paragraph explains it: after "a filing fee of $500 is due on top", 10 hours at $300 may well cost $3,500.
 
 In all papers of the benchmark that makes three doubts more, and all three are real. "3,000,000 shares at $0.0001 per share" cost $300, and an e-mail and a lawyer's notes about it say $0.30. A tablet of 187.5 mg with a coat of 7.5 mg does not weigh 190.0 mg. In 4,467 texts by AI models no new one came up.
 
 **Lines that only look wrong.** Then we asked the opposite: what happens if somebody pastes a line full of notes, such as "5% Safe Harbor Year 1: $23,178 (or $29,166)"? We let the reader loose on such lines in papers and in texts by AI models, without its rule about plain sentences, and collected the 102 harmless ones it got wrong. Pasted alone, the version before doubted 92 of them, the one of today none. We picked these lines because they are hard, and we used them for the repair, so the numbers say nothing about ordinary lines.
 
 For those we drew 60,000 lines at random from the texts by AI models and pasted each one alone. The version before doubted 325 of them, the one of today 101. What is gone was noise: 168 marks of a redline such as "[INSERTED: ...]", which it took for blanks, 53 exhibits that a single clause cannot bring along, and four figures read wrongly. Of the 101 that are left, 85 hold a blank such as "[●]" or "____". We read the other 16: one is a false alarm, and the rest are slips of the AI or of its papers, or a holiday that decides the count. One text writes "$500,250,000 – $485,242,500 = $14,907,500", and behind it "Confirmed." It is $15,007,500.
+
+**On contracts nobody had looked at** we did what we had done four times before: froze the engine, drew new contracts from the SEC collection at random and read every difference. In 7,461 contracts with 976 million characters it raised three new doubts, and all three were false. It added the "1" of "Count 1" to an amount of $400. It took one balance off another and came out below zero. And in "Ten, this Agreement is signed in six copies" it saw ten of something. One right doubt was lost, because a whole contract had been filed as one single paragraph and looked like a clause. All four are repaired. So this reader is for memos: in contracts it found nothing that the older checks had not.
 
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

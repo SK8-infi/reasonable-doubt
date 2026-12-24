@@ -1,17 +1,13 @@
 // The parts and the shares of a whole in plain sentences: "The board has seven members: three from A, two from B and
 // one independent." Small numbers count here, too, because such a sentence explains itself.
 import { measured, near } from '../units.js';
-import { brief, plain, paragraphs, cut, calculate, apart, oneCurrency, sum, known } from './passage.js';
+import { ENDS, LONGEST, brief, plain, paragraphs, cut, calculate, apart, oneCurrency, sum, known } from './passage.js';
 import { overWhole, noParts, goesOn } from './parts.js';
 
-export const LONGEST = 260; // characters
 // words that leave room for another figure
 export const UNSURE =
   /\b(?:e\.g|for\s+(?:example|instance)|such\s+as|about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b|\bplus\s+(?:(?:an?|any|the|some|all)\s+)?(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|another)\b)[a-z]/i;
 
-// the sentences of a short text end also after "in Q2." and "Total: 5?"
-export const ENDS =
-  /(?<=[\p{L}\d)\]"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
 // a colon may stand before the list
 const readable = (file, text) => text.length <= LONGEST && (brief(file) || plain(text.replace(/:(?=\s)/, '')));
 // what one of the two checks below has to find in a paragraph

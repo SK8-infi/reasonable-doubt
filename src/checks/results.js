@@ -8,15 +8,12 @@
 import { readQuantity, show } from '../quantity.js';
 import { alike, measured, working, reached, near, clock } from '../units.js';
 import {
-  brief, plain, typed, paragraphs, cut, calculate, apart, oneCurrency, sum, known, remember
+  ENDS, LONGEST, brief, plain, typed, paragraphs, runs, cut, calculate, apart, oneCurrency, sum, known, remember
 } from './passage.js';
-import { ENDS, LONGEST, UNSURE } from './plain.js';
+import { UNSURE } from './plain.js';
 
 const MOST = 8; // figures in one reading
-const RUN = 3; // sentences in a row
 const BESIDE = 9; // figures of the paragraph that may explain an odd result
-const NUMBER =
-  /\d[\d.,]*|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter|\w+(?:teen|ty)|hundred|thousand)\b/gi;
 
 // what stands around the text of a message: "On 3 December at 10:14 Tom wrote:", "350 Fifth Avenue, Suite 4200"
 const AROUND = [
@@ -25,20 +22,6 @@ const AROUND = [
   /^\W*(?:[A-Z][\w.]*[\s,]+){1,4}[A-Z]{2}\s+\d{5}(?:-\d{4})?\W*$/
 ];
 
-/** The runs of plain sentences in a paragraph that have two figures or more, as [from, to]. */
-function* runs(t) {
-  const all = cut(t, ENDS).map(([from, to]) => {
-    const s = t.slice(from, to);
-    return { from, to, figures: plain(s) ? (s.match(NUMBER) ?? []).length : Number.NaN };
-  });
-  if (all.length < 2) return;
-  for (let size = 1; size <= RUN; size++)
-    for (let i = 0; i + size <= all.length; i++) {
-      const run = all.slice(i, i + size);
-      const [{ from }, { to }] = [run[0], run.at(-1)];
-      if (to - from <= LONGEST && run.reduce((n, s) => n + s.figures, 0) > 1) yield [from, to];
-    }
-}
 /** A text without the source behind it: "(Source: engagement letter, Section 4.2)". */
 const unsourced = (t) => t.replace(/\([^()]*\)[\s.;,]*$/, (s) => (measured(s).length ? s : ''));
 /**
@@ -61,7 +44,7 @@ function* texts(file) {
   for (const blocks of together ? [lines] : lines.map((b) => [b])) {
     const whole = blocks.map((block) => ({ block, from: 0, to: block.text.length }));
     const text = blocks.map((b) => b.text).join('\n');
-    const own = blocks.flatMap((block) => [...runs(block.text)].map(([from, to]) => [{ block, from, to }]));
+    const own = blocks.flatMap((block) => [...runs(block.text, 2)].map(([from, to]) => [{ block, from, to }]));
     const fits = (t) => t.length <= LONGEST && (short ? typed(unsourced(t)) : plain(t));
     const all = [...(fits(text) ? [whole] : []), ...own];
     // the hours of a shift stand in one line
@@ -92,9 +75,9 @@ export function* plainResults(file, files, tally) {
     };
     for (const r of single) see(r, [...hours(r[0]), ...ages(r[0])]);
     for (const r of all) see(r, results(r, (x) => known(tally, file, x.block, x)));
-    for (const { x, fits, parts, doubt, reading } of seen.values()) {
+    for (const { x, fits, parts, value, doubt, reading } of seen.values()) {
       if (known(tally, file, x.block, x)) continue;
-      if (parts && reading[0].block.text !== textOf(reading) && explained(x, parts, blocks)) continue;
+      if (parts && reading[0].block.text !== textOf(reading) && explained(x, parts, value, blocks)) continue;
       remember(tally, file, x.block, x);
       if (fits) tally.sums++;
       else yield doubt(file);
@@ -103,14 +86,17 @@ export function* plainResults(file, files, tally) {
 }
 
 /**
- * Whether the other figures of the same kind in a paragraph lead to a result after all: "There is a filing fee of
- * $500."
+ * Whether the other figures of a paragraph lead to a result after all: "There is a filing fee of $500", "We give a
+ * discount of 10%."
  */
-function explained(x, parts, blocks) {
+function explained(x, parts, value, blocks) {
   const all = blocks.flatMap((block) => measured(block.text).map((q) => ({ ...q, block })));
   const far = (q) => (q.block === x.block ? Math.abs(q.start - x.start) : Number.MAX_SAFE_INTEGER);
   const isPart = (q) => parts.some((p) => p.block === q.block && p.start === q.start);
-  const others = all.filter((q) => far(q) && !isPart(q) && alike(q, x)).sort((a, b) => far(a) - far(b));
+  const free = all.filter((q) => far(q) && !isPart(q));
+  const scales = ({ kind, factor, value: v }) => (kind === 'percent' ? [v, 1 + v, 1 - v] : factor ? [v, 1 / v] : []);
+  if (free.some((q) => scales(q).some((k) => near(value * k, x.value)))) return true;
+  const others = free.filter((q) => alike(q, x)).sort((a, b) => far(a) - far(b));
   const beside = [...parts, ...others.slice(0, BESIDE - parts.length)];
   return reached(x, beside, textOf(blocks.map((block) => ({ block, from: 0 }))), x.kind === 'number');
 }
@@ -148,14 +134,15 @@ function results(reading, elsewhere) {
       for (const q of [x, ...parts]) used.add(q);
       if (elsewhere(x)) break;
       const value = calculate(r.formula, r.parts);
+      const added = x.kind === 'number' && !/[*/]/.test(r.formula);
       if (near(value, x.value)) out.push({ x, fits: true });
       else if (
         !apart(value, x.value, 2) &&
         !others.some((q) => q.rough) &&
         ![x, others.at(-1)].some((q) => UNSURE.test(sentenceOf(q).replace(SPELL, ''))) &&
-        !reached(x, all.filter((q) => q !== x), text, x.kind === 'number' && !/[*/]/.test(r.formula))
+        !reached(x, all.filter((q) => q !== x), text, added)
       )
-        out.push({ x, parts, doubt: (file) => told(file, x, r, value) });
+        out.push({ x, parts, value, doubt: (file) => told(file, x, r, value) });
       break;
     }
   }

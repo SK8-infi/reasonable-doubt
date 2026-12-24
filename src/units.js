@@ -65,6 +65,11 @@ const EACH_OF = new RegExp(`(?<![\\d%]\\s)\\beach\\b(?:\\s+(?!(?:and|or|total)\\
 const LY = Object.keys(EVERY).join('|');
 const RATE_BEFORE = new RegExp(`\\b(${LY})\\b(?:\\s+${W}){0,5}?\\s*(?::|=)?\\s*$`, 'iu');
 const RATE_AFTER = new RegExp(`^\\s*(${LY})\\b(?!\\s+(?:payments?|installments?|instalments?))`, 'iu');
+// "$2,000 is the monthly rent", "$2,000 is the rent per month"
+const RATE_IS = new RegExp(
+  `^\\s+(?:is|was)\\s+(?:the|our|my|his|her|their|your|its)\\s+(?:(${LY})\\s+${W}|${W}\\s+(?:per|an?|each|every)\\s+(${W}))`,
+  'iu'
+);
 
 const LINK =
   "(?:\\s+(?:an?|the|about|exactly|only|just|of|to|is|are|was|were|be|will|would|shall|should|come|comes|due|for|my|our|your|his|her|its|their|now|still)|\\s*[:=\u2014\u2013-])*\\s*$";
@@ -85,7 +90,8 @@ const ONE_MORE =
 // "a closing balance" needs one to begin with
 const CLOSING =
   /\b(?:closing|ending|end|final)\s+(?:\p{L}+\s+){0,2}?balance\b|\bdeposits?\b[^]{0,80}\bwithdr\w+[^]{0,80}\bbalance\b/iu;
-const OPENING = /\b(?:opening|beginning|starting|initial|began|started|had)\b/i;
+const OPENING =
+  /\b(?:opening|beginning|starting|initial)\b|\b(?:had|began|started)\s+(?:(?:with|at|off|only|about|exactly)\s+){0,2}[$\u20ac\u00a3\u20b9]?\d/i;
 const EQUALS = new RegExp(
   `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing)(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
   'iu'
@@ -162,9 +168,14 @@ function figures(t) {
       q.kind === 'number' &&
       (
         NUMBERED.test(pre) ||
+        OF_CHARGES.test(pre) ||
         LISTED.test(t.slice(0, q.start)) ||
         NAMED.test(pre) ||
-        (/^\W*$/.test(pre) && /^[.)]\s/.test(post))
+        // also "Ten, this agreement is signed in six copies"
+        (
+          /^\W*$/.test(pre) &&
+          (/\d/.test(q.raw) ? /^[.)]\s/ : /^[.),:]\s/).test(post)
+        )
       );
     return !twice && !label;
   });
@@ -174,6 +185,8 @@ const BRACKET =
   /^\s*(?:(?:and\s+(?:no|00)\/100\s+)?(?:(?:US|U\.S\.|United\s+States)\s+)?(?:dollars?|euros?|pounds?|rupees|per\s?cent|days?|weeks?|months?|years?|hours?|shares|units)\s*)?\($/i;
 const NUMBERED =
   /\b(?:tier|phase|section|sections|no|nos|number|level|class|series|line|lines|item|type|step|exhibit|part|article|clause|schedule|option|version|stage|lot|group|zone|category|round|form|chapter|table|page|pages|paragraph|note|site|building|room|floor|suite|apartment|apt|day|week|month|year|question|figure|model|route|highway|rule|chapter|title|top|age|aged|row|column|claim|tranche)\.?\s*#?$/i;
+// "Count 1 and $400 for Count 2", but not "we count 5 people"
+const OF_CHARGES = /\bCounts?\s+$/;
 const NAMED =
   /(?:[^.!?:;\s]\s+|\()(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|I\b|Total\b)\p{Lu}[\p{L}.]*\s+#?$|\b\p{Lu}{2,}\s+$/u;
 // "Sections 4.02, 7.05, 9.03, and 12.01"
@@ -231,7 +244,7 @@ export function measured(t) {
       time,
       each,
       rough: q.rough && !(time && SPREAD.test(before)),
-      interest: kind === 'percent' && INTEREST.test(sentence.slice(-25) + after.slice(0, 20)),
+      interest: kind === 'percent' && INTEREST.test(sentence + after.slice(0, 20)),
       ...cues(t, before, sentence, after, time),
       per: per(kind, sentence, after, run)
     };
@@ -271,6 +284,8 @@ function per(kind, sentence, after, run) {
   const words = loose ? [] : (m?.slice(1).filter(Boolean).map(singular) ?? []);
   const unit = words.map((w) => TIME[w]).find(Boolean) ?? EVERY[RATE_AFTER.exec(after)?.[1].toLowerCase()];
   if (unit) return { unit };
+  const is = kind === 'money' && RATE_IS.exec(after);
+  if (is) return { unit: EVERY[is[1]?.toLowerCase()] ?? TIME[singular(is[2] ?? '')] };
   if (words.length) return { words, sure: true };
   const ly = kind === 'money' && EVERY[RATE_BEFORE.exec(sentence)?.[1].toLowerCase()];
   if (ly) return { unit: ly };
@@ -478,8 +493,9 @@ export function working(x, others, between, words) {
   if (x.rest) {
     // "15 families here and 12 there, with the remaining 4 in a third group": nobody says how many there are in all
     const whole = TAKEN.test(between(t, u ?? x)) || OF_THEM.test(words.slice(0, Math.max(0, words.indexOf(t.raw))));
+    const left = terms.reduce((n, q, i) => (i ? n - q.value : q.value), 0);
     // "$200 million outstanding in December and $193 million outstanding in March": a rest is not taken off again
-    return whole && !terms.slice(1).some((q) => q.rest)
+    return whole && left >= 0 && !terms.slice(1).some((q) => q.rest)
       ? found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.')
       : null;
   }

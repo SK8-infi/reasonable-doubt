@@ -19,7 +19,10 @@ const own = (t) => unmarked(t.slice(lead(t)));
  * Whole sentences, as in a letter. A long paper is full of notes as well, such as "Cap: 5% (or $29,166)", and how the
  * figures of a note belong together is known only to its writer.
  */
-export const plain = (t) => /[.!?](?:\s*\[\d+\])?\s*$/.test(t) && /^[A-Z\d$]/.test(own(t)) && !NOTES.test(own(t));
+export const plain = (t) =>
+  /[.!?](?:\s*\[\d+\])?\s*$/.test(t) &&
+  /^[\p{Lu}\d$\u20ac\u00a3\u20b9\u00a5]/u.test(own(t)) &&
+  !NOTES.test(own(t));
 /** A message or a line that somebody typed: no capital and no full stop, but no brackets and no dashes either. */
 export const typed = (t) =>
   !/[()[\]{}|<>=~\u2013\u2014\u2190-\u21ff\u2022]|\s\/\s/.test(own(t).replace(/^\s*[\d.]*\s?(?:\(?\w{1,4}\))+\s/, ''));
@@ -46,6 +49,27 @@ export function cut(t, ends) {
   }
   out.push([from, t.length - /["\u201d'*_\s]*$/.exec(t.slice(-20))[0].length]);
   return out;
+}
+export const LONGEST = 260; // characters that are read as one thought
+const RUN = 3; // sentences in a row
+const NUMBER =
+  /\d[\d.,]*|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter|\w+(?:teen|ty)|hundred|thousand)\b/gi;
+// the sentences of a short text end also after "in Q2." and "Total: 5?"
+export const ENDS =
+  /(?<=[\p{L}\d)\]"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
+/** The runs of up to three plain sentences in a paragraph of several, as [from, to], if they hold enough figures. */
+export function* runs(t, least) {
+  const all = cut(t, ENDS).map(([from, to]) => {
+    const s = t.slice(from, to);
+    return { from, to, figures: plain(s) ? (s.match(NUMBER) ?? []).length : Number.NaN };
+  });
+  if (all.length < 2) return;
+  for (let size = 1; size <= RUN; size++)
+    for (let i = 0; i + size <= all.length; i++) {
+      const run = all.slice(i, i + size);
+      const [{ from }, { to }] = [run[0], run.at(-1)];
+      if (to - from <= LONGEST && run.reduce((n, s) => n + s.figures, 0) >= least) yield [from, to];
+    }
 }
 /** The sentences of a passage, as [from, to]. */
 export const sentences = (t) => cut(t, END);
@@ -124,7 +148,9 @@ export function sum(file, b, stated, formula, parts, whole, premise) {
   // "$2 million" may be any amount that rounds to it. In a text of a few sentences it is two million, and five miles
   // are five miles in every plain sentence.
   const room = evaluate(formula, parts);
-  const counted = () => all.every((q) => Number.isInteger(q.value) && !q.scale) && blocks.every((x) => plain(x.text));
+  const counted = () =>
+    all.every((q) => Number.isInteger(q.value) && !q.scale && !/\.\d/.test(q.raw)) &&
+    blocks.every((x) => plain(x.text));
   const exact = room.lo <= stated.hi && stated.lo <= room.hi && (brief(file) || counted());
   const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
   return {

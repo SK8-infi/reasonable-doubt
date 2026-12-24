@@ -5,7 +5,7 @@ import { deadlines, daysApart } from '../deadline.js';
 import { events, oneDate, countedFrom } from '../events.js';
 import { excerpt } from '../excerpt.js';
 import { terms } from './dates.js';
-import { brief, plain, paragraphs, sentences, known, remember } from './passage.js';
+import { LONGEST, brief, plain, paragraphs, runs, known, remember } from './passage.js';
 
 /** Deadlines that a sentence works out itself, counted again. */
 export function* countedDays(file, files, tally) {
@@ -21,23 +21,31 @@ export function* countedDays(file, files, tally) {
     }
 }
 
-/**
- * A period and its two days in a text of a few sentences: "The term is five years. It starts on ... and ends on ..."
- */
+/** A period and its two days in a few plain sentences: "The term is five years. It starts on ... and ends on ..." */
 export function* plainDays(file, files, tally) {
+  const short = brief(file);
   for (const b of paragraphs(file))
-    for (const e of daysApart(b.text)) {
+    for (const e of spans(b.text, short)) {
       if (known(tally, file, b, e.to) || known(tally, file, b, e.from) || isTerm(b, e)) continue;
-      if (!brief(file) && !plain(around(b.text, e))) continue;
       if (e.ok && !e.holiday) tally.dates++;
       else yield counted(file, b, e);
     }
 }
-
-/** The sentences in which a period and its days stand. */
-function around(text, e) {
-  const all = sentences(text).filter(([from, to]) => from < e.end && e.start < to);
-  return text.slice(all[0]?.[0], all.at(-1)?.[1]);
+/** The periods with their two days in a paragraph. A short text is read as a whole, too. */
+function* spans(t, short) {
+  if (!/(?:day|week|month|year)/i.test(t)) return;
+  const own = [...runs(t, 1)];
+  if (t.length <= LONGEST && (short || (!own.length && plain(t)))) own.unshift([0, t.length]);
+  const seen = new Set();
+  for (const [from, to] of own)
+    for (const e of daysApart(t.slice(from, to), `${t.slice(0, from)}\n${t.slice(to)}`)) {
+      if (seen.has(from + e.to.start)) continue;
+      seen.add(from + e.to.start);
+      const day = (d) => ({ ...d, start: d.start + from, end: d.end + from });
+      const [start, end] = [e.start + from, e.end + from];
+      const passage = to - from < t.length && [from, to];
+      yield { ...e, from: day(e.from), to: day(e.to), period: e.period.map((at) => at + from), start, end, passage };
+    }
 }
 
 /** A term that names both its ends is the business of termLength. */
@@ -45,8 +53,8 @@ const isTerm = (b, e) =>
   terms(b.text).some((m) => [e.from, e.to].every((d) => m.index <= d.start && d.end <= m.index + m[0].length));
 
 function counted(file, b, e) {
-  const quote = excerpt(file, b, e.start, e.end, 80);
-  const move = quote.mark[0][0] - e.start;
+  const quote = e.passage ? excerpt(file, b, ...e.passage, 0) : excerpt(file, b, e.start, e.end, 80);
+  const move = quote.mark[0][0] - (e.passage ? e.passage[0] : e.start);
   const sure = e.certain && !e.holiday;
   quote.mark = [[e.to.start, e.to.end, 1], [...e.period, 2], [e.from.start, e.from.end, 2]].map(([a, z, part]) => [
     a + move,

@@ -242,5 +242,91 @@ test('the marks of a redline are no blanks', () => {
 test('one clause by itself is cut from a contract, and its exhibits stay there', () => {
   const clause = 'The transfer is governed by the Data Processing Agreement attached hereto as Exhibit D.';
   quiet([[clause, 'only a clause']]);
-  assert.deepEqual(titles(inMemo(clause)), ['Exhibit D is mentioned, but it is not here']);
+  // some filed contracts are one single paragraph
+  const inOneLine = `${Array(20).fill(FILL.join(' ')).join(' ')} ${clause}`;
+  for (const t of [inMemo(clause), inOneLine])
+    assert.deepEqual(titles(t), ['Exhibit D is mentioned, but it is not here']);
 });
+
+test('a deadline is counted from a day that the text gives a name', () =>
+  each([
+    [
+      'The notice is due three business days before the closing. The closing is on Monday, May 5, 2025. The notice is due on May 2, 2025.',
+      '3 business days before 5 May 2025 is 30 April 2025, not 2 May 2025'
+    ],
+    [
+      'The report is due 30 days after the hearing. The hearing is on March 3, 2025, so the report is due on April 15, 2025.',
+      '30 days after 3 March 2025 is 2 April 2025, not 15 April 2025'
+    ],
+    [
+      'Payment is due 45 days after the invoice date. The invoice date is January 10, 2025. Payment is due on March 10, 2025.',
+      '45 days after 10 January 2025 is 24 February 2025, not 10 March 2025'
+    ]
+  ]));
+
+test('a term is counted in the middle of a long paragraph', () => {
+  const lease = (end) => `The lease has a term of five years. It starts on January 1, 2024 and ends on ${end}.`;
+  const wrong = ['5 years after 1 January 2024 is 1 January 2029, not 31 December 2027'];
+  for (const put of [inParagraph, (t) => inMemo(inParagraph(t))]) {
+    assert.deepEqual(titles(put(lease('December 31, 2027'))), wrong);
+    assert.deepEqual(titles(put(lease('December 31, 2028'))), []);
+    const more = 'In May the parties added one more year.';
+    assert.deepEqual(titles(put(`${lease('December 31, 2029')} ${FILL[3]} ${more}`)), [], more);
+  }
+});
+
+test('a day that belongs to something else is no end of a period', () =>
+  quiet([
+    [
+      'The term is 30 days. It starts on March 1, 2025. The trial is in May. It ends on May 15, 2025.',
+      'the trial ends'
+    ],
+    [
+      'The tenant occupied the unit for 18 months before giving notice on October 31st. Please let us know by 30 June 2026 whether you agree.',
+      'somebody waits for an answer'
+    ],
+    [
+      'The firm was retained on November 19, 2024, under an engagement letter providing for a 60-day investigation timeline. Preliminary findings are due December 20, 2024.',
+      'the first findings come earlier'
+    ],
+    [
+      'The inspectors reviewed the logs for the 90-Day Area for the period of June 1, 2024, through October 8, 2024.',
+      'the area has this name'
+    ]
+  ]));
+
+test('sums that no writer has in mind', () =>
+  quiet([
+    ['Count 1 and $400 for Count 2. The total amount of special assessments is $525.', 'the first count of a charge'],
+    [
+      'The balance of $72,000,000 is one part of a $345,000,000 loan. Another note, with a balance of $125,000,000, was sold.',
+      'a rest is never below zero'
+    ],
+    ['Ten, this agreement is signed in six copies and each party holds two copies.', 'the tenth clause'],
+    [
+      'We had deposits of $214,300.00 and withdrawals of $82,199.67, leaving a balance of $139,423.33.',
+      'no first balance'
+    ],
+    [
+      'Interest shall accrue on unpaid principal at 6.42%. The original term is 68 months. The remaining term is 55 months.',
+      'interest takes nothing off a term'
+    ],
+    [
+      `We give a discount of 10%. ${FILL.slice(0, 4).join(' ')} The fee is $300 per hour. For 10 hours that is $2,700.`,
+      'the discount'
+    ],
+    [
+      `The weekend rate is 1.5 times the normal one. ${FILL.slice(0, 4).join(' ')} The fee is $300 per hour. For 10 hours that is $4,500.`,
+      'the weekend'
+    ]
+  ]));
+
+test('a rate stands before its name or behind it', () =>
+  each([
+    ['$300 is the hourly fee. For 10 hours that is $3,500.', '10 \u00d7 $300 is $3,000, not $3,500'],
+    ['$2,000 is the rent per month. For 12 months that is $25,000.', '12 \u00d7 $2,000 is $24,000, not $25,000'],
+    [
+      'The account had $50,000 on March 1. We paid $20,000, leaving a balance of $25,000.',
+      '$50,000 - $20,000 is $30,000, not $25,000'
+    ]
+  ]));
