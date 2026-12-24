@@ -1,10 +1,14 @@
 // Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
 import { verify } from './kernel.js';
+import { figuresOf } from './checks/passage.js';
 import { quantities } from './quantity.js';
 import { wordsAgainstDigits, impossibleRanges } from './checks/figures.js';
 import { tableArithmetic } from './checks/tables.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
-import { calendar, termLength, countedDays } from './checks/dates.js';
+import { wholeAndParts, moreThanAll } from './checks/parts.js';
+import { relatedFigures, sharesOfNamed } from './checks/relations.js';
+import { twoFigures } from './checks/twice.js';
+import { calendar, termLength, backwards, countedDays, countedFromNames } from './checks/dates.js';
 import { deadReferences, missingAttachments, doubleDefinitions, leftovers } from './checks/structure.js';
 import { legalForms, spellings } from './checks/names.js';
 import { alteredQuotes } from './checks/quotes.js';
@@ -15,9 +19,16 @@ export const CHECKS = {
   tableArithmetic,
   writtenOut,
   sentenceArithmetic,
+  wholeAndParts,
+  moreThanAll,
+  relatedFigures,
+  sharesOfNamed,
+  twoFigures,
   countedDays,
+  countedFromNames,
   calendar,
   termLength,
+  backwards,
   deadReferences,
   missingAttachments,
   doubleDefinitions,
@@ -48,7 +59,7 @@ export function examine(files, { draft } = {}) {
   const raw = [];
   for (const f of files) {
     tally.passages += f.blocks.length;
-    for (const b of f.blocks) tally.figures += quantities(b.text, { table: !!b.cells }).length;
+    for (const b of f.blocks) tally.figures += (b.cells ? quantities(b.text, { table: true }) : figuresOf(b)).length;
     for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
   }
   raw.push(...legalForms(files), ...spellings(files));

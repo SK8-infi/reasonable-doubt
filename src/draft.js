@@ -5,6 +5,7 @@ import { layOut, point } from './model/matter.js';
 import { quantities, readQuantity, fromDay } from './quantity.js';
 import { unwrap } from './equation.js';
 import { WORDS, wordsToNumber } from './words.js';
+import { namedDays } from './named-days.js';
 
 const COMMON = new Set(
   `the and for that with this from are was were have has had not any all may shall will its his her their they them which
@@ -96,6 +97,10 @@ function sides(d) {
   if (d.rule === 'same-quantity') return { stated: [readQuantity(f.a.raw), readQuantity(f.b.raw)] };
   if (d.rule === 'weekday') return { stated: [readQuantity(f.date.raw)], word: d.proof.weekday };
   if (d.rule === 'no-such-date') return { text: d.proof.date };
+  if (d.rule === 'over-whole') {
+    const shares = Object.values(f).map((x) => readQuantity(x.raw));
+    return { stated: shares, right: read(shown.slice(shown.lastIndexOf(' = ') + 3)) };
+  }
   if (cut < 0) return {};
   const before = shown.slice(0, cut);
   const from = Math.max(before.lastIndexOf(' = '), before.lastIndexOf(' is '));
@@ -155,6 +160,13 @@ const yearless = (text) =>
     d: +(m.groups.d1 ?? m.groups.d2),
     m: MONTH.split('|').indexOf(m.groups.m1 ?? m.groups.m2) + 1
   }));
+
+/** The same day, when one of the two has no year or is a weekday only. */
+const sameDay = (x, y) => {
+  if (y.kind === 'weekday') return x.weekday === y.weekday;
+  const [a, b] = [x, y].map((z) => (z.value === undefined ? z : fromDay(z.value)));
+  return x.kind === 'date' && a.m === b.m && a.d === b.d;
+};
 
 /**
  * Without AI: follows the doubtful figures into the draft. Small numbers and dates count only in passages about the
@@ -239,12 +251,18 @@ export function follow(draft, doubts) {
   }
   /** A time limit that was not kept: does the draft name both dates, and does it count for itself? */
   function limit(d, { from, to, right, n, k, u, days }) {
-    const [a, b, c] = [from, to, right].map((t) => quantities(t)[0]);
+    const [a, b, c] = [from, to, right].map((t) => namedDays(t)[0]);
     const seen = [];
     for (const x of draft.blocks) {
       const q = read(x, [a, b, c]);
-      const at = (y) => q.filter((z) => z.kind === 'date' && z.value === y.value);
-      for (const s of at(a))
+      const at = (y) =>
+        y.value === undefined
+          ? namedDays(x.text).filter((z) => sameDay(z, y))
+          : q.filter((z) => z.kind === 'date' && z.value === y.value);
+      // "150 days after the Petition Date": the memo may name the day and leave out its date
+      const name = d.proof.name && x.text.indexOf(d.proof.name);
+      const starts = name >= 0 ? [...at(a), { start: name, end: name + d.proof.name.length }] : at(a);
+      for (const s of starts)
         for (const e of at(b)) {
           if (Math.abs(s.start - e.start) > 250) continue;
           const start = Math.max(0, Math.min(s.start, e.start) - 160);
@@ -279,8 +297,13 @@ export function follow(draft, doubts) {
     ];
   }
   function one(d, whole) {
-    const lim = d.rule === 'time-limit' && LIMIT.exec(d.proof?.working ?? '')?.groups;
-    if (lim) return limit(d, lim);
+    const lim = ['time-limit', 'named-day', 'deadline'].includes(d.rule) && LIMIT.exec(d.proof?.working ?? '')?.groups;
+    if (lim) {
+      // a weekday, or a day without its year, means nothing on its own: the memo has to name both days
+      const full = [lim.from, lim.to].every((t) => namedDays(t)[0].value !== undefined);
+      const kept = (d.rule !== 'deadline' || !full) && limit(d, lim);
+      if (kept && (d.rule === 'time-limit' || !full || kept[0].verdict !== 'silent')) return kept;
+    }
     const { stated = [], right, word, text } = sides(d);
     const list = stated.filter(Boolean);
     const close = new Set(find(describe(whole), 25));
@@ -356,7 +379,11 @@ export function follow(draft, doubts) {
       const warned = FAULT.test(b.text.slice(Math.max(0, at - 160), at + 160));
       if (
         o &&
-        (DOUBTFUL.test(around) || REWORKED.test(around) || (rare(x) && between.length < 160 && CONTRAST.test(between)))
+        (
+          DOUBTFUL.test(around) ||
+          REWORKED.test(around) ||
+          (between.length < (rare(x) ? 160 : x.kind === 'percent' ? 40 : 0) && CONTRAST.test(between))
+        )
       )
         return true;
       // "ten business days before April 1 was March 18"
