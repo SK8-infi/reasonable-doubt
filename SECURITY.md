@@ -5,7 +5,7 @@ A contract often comes from the other side, and it is often secret. So the tool 
 ## Your papers stay with you
 
 - The command line, the MCP server and the web page read files on your own computer. In the whole engine only [`src/model/client.js`](src/model/client.js) can open a connection, and only when you name a language model. [A test](test/promises.test.js) keeps it that way.
-- The browser enforces this on the page as well: its rules allow no connection except to the models in its menu. A key that you type there is not stored.
+- The browser enforces this on the page as well: its rules allow no connection except to the models in its menu. A key that you type there is not stored. After every change [a script](scripts/browser.mjs) uses the page in a real browser with the network switched off, and fails if the page asks anybody for anything.
 - If you name a model, it gets the text of the papers. With `ollama:` they still stay on your computer.
 
 ## A file may be built to do harm

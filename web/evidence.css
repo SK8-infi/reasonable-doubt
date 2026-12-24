@@ -26,7 +26,10 @@
 .outcomes .silent i { box-shadow: inset 0 0 0 2px #75877e; }
 .outcomes .raised i { background: var(--raised); }
 .outcomes b { display: block; margin-top: .8rem; font: 400 clamp(2.2rem, 4vw, 3.6rem)/1 var(--serif); letter-spacing: -.04em; }
-.outcomes span { color: var(--night-soft); white-space: nowrap; }
+.outcomes span { color: var(--night-soft); }
+@media (min-width: 24rem) {
+  .outcomes span { white-space: nowrap; }
+}
 .about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 3.5vw, 3.5rem); margin-top: clamp(2.5rem, 5vw, 4rem); }
 .about p { color: var(--night-soft); }
 .about a { color: var(--night-ink); }
