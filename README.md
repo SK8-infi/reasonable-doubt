@@ -4,7 +4,7 @@
 
 An AI lawyer tends to treat every document as a fact. A good lawyer treats every document as a witness. This tool does the second part: it finds the places where documents contradict themselves, proves each one, and shows which of them your draft repeats as fact.
 
-It uses no AI, needs no key and uploads nothing. Zero dependencies, MIT licence.
+It uses no AI, needs no key and [uploads nothing](SECURITY.md). Zero dependencies, MIT licence.
 
 **[Try it in your browser](https://sk8-infi.github.io/reasonable-doubt/)** · [Would you have noticed? The doubt test, one minute](https://sk8-infi.github.io/reasonable-doubt/doubt-test.html) · [143 errors, and what an AI lawyer did with them](https://sk8-infi.github.io/reasonable-doubt/evidence.html) · [How it was tested](research/NOTES.md)
 

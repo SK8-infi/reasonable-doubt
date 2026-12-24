@@ -194,9 +194,10 @@ Write only these lines.`;
 /**
  * Puts the doubts in order of importance and joins those that say the same thing. The model compares all of them in one
  * list, because a score given to each point alone comes out high for nearly everything. The list is read in several
- * orders, since models favour what comes first.
+ * orders, since models favour what comes first. `known` are the doubts found without AI: none of them is joined to
+ * another, because it would leave the list.
  */
-export async function order(doubts, ask, { task = '', top = 40, rounds = 3, onStep } = {}) {
+export async function order(doubts, ask, { task = '', top = 40, rounds = 3, known = [], onStep } = {}) {
   if (doubts.length < 2) return doubts;
   // without an answer the order of the weights stays
   const asked = (...a) =>
@@ -246,16 +247,17 @@ Write only such lines.`;
     const n = together.get(i < j ? `${i},${j}` : `${j},${i}`) ?? 0;
     return n > rounds / 2 || (n > 0 && rounds < 3);
   };
+  const own = (i) => known.includes(doubts[i]);
   const groups = [];
   for (const i of doubts.map((_, i) => i).sort((x, y) => points[y] - points[x])) {
-    const g = groups.find((g) => g.every((j) => joined(i, j)));
+    const g = groups.find((g) => !(own(i) && g.some(own)) && g.every((j) => joined(i, j)));
     if (g) g.push(i);
     else groups.push([i]);
   }
   return groups
     .map((g) => {
       const [best, ...rest] = g.sort(
-        (a, b) => proof[doubts[a].grade] - proof[doubts[b].grade] || points[b] - points[a]
+        (a, b) => own(b) - own(a) || proof[doubts[a].grade] - proof[doubts[b].grade] || points[b] - points[a]
       );
       const d = doubts[best];
       d.matters ??= rest.map((i) => doubts[i].matters).find(Boolean);
@@ -266,6 +268,19 @@ Write only such lines.`;
     .map((x) => ({ ...x.d, top: x.score > 0 }));
 }
 
+/**
+ * What was found without AI stays on the list, since a paper can tell a model to wave everything through. The model may
+ * move such a doubt down and say why.
+ */
+function objectTo(d) {
+  const { explained: e, mistaken } = d;
+  const why = d.reviewed === 'explained'
+    ? `The model takes this as settled by "${e.quote}" (${e.file}, ${e.at}).`
+    : `The model sees no mistake here: ${mistaken || 'it gives no reason'}`;
+  Object.assign(d, { loose: true, note: [d.note, why].filter(Boolean).join(' ') });
+}
+const ruledOut = (d) => ['explained', 'mistaken'].includes(d.reviewed);
+
 /** The whole examination. `known` are doubts found without AI, which go through the same review. */
 export async function examineWith(files, ask, { task, known = [], limit, onStep, reviewer = ask } = {}) {
   const { raw, stats } = await propose(files, ask, { task, limit, onStep });
@@ -273,14 +288,13 @@ export async function examineWith(files, ask, { task, known = [], limit, onStep,
   const sums = [...doubts, ...rejected].filter((d) => ['sums', 'ledger'].includes(d.from));
   const agree = rejected.filter((d) => d.from === 'sums' && /agree|add up|right/.test(d.why)).length;
   const all = await redirect([...known, ...doubts], files, reviewer, { task, onStep });
-  const kept = await order(all.filter((d) => !['explained', 'mistaken'].includes(d.reviewed)), reviewer, {
-    task,
-    onStep
-  });
+  known.filter(ruledOut).forEach(objectTo);
+  const gone = all.filter((d) => ruledOut(d) && !known.includes(d));
+  const kept = await order(all.filter((d) => !gone.includes(d)), reviewer, { task, known, onStep });
   return {
     doubts: kept,
-    explained: all.filter((d) => d.reviewed === 'explained'),
-    mistaken: all.filter((d) => d.reviewed === 'mistaken'),
+    explained: gone.filter((d) => d.reviewed === 'explained'),
+    mistaken: gone.filter((d) => d.reviewed === 'mistaken'),
     rejected,
     stats: { ...stats, checked: sums.length, agree }
   };
