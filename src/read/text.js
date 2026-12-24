@@ -1,4 +1,5 @@
 import { tidy } from './xml.js';
+import { entry, heads } from '../entry.js';
 
 const LISTY =
   /^\s*(?:[-*•·]\s|[*_]*[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlc]{1,5})[)\].][*_]*\s|#{1,6}\s|(?:section|article|clause|schedule|exhibit)\s+[\dIVXLC]+)/i;
@@ -114,6 +115,10 @@ export function text(source) {
       });
     buf = [];
   };
+  // "Rent: $2,000" in a row of such lines is a line of its own, and not a part of a wrapped sentence
+  const amounts = lines.map((l) => /\d/.test(l) && !!entry(l));
+  const between = (i) => !amounts[i] && amounts[i - 1] && amounts[i + 1] && heads(lines[i]);
+  const listed = (i) => amounts[i] ? amounts[i - 1] || amounts[i + 1] || between(i - 1) || between(i + 1) : between(i);
   lines.forEach((l, i) => {
     if (PAGE.test(l)) return;
     if (i && depth[i] !== depth[i - 1]) flush();
@@ -145,7 +150,11 @@ export function text(source) {
       return;
     }
     inTable = false;
-    if (buf.length && (!wrapped || LISTY.test(l) || (CLAUSE.test(l) && !GOES_ON.test(buf.at(-1))))) flush();
+    if (
+      buf.length &&
+      (!wrapped || LISTY.test(l) || (CLAUSE.test(l) && !GOES_ON.test(buf.at(-1))) || listed(i) || listed(i - 1))
+    )
+      flush();
     if (!buf.length) from = i + 1;
     buf.push(l);
   });

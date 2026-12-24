@@ -107,13 +107,18 @@ export const oneCurrency = (list) =>
 export const calculate = (formula, parts) =>
   evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
 
-const place = (file, b, q) => `${file.name}|${b.at}|${q.start}`;
+const place = (b, q) => `${b.at}|${q.start}`;
 /** Remembers that a check has worked out a figure or a date, so that the checks of short texts leave it alone. */
-export const remember = (tally, file, b, q) => (tally.known ??= new Set()).add(place(file, b, q));
-export const known = (tally, file, b, q) => !!tally.known?.has(place(file, b, q));
+export const remember = (tally, file, b, q) => {
+  tally.known ??= new Map();
+  if (!tally.known.has(file)) tally.known.set(file, new Set());
+  tally.known.get(file).add(place(b, q));
+};
+export const known = (tally, file, b, q) => !!tally.known?.get(file)?.has(place(b, q));
 
 /** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
-export const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
+export const inDigits = (q) =>
+  Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim().replace(/\s?[x\u00d7]$/, '');
 
 /**
  * Builds a doubt that `stated` ought to be the formula of other figures, of the same passage or of others. A percentage

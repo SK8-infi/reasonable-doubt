@@ -1,6 +1,6 @@
 # What changed after the last sealed test
 
-The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in the README and in [`NOTES.md`](NOTES.md) belong to the frozen engines. The engine in `src/` is v4 with these repairs, all made on 23 December 2026 after the test was over, with [new checks for sentences in plain words](#sentences-in-plain-words-24-december-2026), and with repairs for [pasted text](#papers-as-people-copy-them-24-december-2026), [long tables](#long-and-wide-tables-24-december-2026) and [shorthand](#shorthand-24-december-2026):
+The engine that was tested last is in [`frozen-v4`](frozen-v4). All shares in the README and in [`NOTES.md`](NOTES.md) belong to the frozen engines. The engine in `src/` is v4 with these repairs, all made on 23 December 2026 after the test was over, with [new checks for sentences in plain words](#sentences-in-plain-words-24-december-2026), and with repairs for [pasted text](#papers-as-people-copy-them-24-december-2026), [long tables](#long-and-wide-tables-24-december-2026), [shorthand](#shorthand-24-december-2026), [other currencies](#every-currency-and-digits-that-stand-first-24-december-2026) and [bills](#bills-and-lists-line-by-line-24-december-2026):
 
 | Repair | What was wrong |
 |---|---|
@@ -19,6 +19,8 @@ The reader of PDFs was built anew. Tables in a PDF used to come back torn, and w
 The source was also laid out anew, with shorter lines and one declaration on each, and some long expressions were taken apart. That changes no find.
 
 **The effect of the repairs:** both engines were run over all 1,749 tasks of the benchmark, the last time after all of this. One find differs, the first one in the table: the same place, the same wrong total, another sum of the lines. One was gained, the e-mail in the last row. None was lost.
+
+**Everything on this page together:** over the same 1,749 tasks the engine of today makes 41 doubts more than the sealed one, and by our reading all 41 are real. It corrects one. It adds one false one, listed under "Worth a look", and three false ones are gone. No right one was lost.
 
 The check of a draft was also improved after its results were written down. It now knows more ways to say that a figure does not fit: an arrow, the headings of a table, a list with one figure on each line. It also follows a time limit that was not kept, and an error that the draft copies from the papers is no longer counted a second time as a slip of the draft. On the labelled errors no verdict changed by this.
 
@@ -173,5 +175,30 @@ In all papers of the benchmark and the 456 contracts this makes two doubts more,
 - "$55,000 (fifty-five thousand five hundred dollars)", the principal of a [note](https://www.sec.gov/Archives/edgar/data/1589149/000121390020009660/ea120874ex10-6_massroots.htm) of 2020.
 
 All seven draws together: 43,414 contracts, 19 new doubts, 8 of them real. Most of the false ones came from the reader of plain sentences, and each has been repaired. The engine takes about 8% longer than before.
+
+## Bills and lists, line by line (24 December 2026)
+
+A lawyer's invoice in Word is a table, and tables were checked from the first day. The same invoice in an e-mail is a list: "Rent: $2,000", "Power: $300", "Total: $2,400". Such lists were hardly checked at all. The reader of text even took their lines for one wrapped sentence. So we wrote down everyday bills, each once with a mistake and once without, and then changed the engine until it read them:
+
+| | The version before | Now |
+|---|---|---|
+| Wrong bills and lists found | 5 of 23 | 22 of 23 |
+| Wrong lines and sentences found, such as "12 hours @ $250: $3,200" | 11 of 41 | 39 of 41 |
+| The same 41 put right, and still doubted | 0 | 0 |
+| Other bills that are right, or have a reason of their own, doubted | 1 of 61 | 1 of 61 |
+
+These are our own sentences, and we repaired the engine on them. So the table says what it reads now, not how it will do on yours. The one false alarm is a lab report, "Age: 45, Weight: 80 kg, Total cholesterol: 210".
+
+What is new:
+
+- **A typed list is a table without lines.** It goes through the same checks as a table, with the same reasons to let a total go. Because nothing frames such a list, a wide gap is no doubt in a long paper: lines such as "Revenue", "EBITDA" and "Total debt" stand below each other and add up to nothing.
+- **A tax says how much it is.** "GST (18%): ₹13,500" on ₹85,000 is doubted, but only if the total below shows that the ₹85,000 is what the tax was taken on. It is let go if any other figure of the bill explains it: a tax on some of the lines, on the price after a discount, on another tax, or one that the price contains.
+- **Headings that say it themselves.** Under "Qty", "Rate" and "Amount" one row is enough to see that 12 × $250 is not $3,200. Before, three other rows had to prove the rule first.
+
+**In the papers of the benchmark** and 456 contracts this makes eight doubts more, and all eight are real. An IRS notice of deficiency has parts that add up to $1,846,812 and says $1,847,312. A fee schedule of $30,000, $56,000 and $60,000 has a "Total Annual Fee" of $148,000. "Contingency (10%)" is $240,000 on a budget of $2,560,000, and "Contingency (5%)" is $40,000 on one of $355,000. A law firm's invoice has a "Research Efficiency Discount (15%)" on $54,104.50, and it takes off $7,732.00. Nothing was lost.
+
+**In 4,467 texts by AI models** it makes 25 doubts more, all of them real by our reading. Eighteen are totals that a model wrote below its own list, such as "Total: 6,540" below eight years that add up to 6,488, or "Total: $4,613,226.37" below eight invoices of $5,189,743.30.
+
+**On contracts nobody had looked at** it changes nothing. In 5,608 new contracts with 796 million characters no doubt came up and none was lost. A contract holds few bills, so the good news is only that the many lists in it are left alone. All eight draws together: 49,022 contracts, 19 new doubts, 8 of them real. The time is about the same as before.
 
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

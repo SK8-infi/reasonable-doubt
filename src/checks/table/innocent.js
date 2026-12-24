@@ -1,7 +1,8 @@
 // Presumption of innocence. Before a total or a row is called wrong, this file looks for a harmless explanation.
 // Every function returns a short reason when it finds one, or null.
 import { quantities } from '../../quantity.js';
-import { range, meets, add } from './read.js';
+import { range, meets, add, times } from './read.js';
+import { ADDED } from './rates.js';
 
 /** Totals that say they leave something out. */
 export const PARTIAL =
@@ -428,6 +429,11 @@ export function lineExplained(t, r, c, y, others, flipped) {
         ? 'it is the difference between two totals'
         : null;
   if (CHOICE[0].test(label) && CHOICE[1].test(name)) return 'the total names a narrower group';
+  // "GST (18%)" of 180 within a price of 1,180
+  const rate = ADDED.test(name) ? Number(/(?<![\d.])(\d{1,2}(?:\.\d+)?)\s?%/.exec(name)?.[1] ?? 0) / 100 : 0;
+  const [part, whole] = [t.grid[y][c], t.grid[r][c]].map((q) => Math.abs(q.value));
+  if (rate && Math.abs((whole * rate) / (1 + rate) - part) <= Math.max(1, 0.002 * part))
+    return 'the other amounts contain it';
   const span = /\b(?:FY|CY)?\s?((?:19|20)\d\d)\s*(?:[\u2013\u2014-]|to|through)\s*(?:FY|CY)?\s?((?:19|20)\d\d)\b/i.exec(
     label
   );
@@ -512,7 +518,7 @@ export function rowExplained(t, k, parts, { r, x }, good, bad, op) {
   const rest = range(0, t.width).filter((c) => c !== k && !parts.includes(c) && t.grid[r][c]?.value);
   const equal = (a, b) => !a?.value || (b && Math.abs(a.value - b.value) <= 1e-9 * Math.abs(a.value));
   const run = {
-    '*': (u, v) => ({ lo: u.lo * v.lo, hi: u.hi * v.hi }),
+    '*': times,
     '+': (u, v) => ({ lo: u.lo + v.lo, hi: u.hi + v.hi }),
     '-': (u, v) => ({ lo: u.lo - v.hi, hi: u.hi - v.lo })
   }[op];

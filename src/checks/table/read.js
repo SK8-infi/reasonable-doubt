@@ -9,6 +9,25 @@ const MEASURED =
 /** Lines that repeat amounts already listed, by their own words or by convention. */
 export const MEMO =
   /^\W*(?:combined|memo|of\s+which|thereof|incl(?:uding|udes|\.)|qualified\s+dividends|tax-exempt\s+interest)|\b(?:subset\s+of|included\s+(?:above|in\s+(?:the\s+)?(?:above|line|total))|non-?add|for\s+reference)\b/i;
+/** The headings of a bill: a number of things, the price of one, and what they cost. */
+const OF =
+  '(?:hours?|hrs?\\.?|units?|days?|weeks?|months?|nights?|shares?|pieces?|items?|pages?|persons?|sq\\.?\\s*ft\\.?)';
+// "Item" names the lines, "Items" counts them
+const MANY =
+  '(?:hours|hrs\\.?|units|days|weeks|months|nights|shares|pieces|items|pages|persons|people|guests|tickets|copies|sq\\.?\\s*ft\\.?)';
+export const COUNT = new RegExp(
+  `^(?:qty\\.?|quantity|(?:billable\\s+|billed\\s+)?${MANY}(?:\\s+(?:worked|billed|sold|ordered|shipped|purchased|issued))?|pcs\\.?|seats|licen[cs]es|(?:no\\.?|number)\\s+of\\s+\\w+|shares\\s+(?:to\\s+be\\s+)?(?:issued|sold|purchased))$`,
+  'i'
+);
+export const PRICE = new RegExp(
+  `^(?:(?:hourly|unit|daily|billing|weekly|nightly)\\s+)?(?:rate|price|cost|fee)(?:\\s*(?:per|/|an?)\\s*${OF})?$|^(?:price|cost|rate)\\s+each$|^each$`,
+  'i'
+);
+export const AMOUNT =
+  /^(?:(?:line|net|total|extended|gross|aggregate)\s+)?(?:amount|total|cost|price|value|fees?|charges?|sum|consideration|purchase\s+price)(?:\s+(?:due|payable|billed))?$/i;
+/** A heading without its unit or currency in brackets: "Amount ($)", "Rate (per hour)". */
+export const plainHeading = (s) =>
+  s.replace(/\([^()]*\)/g, ' ').replace(/[*_:$€£₹#]/g, ' ').replace(/\s+/g, ' ').trim();
 export const STATISTIC =
   /\b(?:mean|median|min(?:imum)?|max(?:imum)?|average|avg|low|high|quartile|percentile|range|stub|partial|pro[-\s]?rat\w*|totals?|sum)\b/i;
 /** Cells that stand in the place of a figure and name nothing. */
@@ -19,6 +38,11 @@ export const NOTHING = /^[\s\u2010-\u2015-]*$|^(?:n\/?a|nil|none|0)$/i;
 export const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
 export const letter = (i) => (i < 26 ? 'abcdefghijklmnopqrstuvwxyz'[i] : `a${i}`);
 export const meets = (a, b) => a.lo <= b.hi + 1e-9 * Math.abs(b.hi) && b.lo <= a.hi + 1e-9 * Math.abs(a.hi);
+/** The product of two figures, with the room that their rounding leaves. */
+export const times = (a, b) => {
+  const ends = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
+  return { value: a.value * b.value, lo: Math.min(...ends), hi: Math.max(...ends) };
+};
 export const add = (list) =>
   list.reduce((s, x) => ({ lo: s.lo + x.lo, hi: s.hi + x.hi, value: s.value + x.value }), { lo: 0, hi: 0, value: 0 });
 const unitOf = (v) => {
@@ -65,6 +89,7 @@ export function single(cell) {
   );
   if (lead && /\d/.test(lead[1])) t = lead[1];
   if (/^\s*\d{1,2}\s*\)\s*$/.test(t)) return null; // "1)" is a footnote mark
+  if (/^\W*(?:[CSI]?GST|UTGST|VAT|TDS|HST|PST|QST|tax|tip)\b.*%/i.test(t)) return null; // "GST (18%)" is a name
   // "2x ACV" and "2x TCV" are multiples of different things, and "$10.00 + interest" is no figure
   if (/\d\s?[x\u00d7]\s*\p{L}|\d\s*\+\s*\p{L}/iu.test(t)) return null;
   // "---$75,000,000" is three empty cells and an amount

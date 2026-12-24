@@ -14,6 +14,12 @@ const SAME = `(?: ?\\( ?| ?(?:,|\\(|\u2014|\u2013)? ?(?:or|i\\.e\\.,?|that is,?|
 // words without a figure, a bracket or a comma
 const SOME = '(?:[^<>.;:(),\u2014]{0,70} )??';
 const MANY = '(?:installments|instalments|payments|tranches)';
+const TAX =
+  '(?:(?:sales |service |value[- ]added |state |city |local )?tax|VAT|[CSI]?GST|HST|PST|QST|cess|TDS|tip|gratuity|service charge|surcharge)';
+// a percentage that somebody sets: 18% is 18%, and no figure between 17.5% and 18.5%
+const SET = `(?:${TAX}|discount|rebate|commission|levy|duty|deposit|down payment|withholding|retention|premium|bonus)`;
+const COUNTED =
+  '(?:hours?|hrs?|days?|nights?|weeks?|months?|units?|pieces?|pcs|items?|shares?|tickets?|seats?|copies|pages?|licen[cs]es?|users?|persons?|people|guests?|sessions?|visits?|chairs?|boxes|kg|litres?|liters?)';
 const EACH_OF = '(?:,? (?:of|at|each of|each in the amount of|in the amount of|equal to))';
 
 // "from $1,000 to $1,100, which is a"
@@ -71,10 +77,26 @@ const FORMS = {
     (b, c) => `12 \u00d7 ${c} is`
   ],
   price: [
-    `${fig('#', 'b')} (?<thing>[^<>.;:(),]{0,60}?) ?(?:at|@|for|priced at) (?:a (?:rate|price) of )?${fig('$', 'c')} ?(?:each|apiece|(?:per |an |a |/ ?)(?<unit>[\\w-]+))(?: [\\w-]+)?(?:${IS}|,? costs? )${fig('$', 'a')}`,
+    `${fig('#', 'b')} (?<thing>[^<>.;:(),]{0,60}?) ?(?:at|@|for|priced at) (?:a (?:rate|price) of )?${fig('$', 'c')} ?(?:each|apiece|(?:per |an |a |/ ?)(?<unit>[\\w-]+))(?: [\\w-]+)?(?:${IS}|,? costs? | ?\\( ?(?=<[$]\\d+>\\)))${fig('$', 'a')}`,
     'b*c',
     ['b'],
     'The total is the price times the number.',
+    (b, c) => `${b} \u00d7 ${c} is`
+  ],
+  // "12 hours at $250 = $3,000": what is counted by the piece or by the hour needs no "each"
+  'price-at': [
+    `${fig('#', 'b')} (?:[\\w-]+ ){0,2}?${COUNTED}(?: of [\\w-]+)? ?(?:at|@) ?${fig('$', 'c')}${IS}${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The total is the price times the number.',
+    (b, c) => `${b} \u00d7 ${c} is`
+  ],
+  // "Drafting, 12 hours @ $250/hour: $3,000", a line of a bill that ends with its amount
+  line: [
+    `(?:^|[ (])${fig('#x', 'b')} ?(?:(?:(?:[\\w-]+ ){0,2}?${COUNTED} ?)?(?:at|@|x|\u00d7|\\*))? ?${fig('$', 'c')}(?: ?(?:each|apiece|ea\\.?|(?:per |an |a |/ ?)[\\w-]+))? ?\\)? ?(?:[-\u2013\u2014:=,;]|\\.{2,})? ?${fig('$', 'a')}$`,
+    'b*c',
+    ['b'],
+    'The amount is the price times the number.',
     (b, c) => `${b} \u00d7 ${c} is`
   ],
   // "2 + 2 is 5". With "=" it is the business of src/equation.js.
@@ -107,7 +129,36 @@ const FORMS = {
     'c*(1+b)',
     [],
     'The percentage is counted on the first figure.',
+    (b, c, formula) => (formula === 'b*c' ? `${b} of ${c} is` : `${c} plus ${b} is`)
+  ],
+  // "$50,000 plus 18% GST of $9,000", "$50,000 plus GST at 18%, $9,000"
+  'tax-of': [
+    `${fig('$', 'c')},? (?:[\\w-]+ ){0,3}?(?:plus|\\+|and) (?:an? )?${fig('%', 'b')} ${TAX} (?:of|at|amounting to|being) ${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The percentage is counted on the first figure and is not rounded.',
+    (b, c) => `${b} of ${c} is`
+  ],
+  'tax-at': [
+    `${fig('$', 'c')},? (?:[\\w-]+ ){0,3}?(?:plus|\\+|and) (?:an? |the )?${TAX} (?:(?:at|of|@) (?:a rate of )?|\\( ?)${fig('%', 'b')}\\)? ?(?:of|amounting to|being|=|:|,|\\() ?${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The percentage is counted on the first figure and is not rounded.',
+    (b, c) => `${b} of ${c} is`
+  ],
+  'tax-in': [
+    `${fig('$', 'a')},? \\(?(?:including|incl\\.?|inclusive of|with) (?:an? |the )?${fig('%', 'b')} ${TAX} on ${fig('$', 'c')}`,
+    'c*(1+b)',
+    ['b'],
+    'The percentage is counted on the last figure and is not rounded.',
     (b, c) => `${c} plus ${b} is`
+  ],
+  'share-on': [
+    `${fig('%', 'b')} (?:[\\w-]+ )?${SET} on ${SOME}${fig('$', 'c')}(?:${IS}| ?\\( ?)${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The percentage is counted on the first amount and is not rounded.',
+    (b, c) => `${b} of ${c} is`
   ],
   discount: [
     `${fig('$', 'c')},? (?:[\\w-]+ ){0,3}?(?:less|minus|after|reduced by|discounted by|with an?) (?:an? |the )?${fig('%', 'b')}(?: (?:[\\w-]+ ){0,2}?(?:discount|rebate|reduction|deduction|withholding|haircut|holdback|retainage))?${IS}${fig('$', 'a')}`,
@@ -139,7 +190,9 @@ const RATE = {
   'month year': '12*b*c'
 };
 /** The formula that the words of a sentence stand for, or nothing when they stand for none. */
-function formulaOf(name, { per, time, up, sign }, x, y, z) {
+function formulaOf(name, { per, time, up, sign }, x, y, z, said) {
+  // "$50,000 plus 18% GST ($9,000)": a price is not less with its tax, so this is the tax
+  if (name === 'tax' && x.value < z.value && new RegExp(`${TAX}[^<]*<[$]`, 'i').test(said)) return 'b*c';
   if (sign) return SIGNS[sign.toLowerCase()] ?? 'b*c';
   if (per) return RATE[`${YEAR[per.toLowerCase()] ?? per.toLowerCase()} ${time.toLowerCase()}`];
   if (!up) return FORMS[name][1];
@@ -150,7 +203,7 @@ function formulaOf(name, { per, time, up, sign }, x, y, z) {
 
 // "8 of Form 1040" and "Tier 3 of $1,944,000"
 const LABEL =
-  /\b(?:tier|phase|section|no\.?|level|year|class|series|line|item|type|step|exhibit|part|article|clause|schedule|option|scenario|version|stage|lot|group|grade|zone|category|round|form|chapter|table|column|row|page|paragraph|note|milestone|site|building|unit|day|month|week|quarter) ?#?$/i;
+  /\b(?:tier|phase|section|no\.?|level|year|class|series|line|item|type|step|exhibit|part|article|clause|schedule|option|scenario|version|stage|lot|group|grade|zone|category|round|form|chapter|table|column|row|page|paragraph|note|milestone|site|building|unit|room|suite|floor|apartment|apt|seat|gate|day|month|week|quarter) ?#?$/i;
 /** True when every bracket that is closed was opened before. */
 const balanced = (s) => {
   let depth = 0;
@@ -179,6 +232,25 @@ const UNRELATED = {
     /<[^>]+> ?(?:to|or|[-\u2013]) ?$/.test(before),
   // "5,000,000 of 7,500,000 shares at $8.00"
   'the smaller number counts': ({ before }) => /<[^>]+> (?:out )?of (?:the |its |these )?$/.test(before),
+  // "45,000 MMBtu/day \u00d7 365 days \u00d7 $0.32 = $5,256,000"
+  'a longer product': ({ name, before }) =>
+    /^(?:line|price-at)$/.test(name) &&
+    />[^<>]{0,20}(?:[x\u00d7*/+\u00f7-]|times|by) ?$/i.test(before),
+  // "3 chairs at $120 and 2 chairs at $300 = $960"
+  'several prices and one amount': ({ name, before }) =>
+    /^(?:line|price)/.test(name) &&
+    /(?:\bat|@|x|\u00d7|\*|for) ?<\$\d+>(?: ?(?:each|apiece|ea\.?|(?:per |an |a |\/ ?)[\w-]+))?(?: [\w-]+){0,3}? ?(?:,|;|&|\band\b|\bplus\b|\+)[^<>]{0,30}$/i.test(
+      before
+    ),
+  // "about 12 hours at $250: $3,200"
+  'nobody counted': ({ name, before }) =>
+    /^(?:line|price|price-at|rate)$/.test(name) &&
+    /\b(?:about|approximately|approx\.?|around|roughly|some|nearly|almost|over|under|up to|at least)\W*$/i.test(before),
+  // "12 x $250" reads the sign with the number, "12 $250" has none
+  'nothing between the number and the price': ({ name, y, said }) =>
+    name === 'line' &&
+    y.kind === 'number' &&
+    !/(?:\bat|@|x|\u00d7|\*) ?<\$/i.test(said),
   // "$125,000 + 9 months at $6,500 per month"
   'a longer sum': ({ sign, before }) => !sign && /\+[^()=]*$/.test(before),
   'a condition follows': ({ after }) =>
@@ -203,11 +275,11 @@ const UNRELATED = {
     said.slice(0, said.lastIndexOf('<')).trimEnd().endsWith('(') &&
     (!/^ ?\)/.test(after) || x.value === z.value || /^ ?\),? (?:or|i\.e\.|equal)[^<]{0,12}<\$/.test(after)),
   // "half of the property ($231,780, or $254,280 if the loan is repaid)"
-  'a choice': ({ said }) => /\( ?<[^>]+>(?! ?\))[^()]*</.test(said),
+  'a choice': ({ name, said }) => name !== 'line' && /\( ?<[^>]+>(?! ?\))[^()]*</.test(said),
   // "100% of the shares for $385,000,000"
   'all of it': ({ y }) => y?.kind === 'percent' && y.value === 1,
   'two prices and one total': ({ name, before, said }) =>
-    name === 'price' &&
+    /^price/.test(name) &&
     /<\$/.test(before) &&
     new RegExp(TOTAL, 'i').test(said),
   'two currencies': ({ x, parts }) => !oneCurrency([x, ...Object.values(parts)]),
@@ -233,15 +305,19 @@ const within = (r, q) => r.hi >= q.lo - 1e-9 * Math.abs(q.lo) && q.hi >= r.lo - 
 function judge(r) {
   const { name, x, y, z, up, share, formula, parts, whole, words, said, after, at, figures, face } = r;
   const each = (f) => Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, f(q, n)]));
-  // 24 payments are exactly 24
+  // 24 payments are exactly 24, and a tax of 18% is exactly 18%
   const range = evaluate(
     formula,
-    each(
-      (q, n) =>
-        ((whole.includes(n) && Number.isInteger(q.value)) || (face && q.kind !== 'percent')) && !q.rough ? exact(q) : q
-    )
+    each((q, n) => {
+      const counts = whole.includes(n) && (Number.isInteger(q.value) || q.kind === 'percent');
+      return (counts || (face && q.kind !== 'percent')) && !q.rough ? exact(q) : q;
+    })
   );
   const value = evaluate(formula, each(exact)).lo;
+  // "$425,000 represents 0.23% of the price" describes, and the percentage is rounded. "18% of $85,000 is $15,500"
+  // computes: in none of 222 such sentences of our papers was the percentage a rounded one. The doubt names this as
+  // its premise.
+  const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
   const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);
   const others = figures.filter((q) => ![x, y, z].includes(q));
@@ -271,8 +347,12 @@ function judge(r) {
   const loose =
     LOOSE.test(words.slice(Math.max(0, at - 60), at + said.length + 40)) ||
     (up && YEARLY.test(said + after.slice(0, 40))) ||
-    (share && !EQUALS.test(said.slice(said.indexOf('>'))) && apart(value, x.value, 2));
-  return { name, stated: x, formula, parts, whole, ok, loose, value };
+    // "12 x $250 $10,000": nothing says that the last figure is the amount of the others
+    (
+      ((name === 'line' && !/[:=]/.test(said)) || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) &&
+      apart(value, x.value, 2)
+    );
+  return { name, stated: x, formula, parts, whole, ok, loose, strict, value };
 }
 
 /**
@@ -288,7 +368,7 @@ export function relations(text, face = false) {
     for (const m of words.matchAll(PATTERN[name])) {
       const { a, b, c } = m.groups;
       const [x, y, z] = [a, b, c].map((i) => figures[i]);
-      const formula = formulaOf(name, m.groups, x, y, z);
+      const formula = formulaOf(name, m.groups, x, y, z, m[0]);
       if (!formula) continue;
       const r = {
         ...m.groups,
@@ -309,7 +389,12 @@ export function relations(text, face = false) {
         after: words.slice(m.index + m[0].length)
       };
       if (Object.values(UNRELATED).some((reason) => reason(r))) continue;
-      out.push({ ...judge(r), premise, title: title?.(y && inDigits(y), z.raw.trim()) });
+      const found = judge(r);
+      out.push({
+        ...found,
+        premise: found.strict && !/rounded/.test(premise) ? 'The percentage is exact and not rounded.' : premise,
+        title: title?.(y && inDigits(y), z.raw.trim(), formula)
+      });
     }
   return out;
 }
