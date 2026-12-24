@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ssKtXqfwVnETsofKQLI7Oi3JCcwUX2zhYuEWKXDvZY4='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3sFdo7R7Upehxpg+ICHwT6yFsuQKxu9cJ34YJj1dZsA='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -15281,27 +15281,32 @@ $define("web/marks.js", () => {
 // Marker strokes: where the two sides of a contradiction stand in a text.
 const { esc } = $use("src/report/html.js");
 
-/** Finds an exhibit in the text as typed, whatever its line breaks, and returns where its marks fall. */
-function place(text, quote, marks) {
-  const words = quote.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const m = new RegExp(words.join('\\s+')).exec(text);
+/**
+ * Finds an exhibit in the text as typed and returns where its marks fall. The quote has single spaces, and bars between
+ * the cells of a table, where the text may have line breaks and tabs. `starts` says where each line begins.
+ */
+function place(text, { quote, mark = [], at }, starts) {
+  const words = quote.split(/[\s|]+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const find = new RegExp(words.join('[\\s|]+'), 'g');
+  // two rows of a table can be the same
+  find.lastIndex = starts[/^line (\d+)$/.exec(at)?.[1] - 1] ?? 0;
+  const m = find.exec(text) ?? find.exec(text); // the second search begins at the top
   if (!m) return [];
-  const at = []; // where each letter of the quote stands in the text
+  const spots = []; // where each letter of the quote stands in the text
   let i = m.index;
   for (const c of quote) {
-    if (/\s/.test(c)) {
-      at.push(i);
-      while (/\s/.test(text[i] ?? '')) i++;
-    } else at.push(i++);
+    if (/[\s|]/.test(c)) {
+      spots.push(i);
+      while (/[\s|]/.test(text[i] ?? '')) i++;
+    } else spots.push(i++);
   }
-  return marks.map(([a, b, part]) => [at[a], (at[b - 1] ?? i) + 1, part]);
+  return mark.map(([a, b, part]) => [spots[a], (spots[b - 1] ?? i) + 1, part]);
 }
 
 /** The marks of some doubts as [from, to, colour], in the order of the text. */
 function marksOf(text, doubts) {
-  const marks = doubts
-    .flatMap((d) => d.exhibits.flatMap((e) => place(text, e.quote, e.mark ?? [])))
-    .sort((a, b) => a[0] - b[0]);
+  const starts = [0, ...[...text.matchAll(/\n/g)].map((m) => m.index + 1)];
+  const marks = doubts.flatMap((d) => d.exhibits.flatMap((e) => place(text, e, starts))).sort((a, b) => a[0] - b[0]);
   // sides are counted from 0 or from 1, and a date that no calendar has is one mark only
   const first = Math.min(...marks.map((m) => m[2]));
   return marks.map(([a, b, side]) => [a, b, side === first ? 1 : 2]);

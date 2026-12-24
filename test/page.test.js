@@ -51,6 +51,16 @@ test('the first screen says without a script what the engine says', async () => 
   assert.ok(front.includes(`<b>${doubts[0].title}.</b><p>${doubts[0].ask.replace(/ Many courts.*/, '')}</p>`));
   assert.ok(front.includes(`<a href="${esc(first.url)}">${esc(first.from)}</a>`));
 });
+test('the figures of a pasted table are marked where they stand', async () => {
+  const text = ['Item\tQty\tAmount', 'Desk\t4\t$1,000', 'Desk\t4\t$1,000', '\t\t', 'Total\t\t$2,500'].join('\n');
+  const { doubts } = await doubt([fromText('clause', text)]);
+  const line = (at) => text.slice(0, at).split('\n').length;
+  assert.deepEqual(marksOf(text, doubts).map(([a, b, side]) => [line(a), text.slice(a, b), side]), [
+    [2, '$1,000', 2],
+    [3, '$1,000', 2],
+    [5, '$2,500', 1]
+  ]);
+});
 test('the engine finds the contradiction in every clause and every example of the page', async () => {
   for (const s of [...PHRASES.map((p) => p.text), ...CLAUSES.map((c) => c.clause)]) {
     const r = await doubt([fromText('clause', s)]);
