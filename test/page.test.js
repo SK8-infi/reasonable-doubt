@@ -61,6 +61,12 @@ test('the figures of a pasted table are marked where they stand', async () => {
     [5, '$2,500', 1]
   ]);
 });
+test('the figure that the note is about can be found again in the marked text', () => {
+  const marks = [[0, 4, 1], [5, 9, 2], [20, 24, 1]];
+  const html = inked('five 55%. It is due in thirty (31) days.', marks, 20);
+  assert.equal(html.match(/class="t1 lead"/g).length, 1);
+  assert.ok(html.indexOf('lead') > html.indexOf('55%'));
+});
 test('the engine finds the contradiction in every clause and every example of the page', async () => {
   for (const s of [...PHRASES.map((p) => p.text), ...CLAUSES.map((c) => c.clause)]) {
     const r = await doubt([fromText('clause', s)]);

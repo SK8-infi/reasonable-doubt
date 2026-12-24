@@ -94,6 +94,7 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', async (e) => {
   e.preventDefault();
   add('files', await dropped(e.dataTransfer));
+  $('desk').scrollIntoView();
 });
 $('paste').addEventListener('click', () => {
   $('pasted').hidden = !$('pasted').hidden;
@@ -114,7 +115,8 @@ document.addEventListener('click', (e) => {
   }
   if (sample) open(SAMPLES[sample.dataset.sample]);
 });
-async function open(s) {
+/** Puts some papers on the desk, instead of those that lie there, and examines them. */
+export async function open(s) {
   const file = ([name, text]) => new File([text], name);
   Object.assign(desk, { files: [], draft: [] });
   await add('files', s.files.map(file));
@@ -236,6 +238,7 @@ ${save('json', 'Save the proofs')}
 <div>${partsOf(result)}</div>
 </div>`;
   box.hidden = false;
+  box.focus({ preventScroll: true }); // the next key goes on from here
   box.scrollIntoView({ block: 'start' });
 }
 const KINDS_OF_REPORT = {
