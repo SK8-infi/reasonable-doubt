@@ -182,8 +182,12 @@ mark { background: none; color: var(--onmark); }
 .button.slim { min-height: 2.75rem; padding: .4rem 1.15rem; font-size: .98rem; }
 .button.clear { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
 .button:disabled { background: var(--line); color: var(--soft); cursor: default; transform: none; }
-.button svg { width: 1.1em; height: 1.1em; transition: transform .35s var(--out); }
+.button svg { flex: none; width: 1.1em; height: 1.1em; transition: transform .35s var(--out); }
 .button:hover svg { transform: translateX(3px); }
+/* a phone may have a wider font than ours: then the words take two lines */
+@media (max-width: 44rem) {
+  .button { max-width: 100%; white-space: normal; }
+}
 .link {
   background: none;
   border: 0;
@@ -460,7 +464,10 @@ h2 + .kind { max-width: 68ch; margin: -.6rem 0 1.4rem; }
 .outcomes .silent i { box-shadow: inset 0 0 0 2px #75877e; }
 .outcomes .raised i { background: var(--raised); }
 .outcomes b { display: block; margin-top: .8rem; font: 400 clamp(2.2rem, 4vw, 3.6rem)/1 var(--serif); letter-spacing: -.04em; }
-.outcomes span { color: var(--night-soft); white-space: nowrap; }
+.outcomes span { color: var(--night-soft); }
+@media (min-width: 24rem) {
+  .outcomes span { white-space: nowrap; }
+}
 .about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 3.5vw, 3.5rem); margin-top: clamp(2.5rem, 5vw, 4rem); }
 .about p { color: var(--night-soft); }
 .about a { color: var(--night-ink); }

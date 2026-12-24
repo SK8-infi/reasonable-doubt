@@ -49,6 +49,7 @@ async function start(home) {
     '--remote-debugging-port=0'
   ];
   const child = spawn(exe, [...flags, `--user-data-dir=${home}`, 'about:blank'], { stdio: 'ignore' });
+  process.on('exit', () => child.kill());
   const port = await until('The browser', async () =>
     (await fs.readFile(path.join(home, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]);
   const page = await until('Its page', async () =>
@@ -90,7 +91,11 @@ async function start(home) {
 }
 
 const home = await fs.mkdtemp(path.join(os.tmpdir(), 'doubt-browser-'));
-const { send, run, seen, stop } = await start(home);
+const clean = () => fs.rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
+const { send, run, seen, stop } = await start(home).catch(async (e) => {
+  await clean();
+  throw e;
+});
 let failed = 0;
 const check = async (what, todo) => {
   try {
@@ -139,6 +144,8 @@ try {
   const memo = path.join(ROOT, 'examples/memo.docx');
   const open = async (file) => read(path.basename(file), new Uint8Array(await fs.readFile(file)));
   const here = await doubt(await Promise.all(papers.map(open)), { draft: await open(memo) });
+  const flat = (t) => t.replace(/\s+/g, ' ').trim();
+  const titles = [...here.draft.doubts, ...here.doubts].map((d) => flat(d.title));
   const give = async (selector, files) => {
     const { root } = await send('DOM.getDocument');
     const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector });
@@ -151,10 +158,9 @@ try {
       run(`document.querySelectorAll('#files-list li, #draft-list li').length === ${papers.length + 1}`));
     await run('document.querySelector("#examine").click()');
     await until('The report', () => run('!document.querySelector("#results").hidden'));
-    const shown = await text('#results');
-    assert.ok(here.doubts.length > 5);
-    for (const d of here.doubts)
-      assert.ok(shown.includes(d.title.replace(/\s+/g, ' ')), `not in the report: ${d.title}`);
+    const shown = await run(`[...document.querySelectorAll('#results h3')].map((h) => h.innerText)`);
+    assert.ok(titles.length > 10);
+    assert.deepEqual(shown.map(flat).sort(), titles.toSorted());
   });
   await check('the report is saved as a Word file that can be read again', async () => {
     const folder = path.join(home, 'saved');
@@ -162,8 +168,8 @@ try {
     await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
     await run(`[...document.querySelectorAll('#results button')].find((b) => b.innerText.trim() === 'Save as Word').click()`);
     const name = await until('The Word file', async () => (await fs.readdir(folder)).find((x) => x.endsWith('.docx')));
-    const words = (await open(path.join(folder, name))).blocks.map((b) => b.text).join(' ').replace(/\s+/g, ' ');
-    for (const d of here.doubts) assert.ok(words.includes(d.title.replace(/\s+/g, ' ')), `not in ${name}: ${d.title}`);
+    const words = flat((await open(path.join(folder, name))).blocks.map((b) => b.text).join(' '));
+    for (const title of titles) assert.ok(words.includes(title), `not in ${name}: ${title}`);
   });
   await check('nothing is wider than a small phone', async () => {
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
@@ -175,6 +181,6 @@ try {
   await check('no script fails', () => assert.deepEqual(seen.errors, []));
 } finally {
   await stop();
-  await fs.rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
+  await clean();
 }
 process.exitCode = failed ? 1 : 0;
