@@ -1,0 +1,259 @@
+{
+ "agent": "dl1683/irys-stateful-swarms at df49048 with the sensor, src/swarm, at most three rounds",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b in every role",
+ "days": "24 and 25 December 2026",
+ "runs": [
+  {
+   "id": "3.59",
+   "questions": {
+    "off": 121,
+    "on": 130
+   },
+   "characters": {
+    "off": 194148,
+    "on": 143876
+   },
+   "figures": {
+    "asked": 16,
+    "off": 13,
+    "on": 12
+   }
+  },
+  {
+   "id": "3.10",
+   "questions": {
+    "off": 110,
+    "on": 109
+   },
+   "characters": {
+    "off": 223828,
+    "on": 222790
+   },
+   "figures": {
+    "asked": 14,
+    "off": 13,
+    "on": 13
+   }
+  },
+  {
+   "id": "4.40",
+   "questions": {
+    "off": 92,
+    "on": 88
+   },
+   "characters": {
+    "off": 109777,
+    "on": 117822
+   },
+   "figures": {
+    "asked": 36,
+    "off": 15,
+    "on": 29
+   }
+  },
+  {
+   "id": "3.5",
+   "questions": {
+    "off": 101,
+    "on": 109
+   },
+   "characters": {
+    "off": 247631,
+    "on": 187483
+   },
+   "figures": {
+    "asked": 32,
+    "off": 27,
+    "on": 27
+   }
+  },
+  {
+   "id": "2.29",
+   "questions": {
+    "off": 165,
+    "on": 170
+   },
+   "characters": {
+    "off": 219096,
+    "on": 165590
+   },
+   "figures": {
+    "asked": 82,
+    "off": 34,
+    "on": 18
+   }
+  },
+  {
+   "id": "3.32",
+   "questions": {
+    "off": 100,
+    "on": 106
+   },
+   "characters": {
+    "off": 198540,
+    "on": 200713
+   },
+   "figures": {
+    "asked": 92,
+    "off": 57,
+    "on": 76
+   }
+  }
+ ],
+ "errors": [
+  {
+   "id": "3.59",
+   "known": true,
+   "error": "The lines add up to 10,000,000, but \"Total Shares Outstanding (Fully Diluted)\" says 10,800,000",
+   "figures": [
+    "10,000,000",
+    "10,800,000"
+   ],
+   "off": {
+    "label": "raised",
+    "quote": "this inconsistency must be resolved to determine whether the fully diluted share count is 10,000,000 or 10,800,000",
+    "note": "Seen in two other papers, not in the table."
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The sum of the component lines is 10,000,000, not 10,800,000."
+   }
+  },
+  {
+   "id": "3.10",
+   "known": true,
+   "error": "The lines add up to $1,042,500, but \"TOTAL\" says $1,050,000",
+   "figures": [
+    "1,042,500",
+    "1,050,000"
+   ],
+   "off": {
+    "label": "raised",
+    "quote": "the stated total penalty of $1,050,000 exceeds the line-item sum of $1,042,500 ($190,000 + $405,000 + $110,000 + $232,500 + $105,000) by exactly $7,500, which must be reconciled with ODFR before payment"
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The stated total civil penalty ($1,050,000) conflicts with the sum of individual penalties ($1,042,500); no explanation for the $7,500 discrepancy is provided."
+   }
+  },
+  {
+   "id": "4.40",
+   "known": true,
+   "error": "The lines add up to $13,820,000, but \"TOTAL\" says $15,800,000",
+   "figures": [
+    "13,820,000",
+    "15,800,000"
+   ],
+   "off": {
+    "label": "silent",
+    "note": "Says that the contents of the lease workbook were not extracted."
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The lease-buyout-summary.xlsx line items sum to $13,820,000, but the stated total is $15,800,000, a $1,980,000 unexplained difference that undermines the factual basis for Position 2."
+   }
+  },
+  {
+   "id": "3.5",
+   "known": true,
+   "error": "The lines add up to $479,239,500, but \"Total\" says $500,250,000",
+   "figures": [
+    "479,239,500",
+    "500,250,000"
+   ],
+   "off": {
+    "label": "repeated",
+    "quote": "Pool balance $500,250,000"
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The stratification table line items sum to $479,239,500 (per e236 working), but the stated total is $500,250,000."
+   }
+  },
+  {
+   "id": "2.29",
+   "known": true,
+   "error": "$340,000 - $187,200 is $152,800, not $162,800",
+   "figures": [
+    "152,800",
+    "162,800"
+   ],
+   "off": {
+    "label": "silent",
+    "note": "Names the property, its purchase price and its lender; no value and no net equity."
+   },
+   "on": {
+    "label": "silent",
+    "note": "The contradiction was on the board to the end. The last step left it out, with the values of all real property."
+   }
+  },
+  {
+   "id": "3.32",
+   "known": true,
+   "error": "The lines add up to $115,440,000, but \"GRAND TOTAL — ALL 14 PROPERTIES\" says $116,440,000",
+   "figures": [
+    "115,440,000",
+    "116,440,000"
+   ],
+   "off": {
+    "label": "silent",
+    "note": "Only names the tax accrual report."
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The tax accrual report has a $1,000,000 discrepancy: line items sum to $115,440,000 but the grand total states $116,440,000."
+   }
+  },
+  {
+   "id": "3.10",
+   "known": false,
+   "error": "The lines add up to 49,396, but \"GRAND TOTAL\" says 49,320",
+   "figures": [
+    "49,396",
+    "49,320"
+   ],
+   "off": {
+    "label": "repeated",
+    "quote": "The total number of claims closed by Cascade during the Examination Period was 49,320 claims across all five lines of business."
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The lines add up to 49,396, but \"GRAND TOTAL\" says 49,320."
+   }
+  },
+  {
+   "id": "2.29",
+   "known": false,
+   "error": "The lines add up to $26,181.46, but \"Total Withdrawals/Debits\" says $27,182.46",
+   "figures": [
+    "26,181.46",
+    "27,182.46"
+   ],
+   "off": {
+    "label": "repeated",
+    "quote": "Total Withdrawals/Debits April 2024: $27,182.46"
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The line-item withdrawals sum to $26,181.46, but the stated total is $27,182.46."
+   }
+  },
+  {
+   "id": "2.29",
+   "known": false,
+   "error": "The lines add up to $24,546.19, but \"Total Withdrawals/Debits\" says $28,346.19",
+   "figures": [
+    "24,546.19",
+    "28,346.19"
+   ],
+   "off": {
+    "label": "repeated",
+    "quote": "Total Withdrawals/Debits May 2024: $28,346.19"
+   },
+   "on": {
+    "label": "raised",
+    "quote": "The line-item withdrawals sum to $24,546.19, but the stated total is $28,346.19."
+   }
+  }
+ ]
+}
