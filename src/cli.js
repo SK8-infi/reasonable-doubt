@@ -199,7 +199,12 @@ async function again([report, ...paths], out, say) {
     say('Use: doubt verify report.json <files>');
     return 2;
   }
-  const r = await fs.readFile(report, 'utf8').then(JSON.parse).catch(() => null);
+  const text = await fs.readFile(report, 'utf8').catch(() => null);
+  if (text === null) {
+    say(`There is no file called ${report}`);
+    return 2;
+  }
+  const r = await Promise.resolve(text).then(JSON.parse).catch(() => null);
   const { files, skipped } = await gather(paths);
   if (!Array.isArray(r?.doubts)) {
     say(`${report} is not a report of this tool. Write one with --out report.json`);
