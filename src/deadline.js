@@ -452,7 +452,7 @@ const TERM_AFTER =
 const BEGINS =
   /\b(?:from|since|start\w*|beg[aiu]n\w*|commenc\w*|effective|opens?|opened|hired|moved?\s+in|happened|occurred|issued|received|served|filed|submitted|delivered|made|arrived|signed|on|between|(?<!\bas\s)of)\s*(?:on|as\s+of|from|is|was)?\s*$/i;
 const ENDS =
-  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|due(?:\s+date)?|deadline|last\s+day|no\s+later\s+than)\s*(?:on|at|is|was|will\s+be|by|:)?\s*$/i;
+  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|back|return\w*|due(?:\s+date)?|deadline|last\s+day|no\s+later\s+than)\s*(?:on|at|is|was|will\s+be|by|:)?\s*$/i;
 const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+means|meaning)\b[^.;!?]*$/i;
 // "30 days from the date of this letter" is counted from a day of its own
 const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
@@ -463,9 +463,9 @@ const FREE = /\b(?:renew\w*|exten[ds]\w*|options?|additional|another|either|or|u
  */
 export function daysApart(text) {
   if (text.length > 260 || FREE.test(text)) return [];
-  const days = namedDays(text).filter((d) => d.kind === 'date');
+  const days = namedDays(text);
   const periods = [...text.matchAll(new RegExp(COUNT, 'giu'))];
-  if (days.length !== 2 || periods.length !== 1) return [];
+  if (days.length !== 2 || periods.length !== 1 || days[0].kind !== days[1].kind) return [];
   const [m] = periods;
   const [a, b] = days;
   const end = m.index + m[0].length;
@@ -477,6 +477,11 @@ export function daysApart(text) {
   const dir = /^\s*(?:before|prior\s+to|ahead\s+of)\b/i.test(rest) ? 'before' : '';
   const p = measure(text, { g: { ...m.groups, dir }, start: m.index, end });
   if (!p || p.about || (p.relation === 'min' && !dir)) return [];
+  if (a.kind === 'weekday') {
+    // both ends may count: Monday to Friday are five days
+    const spare = (p.n - (b.weekday - a.weekday)) % 7;
+    if (p.unit !== 'day' || p.business || dir || spare === 0 || spare === 1) return [];
+  }
   const lead = (d) => text.slice(Math.max(0, d.start - 90), d.start).replace(ON_DAY, '');
   const before = text.slice(0, m.index);
   const apart = /[.;!?]\s/.test(text.slice(Math.min(m.index, b.end), Math.max(end, a.start)));

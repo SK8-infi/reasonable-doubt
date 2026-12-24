@@ -32,7 +32,12 @@ export function* calendar(file, files, tally) {
       .filter(
         (m) =>
           !SUPPOSED.test(b.text.slice(0, m.index)) &&
-          !named.some((x) => x.m.index + x.m[0].length > m.index && x.m.index < m.index)
+          !named.some(
+            (x) =>
+              x.m.index + x.m[0].length > m.index &&
+              x.m.index < m.index &&
+              x.day.toLowerCase() === m[2].toLowerCase()
+          )
       )
       .map((m) => ({ m, day: m[2], date: m[1] }));
     for (const { m, day, date } of [...named, ...after]) {

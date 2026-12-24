@@ -143,10 +143,12 @@ const APART = /\b(?:which|turn|together|from|down|directly|indirectly|class|seri
 
 /** "Ann owns 60% and Bob owns 50% of the company": the shares of one whole come to more than all of it. */
 export function* moreThanAll(file, files, tally) {
+  const short = brief(file);
   for (const b of file.blocks) {
     if (b.cells || figuresOf(b).filter((x) => x.kind === 'percent').length < 2) continue;
     for (const [from, to] of sentences(b.text)) {
-      const { words, figures } = skeleton(b.text.slice(from, to));
+      const { words: all, figures } = skeleton(b.text.slice(from, to));
+      const words = short ? all.replace(/,? (?:so|together|giving|which means)\b[^<]*$/i, '') : all;
       const q = figures.filter((x) => x.kind === 'percent');
       if (q.length < 2 || q.length !== figures.length) continue;
       // the words before, between and after the shares
@@ -157,7 +159,7 @@ export function* moreThanAll(file, files, tally) {
         FIRST_OWNER.test(w[0]) &&
         rest.every(Boolean) &&
         new Set(wholes.filter(Boolean)).size <= 1 &&
-        wholes.at(-1);
+        (short ? wholes.some(Boolean) : wholes.at(-1));
       const who = w.slice(1).map((x) => RECIPIENT.exec(x)?.groups.who.toLowerCase());
       const list = SHARED.test(w[0]) && who.every(Boolean) && new Set(who).size === who.length;
       if ((!owners && !list) || APART.test(words)) continue;

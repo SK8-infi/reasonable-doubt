@@ -4,7 +4,7 @@
 // on any other page. A text of a few sentences has no other page. So here the units decide what belongs together, see
 // src/units.js. A figure is doubted only when the units leave one way to work it out, and when no other way of
 // reckoning with the figures of the text leads to it either.
-import { show } from '../quantity.js';
+import { readQuantity, show } from '../quantity.js';
 import { measured, working, reached, near, clock } from '../units.js';
 import { brief, sentences, calculate, apart, oneCurrency, sum, known, remember } from './passage.js';
 import { overWhole, NOT_PARTS } from './parts.js';
@@ -22,6 +22,9 @@ function* passages(file) {
   else for (const b of lines) yield [b];
 }
 
+const OVER = /^[^.;,:]{0,30}\b(?:over|in|during|within|across)\s+(?:(?:the|these|those|last|past|first)\s+){0,2}$/i;
+// "over two months" is a time and no limit
+const SPELL = /\bover\s+(?:the\s+)?(?:[\w-]+\s+){0,2}(?:days?|weeks?|months?|years?|hours?|weekend)\b/gi;
 const PAUSE = /\b(?:break|lunch|pause|rest|work\w*|shift|open\w*|clos\w*|stud\w+|bill\w*)\b/i;
 const MINUTES = /^\s*(?:hours?|hrs?|h)\.?,?\s*(?:and\s+)?(\d{1,2})\s*min/i;
 /** "The meeting starts at 9 am and ends at 10 am, so it lasts two hours." */
@@ -55,10 +58,38 @@ function* hours(file, tally) {
     }
 }
 
+const YEAR = '(?<year>(?:18|19|20)\\d\\d)';
+const SINCE = new RegExp(
+  `\\b(?:born|founded|established|built|opened|incorporated|formed|started|married|since)\\b[^.;!?\\d]{0,40}?${YEAR}(?!\\d)`,
+  'giu'
+);
+const AGE =
+  /(?<![\d.,$])(?<n>\d{1,3})(?:\s+years?\s+old|(?:st|nd|rd|th)\s+(?:anniversary|birthday)|(?=\s+in\s+(?:19|20)\d\d))/giu;
+/** "He was born in 1990 and is 40 years old in 2025", "founded in 2010, its 20th anniversary in 2025". */
+function* ages(file, tally) {
+  for (const b of file.blocks) {
+    const [born, ...more] = b.text.matchAll(SINCE);
+    const ages = [...b.text.matchAll(AGE)].filter(
+      (m) => /\s(?:old|anniversary|birthday)$/i.test(m[0]) || /\bturn(?:s|ed|ing)?\s*$/i.test(b.text.slice(0, m.index))
+    );
+    const years = [...b.text.matchAll(/(?<!\d)(?:18|19|20)\d\d(?!\d)/g)];
+    if (!born || more.length || ages.length !== 1 || years.length !== 2 || UNSURE.test(b.text)) continue;
+    const place = (raw, start) => ({ ...readQuantity(raw), raw, start, end: start + raw.length });
+    const [first, last] = years.map((m) => place(m[0], m.index));
+    const x = place(ages[0].groups.n, ages[0].index);
+    if (first.start !== born.index + born[0].length - 4 || last.value <= first.value) continue;
+    const age = last.value - first.value;
+    // before the birthday of that year
+    if (x.value === age || (x.value === age - 1 && /old$/i.test(ages[0][0]))) tally.sums++;
+    else yield sum(file, b, x, 'c-b', { b: first, c: last }, [], 'Both years belong to the same story.');
+  }
+}
+
 /** Every figure that a short text calls a total, a result or a rest, against the way in which it says so. */
 export function* briefSums(file, files, tally) {
   if (!brief(file)) return;
   yield* hours(file, tally);
+  yield* ages(file, tally);
   for (const blocks of passages(file)) {
     const all = blocks.flatMap((block, line) => measured(block.text).map((q) => ({ ...q, block, line })));
     const text = blocks.map((b) => b.text).join('\n');
@@ -94,15 +125,17 @@ export function* briefSums(file, files, tally) {
         } else if (
           !apart(value, x.value, 2) &&
           !others.some((q) => q.rough) &&
-          ![x, others.at(-1)].some((q) => UNSURE.test(sentenceOf(q))) &&
-          !reached(x, others, text)
+          ![x, others.at(-1)].some((q) => UNSURE.test(sentenceOf(q).replace(SPELL, ''))) &&
+          !reached(x, others, text, x.kind === 'number' && !/[*/]/.test(r.formula))
         )
           doubts.push({ x, r, value });
         break;
       }
     }
+    // "That's 22 motions over two months"
+    const spell = (q) => q.time && all.some((x) => used.has(x) && x.end < q.start && OVER.test(between(x, q)));
     // a figure that no calculation uses may be the reason for the odd one
-    if (all.some((q) => !used.has(q))) continue;
+    if (all.some((q) => !used.has(q) && !spell(q))) continue;
     for (const { x, r, value } of doubts) {
       remember(tally, file, x.block, x);
       yield told(file, x, r, value);

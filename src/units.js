@@ -36,7 +36,7 @@ const MADE_OF = { 'year month': 12, 'year week': 52, 'week day': 7, 'day hour': 
 const UNSURE_RATE = ['week day', 'day hour'];
 
 const SMALL =
-  'of|at|per|for|in|on|by|who|whom|whose|which|that|and|or|to|each|every|is|are|was|were|be|will|would|shall|should|must|may|can|has|have|had|with|from|a|an|the|than|as|under|over|if|when|then|so|plus|less|minus|after|before|within|until|it|he|she|they|we|you|i|this|these|those|not|but|because|while|my|our|your|his|her|its|their|cost|costs|pays?|gets?|remain|times';
+  'of|at|per|for|in|on|by|who|whom|whose|which|that|and|or|to|each|every|is|are|was|were|be|will|would|shall|should|must|may|can|has|have|had|with|from|a|an|the|than|as|under|over|if|when|then|so|plus|less|minus|after|before|within|until|it|he|she|they|we|you|i|this|these|those|not|but|because|while|my|our|your|his|her|its|their|cost|costs|pays?|gets?|remain|times|last|next|today|yesterday|tomorrow|during|over|through|while|since|did|does|do|came|went|voted|works?|worked';
 const FILLER =
   /^(?:more|fewer|left|total|altogether|remaining|additional|extra|other|new|full|whole|equal|further|combined|apiece|long|again|now|already|together|off|down|upfront)$/;
 const W = "[\\p{L}][\\p{L}'\u2019]*";
@@ -51,10 +51,11 @@ export const singular = (w) =>
     .replace(/(?<=ss|x|ch|sh)es$|(?<=[^s])s$/, '');
 
 const PER = new RegExp(
-  `^\\s*,?\\s*(?:(?:per|an?|each|every|for\\s+(?:each|every))\\s+|\\/\\s*)(${W})(?:\\s+(${W}))?`,
+  `^\\s*(?:,\\s*(?=per\\b))?(?:(?:per|an?|each|every|for\\s+(?:each|every))\\s+|\\/\\s*)(${W})(?:\\s+(${W}))?`,
   'iu'
 );
-const APIECE = /^\s*,?\s*(?:each|apiece|a\s+piece|per\s+(?:piece|head))\b/i;
+const APIECE =
+  /^\s*(?:each(?=\s*(?:[.,;:)]|$)|\s+(?:and|or|for|in|so|plus|making|totall?ing)\b)|(?:apiece|a\s+piece|per\s+(?:piece|head))\b)/i;
 // "each ticket costs", "an apple is", but not the "each" of the figure before: "3 shares at $20 each, in total $70"
 const EACH = new RegExp(
   `(?<![\\d%]\\s)\\b(?:each|every|one|per|an?)\\s+(?:of\\s+(?:the|them|its|our)\\s+)?(?:(?!(?:and|or|total)\\b)${W}\\s+){1,6}?(?:about\\s+)?$`,
@@ -88,6 +89,14 @@ const SO = /\b(?:so|thus|hence|therefore|means|meaning)\b[^.;!?]*$/i;
 const CLAUSE = /^(?:[^.;!?]|\.(?=\d))*/;
 const HAS = new RegExp(
   `\\b(?:has|have|had|own|owns|got|there\\s+(?:are|were|is)|makes?|leaves?|leaving|remain)\\b${LINK}`,
+  'iu'
+);
+const SUMS = new RegExp(
+  `\\b(?:(?:that|this)(?:['\u2019]s|\\s+(?:is|was|makes?|gives))|which\\s+makes|making)${LINK}`,
+  'iu'
+);
+const COMPARED = new RegExp(
+  `^(?:\\s+(?!(?:and|or|for|of)\\b)${W}){0,2}?\\s+(?:more|less|fewer|higher|lower|short|apart|older|younger|later|earlier|longer|shorter|cheaper|(?:over|under)\\s+(?:the\\s+|our\\s+|my\\s+)?(?:budget|limit|cap|average|target|plan|estimate))\\b(?!\\s*[.,;]?\\s*$)`,
   'iu'
 );
 const REST = new RegExp(
@@ -223,13 +232,17 @@ function per(kind, sentence, after, run) {
   const ly = kind === 'money' && EVERY[RATE_BEFORE.exec(sentence)?.[1].toLowerCase()];
   if (ly) return { unit: ly };
   if (APIECE.test(after) || (run && APIECE.test(after.slice(run[0].length)))) return { words: [], sure: true };
-  const each = EACH.exec(sentence);
-  if (each) return { words: each[0].split(/\s+/).filter(Boolean).map(singular), sure: EACH_OF.test(sentence) };
-  return undefined;
+  // "Each day runs 8 hours", "each ticket costs $20"
+  const each = EACH.exec(sentence)?.[0].split(/\s+/).filter(Boolean).map(singular);
+  const every = /^(?:each|every)$/.test(each?.[0]) && TIME[each[1]];
+  return every ? { unit: every } : each && { words: each, sure: EACH_OF.test(sentence) };
 }
 
 function cues(before, sentence, after, time) {
+  // "which is $50 more than last year"
+  if (COMPARED.test(after)) return { limit: !!time && LIMIT.test(before) };
   return {
+    sums: SUMS.test(before),
     // "Total: $14,250,000 + $7,125,000 = $21,375,000" gives the total last
     total: !OPERATOR.test(after) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
     equals: EQUALS.test(before),
@@ -255,8 +268,8 @@ const ANY =
 const alike = (a, b) => {
   if (a.kind !== b.kind) return false;
   if (a.kind !== 'number') return true;
-  if (a.time || b.time) return a.time === b.time;
-  return !a.nouns.length || !b.nouns.length || a.nouns.some((w) => b.nouns.includes(w));
+  if (!a.nouns.length || !b.nouns.length) return true;
+  return a.time || b.time ? a.time === b.time : a.nouns.some((w) => b.nouns.includes(w));
 };
 
 /** The numbers that go with an amount per something. */
@@ -378,15 +391,17 @@ export function working(x, others, between, words) {
     if (x.total && !x.per && x.kind === 'money' && a.kind === 'money' && !a.per && b.kind === 'number' && !b.per)
       return found(`${b.write()}*${a.write()}`, `The amount is due for every ${b.time ?? b.nouns.at(-1) ?? 'one'}.`);
   }
-  const any = x.total && x.kind === 'number' && x.nouns.some((w) => ANY.test(w));
-  const listed = terms.every((q) => q.per === x.per && (alike(q, x) || (any && q.kind === x.kind && !q.time)));
+  const any = (x.total || x.sums || (x.has && x.so)) && x.kind === 'number' && x.nouns.some((w) => ANY.test(w));
+  // "20 vacation days per year": what one has to spend
+  const own = (q) => q.per === x.per || (!x.per && q.per === 'year' && q.time === 'day' && x.has);
+  const listed = terms.every((q) => own(q) && (alike(q, x) || (any && q.kind === x.kind && !q.time)));
   if (!listed) return null;
   if (x.rest) return found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.');
   // "$48 million, of which $9 million": the one is a part of the other
   const within = terms.some(
     (q, i) => q.total || (i && /\bof\s+(?:which|whom|these|those|them)\b|\bthereof\b/i.test(between(terms[i - 1], q)))
   );
-  if (x.total)
+  if (x.total || (x.sums && terms.length > 1))
     return within ? null : found(terms.map((q) => q.write()).join('+'), 'These are all the parts of the total.');
   if (!(x.has && (x.so || x.equals) && x.kind === 'number')) return null;
   const signs = terms.map((q, i) => (i && TAKEN.test(between(terms[i - 1], q)) ? '-' : i ? '+' : ''));
@@ -401,15 +416,16 @@ export const near = (x, y) => Math.abs(x - y) <= 0.01 * Math.max(Math.abs(x), Ma
 /**
  * Whether any other way of reckoning with the figures leads to `x`. Here everything counts that a writer may have had
  * in
- * mind: every sum, difference, product and quotient, and "a week" or "twice" as a hidden factor.
+ * mind: every sum, difference, product and quotient, and "a week" or "twice" as a hidden factor. Where things are only
+ * `added`, no factor is hidden.
  */
-export function reached(x, others, words) {
+export function reached(x, others, words, added) {
   const hits = (v) => near(v, x.value);
   const one = others.map((q, i) => ({ v: q.value, uses: [i], q }));
   const free = (a, b) => !a.uses.some((i) => b.uses.includes(i));
   // classes times classes are nothing
   const mix = (a, b) => [a, b].some((q) => q.kind === 'percent' || q.factor || q.per) || !alike(a, b);
-  const two = one.flatMap((a) =>
+  const two = (added ? [] : one).flatMap((a) =>
     one.filter((b) => b !== a && mix(a.q, b.q)).flatMap((b) => {
       const uses = [...a.uses, ...b.uses];
       const more = b.q.kind === 'percent' ? [a.v * (1 + b.v), a.v * (1 - b.v)] : [];
@@ -421,11 +437,12 @@ export function reached(x, others, words) {
   const three = two.flatMap((a) =>
     one.filter((b) => free(a, b)).flatMap((b) => [a.v * b.v, ...(b.v ? [a.v / b.v] : [])]));
   const timed =
-    REPEATED.test(words) ||
-    others.some((q) => Object.values(TIME).includes(q.per) || (q.time && q.time !== x.time));
-  if ([...one, ...two].some((a) => hits(a.v)) || three.some(hits)) return true;
-  if (timed && [...one, ...two].some((a) => !a.by && MULTIPLES.some((k) => hits(a.v * k) || hits(a.v / k))))
-    return true;
+    !added &&
+    (REPEATED.test(words) || others.some((q) => Object.values(TIME).includes(q.per) || (q.time && q.time !== x.time)));
+  // "12 tickets and 4 friends, each gets 4 tickets": the number of friends is no excuse
+  const fits = [...one.filter((a) => alike(a.q, x)), ...two];
+  if (fits.some((a) => hits(a.v)) || three.some(hits)) return true;
+  if (timed && fits.some((a) => !a.by && MULTIPLES.some((k) => hits(a.v * k) || hits(a.v / k)))) return true;
   const terms = [...one, ...two].slice(0, 200);
   if (terms.some((a, i) => terms.some((b, j) => i !== j && free(a, b) && (hits(a.v - b.v) || hits(a.v + b.v)))))
     return true;
