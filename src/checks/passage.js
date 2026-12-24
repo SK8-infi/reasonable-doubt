@@ -11,6 +11,20 @@ export const brief = (file) =>
   file.blocks.length <= FEW &&
   !file.blocks.some((b) => b.cells) &&
   file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
+// brackets, dashes, lists and marks; the colons of "7:30" and "Total: 5" are none of them
+const NOTES = /[()[\]{}*_|/=<>"\u201c\u201d\u2013\u2014\u2190-\u21ff\u2022@+~]|#(?!\d)|(?<!\btotal):(?!\d\d)/i;
+/** A passage without its own number and without the marks of sources: "4.2 (a) The fee is $350. [1]" */
+const own = (t) => unmarked(t.slice(lead(t)));
+/**
+ * Whole sentences, as in a letter. A long paper is full of notes as well, such as "Cap: 5% (or $29,166)", and how the
+ * figures of a note belong together is known only to its writer.
+ */
+export const plain = (t) => /[.!?](?:\s*\[\d+\])?\s*$/.test(t) && /^[A-Z\d$]/.test(own(t)) && !NOTES.test(own(t));
+/** A message or a line that somebody typed: no capital and no full stop, but no brackets and no dashes either. */
+export const typed = (t) =>
+  !/[()[\]{}|<>=~\u2013\u2014\u2190-\u21ff\u2022]|\s\/\s/.test(own(t).replace(/^\s*[\d.]*\s?(?:\(?\w{1,4}\))+\s/, ''));
+/** The paragraphs of a paper that can be read like such a text. */
+export const paragraphs = (file) => file.blocks.filter((b) => !b.cells && b.text.length <= SHORT && b.text.trim());
 
 // "Claim No. 247", "Dkt. No. 489" and "Mr. Weber" go on; and in "... on June 1. 4.3 The deposit" a paragraph begins
 const END =
@@ -56,7 +70,8 @@ export const rounded = (x, y) => {
 /** Two figures that are too far apart to be meant as one amount. A slip of the decimal point is not. */
 export const apart = (x, y, most) => {
   const [r, power] = [Math.max(x / y, y / x), Math.log10(Math.max(x / y, y / x))];
-  return !(r <= most) && !(Math.abs(power - Math.round(power)) < 0.0015);
+  // thousands for millions, but nobody is wrong by a hundred million times
+  return !(r <= most) && !(Math.abs(power - Math.round(power)) < 0.0015 && power < 6.5);
 };
 const CURRENCIES = [
   ['E', /\u20ac|EUR/i],
@@ -106,9 +121,11 @@ export function sum(file, b, stated, formula, parts, whole, premise) {
     .replace(/[a-z]/g, (n) => inDigits(parts[n]))
     .replace(/\*/g, ' \u00d7 ')
     .replace(/(?<=\S)([-+/])(?=\S)/g, ' $1 ');
-  // "$2 million" may be any amount that rounds to it. In a text of a few sentences it is two million.
+  // "$2 million" may be any amount that rounds to it. In a text of a few sentences it is two million, and five miles
+  // are five miles in every plain sentence.
   const room = evaluate(formula, parts);
-  const exact = brief(file) && room.lo <= stated.hi && stated.lo <= room.hi;
+  const counted = () => all.every((q) => Number.isInteger(q.value) && !q.scale) && blocks.every((x) => plain(x.text));
+  const exact = room.lo <= stated.hi && stated.lo <= room.hi && (brief(file) || counted());
   const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
   return {
     rule: 'formula',

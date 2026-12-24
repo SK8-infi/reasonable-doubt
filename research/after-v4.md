@@ -39,7 +39,7 @@ We typed 30 short contradictions into the page, the way a visitor would: "Friday
 | Changes, taxes, discounts | "The price rose from $100 to $150, an increase of 40%." |
 | A weekday behind its date | "On October 3, 2023, a Friday" |
 | One thing with two figures, only in short texts | "The price is $5,000,000. The buyer pays the price of $5,500,000." |
-| Rates, products, sums and ages, [only in short texts](#texts-of-a-few-sentences) | "She works 8 hours a day, 5 days a week, so she works 45 hours a week." |
+| Rates, products, sums and ages, [only in plain sentences](#the-same-sentence-in-a-long-memo-24-december-2026) | "She works 8 hours a day, 5 days a week, so she works 45 hours a week." |
 
 The kernel got two new rules for this. It looks up the passage that names the day and counts again, and it adds up shares of one whole.
 
@@ -118,5 +118,25 @@ A list without sentences, such as 8,000 loans in one single paragraph, took 20 s
 "24 months from today or until 31 December 2027, whichever is earlier" names two days on purpose. Of 13 such sentences the version before doubted 9, now none. That has a price: the fifth find of the draws above is written the same way, and the tool passes over it now.
 
 All of these sentences are ours, so they show what was repaired, and not how often the tool is right.
+
+## The same sentence in a long memo (24 December 2026)
+
+The reader of plain words used to stay with short texts, because long papers are full of notes. What that cost we had not measured. So we took the typed contradictions that the tool finds when they stand alone, and put each of them into a memo of 40 harmless paragraphs and into the middle of a longer paragraph:
+
+| | The version before | Now |
+|---|---|---|
+| In a memo of 40 paragraphs | 10 of 87 | 80 of 87 |
+| In a longer paragraph | 16 of 85 | 80 of 85 |
+| In a longer paragraph with other figures in it | 16 of 85 | 76 of 85 |
+| In a longer paragraph of such a memo | 10 of 85 | 75 of 85 |
+| 320 harmless texts in the same places, doubted | 0 | 0 |
+
+The reader now takes plain sentences wherever they stand, one, two or three in a row. Plain means whole sentences without brackets, dashes or lists. It doubts a result only if every figure of these sentences is used and if nothing else in the paragraph explains it: after "a filing fee of $500 is due on top", 10 hours at $300 may well cost $3,500.
+
+In all papers of the benchmark that makes three doubts more, and all three are real. "3,000,000 shares at $0.0001 per share" cost $300, and an e-mail and a lawyer's notes about it say $0.30. A tablet of 187.5 mg with a coat of 7.5 mg does not weigh 190.0 mg. In 4,467 texts by AI models no new one came up.
+
+**Lines that only look wrong.** Then we asked the opposite: what happens if somebody pastes a line full of notes, such as "5% Safe Harbor Year 1: $23,178 (or $29,166)"? We let the reader loose on such lines in papers and in texts by AI models, without its rule about plain sentences, and collected the 102 harmless ones it got wrong. Pasted alone, the version before doubted 92 of them, the one of today none. We picked these lines because they are hard, and we used them for the repair, so the numbers say nothing about ordinary lines.
+
+For those we drew 60,000 lines at random from the texts by AI models and pasted each one alone. The version before doubted 325 of them, the one of today 101. What is gone was noise: 168 marks of a redline such as "[INSERTED: ...]", which it took for blanks, 53 exhibits that a single clause cannot bring along, and four figures read wrongly. Of the 101 that are left, 85 hold a blank such as "[●]" or "____". We read the other 16: one is a false alarm, and the rest are slips of the AI or of its papers, or a holiday that decides the count. One text writes "$500,250,000 – $485,242,500 = $14,907,500", and behind it "Confirmed." It is $15,007,500.
 
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

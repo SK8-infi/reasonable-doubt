@@ -135,6 +135,8 @@ const ATTACHED =
   /\b(Exhibit|Schedule|Annex|Appendix)\s+([A-Z]{1,2}(?:-\d+)?|\d{1,2}(?:\.\d+)*)\b(?!\s*(?:of|to)\s+(?:the|that|such)\b)/g;
 /** Exhibits the text says are attached, while others are attached and these are not. */
 export function* missingAttachments(file, files) {
+  // one clause by itself is cut from a contract, and its exhibits stay there
+  if (file.blocks.filter((b) => b.text.trim()).length < 3) return;
   for (const kind of ['exhibit', 'schedule', 'annex', 'appendix']) {
     const have = partsOf(file, kind);
     const missing = new Map();

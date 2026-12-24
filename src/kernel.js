@@ -19,8 +19,9 @@ const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const pass = (shown) => ({ ok: true, shown });
 const apart = (a, b) => a.hi < b.lo - 1e-9 * Math.abs(b.lo) || b.hi < a.lo - 1e-9 * Math.abs(a.lo);
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// "[insert the date]" is a blank, "[INSERTED: the new words]" marks a change
 export const BLANK =
-  /\[\s*(?:[●•_*\u2022\u25cf-]+|tbd|tbc|insert[^\]]*|to be (?:completed|confirmed|determined)[^\]]*|x{2,}|date|name|amount)\s*\]|(?<![_\w])_{4,}(?!_)/i;
+  /\[\s*(?:[●•_*\u2022\u25cf-]+|tbd|tbc|insert(?!ed\b|ion\b|\s*:)[^\]]*|to be (?:completed|confirmed|determined)[^\]]*|x{2,}|date|name|amount)\s*\]|(?<![_\w])_{4,}(?!_)/i;
 const LONG = 40; // figures of a sum that is shown in full, and passages that are looked up one by one
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%$€£₹.]+/gu, ' ').trim();
 

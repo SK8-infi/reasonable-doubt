@@ -466,7 +466,7 @@ export function deadlines(text) {
 
 const TERM =
   /\b(?:term|period|duration|length|lease|contract|agreement|limitations?|probation|warranty|subscription|policy|licen[cs]e|loan|internship|lasts?|lasted|runs?|valid)\b[^.;!?]{0,60}$/i;
-const FOR = /\b(?:within|for|in|is|was|of|takes?|took)\s+(?:an?\s+|the\s+|exactly\s+|only\s+|just\s+)?$/i;
+const FOR = /\b(?:for|in|is|was|of|takes?|took)\s+(?:an?\s+|the\s+|exactly\s+|only\s+|just\s+)?$/i;
 const TERM_AFTER =
   /^\s*(?:long\b|(?:term|period|lease|contract|agreement|warranty|internship|probation)\b|in\s+(?:the|this)\s+(?:term|period)\b)/i;
 const BEGINS =
@@ -480,6 +480,21 @@ const FREE = /\b(?:renew\w*|exten[ds]\w*|options?|additional|another|either|or|u
 // "a term of 24 months but was terminated on", "24 months from today and the insurance until"
 const ELSE =
   /\b(?:but|however|although|though|while|whereas|yet|now|early|remain\w*|was\s+(?:terminated|cancell?ed|amended|waived|suspended))\b|\band\s+(?:the|an?|his|her|its|their|our|your|my)\s+(?!(?:[\w-]+\s+){0,2}?(?:end|last|final|first|term|lease|contract|agreement|period|expir\w+|deadline|due|date|day)\b)/i;
+/**
+ * Whether so many weeks or months lie in part between two days: twelve monthly payments from 1 January to
+ * 1 December, two weeks of work from a Monday to the Friday of the next week.
+ */
+function touched(text, p, from, to) {
+  const [a, b] = [fromDay(from), fromDay(to)];
+  if (p.unit === 'week') return a.w === 1 && [5, 6].includes(b.w) && Math.ceil((to - from) / 7) === p.n;
+  const ends = [from, to].every((v) => fromDay(v + 1).d === 1);
+  return (
+    p.unit === 'month' &&
+    (a.d === b.d || ends) &&
+    (b.y - a.y) * 12 + b.m - a.m + 1 === p.n &&
+    /\b(?:each|every|consecutive|monthly|payments?|instal\w+)\b/i.test(text)
+  );
+}
 /**
  * A period and its two days, wherever a text of a few sentences puts them: "The term is five years. It starts on 1
  * January 2025 and ends on 31 December 2030." Nothing when the text names more than two days or more than one period.
@@ -510,6 +525,9 @@ export function daysApart(text) {
   const apart = /[.;!?]\s/.test(text.slice(Math.min(m.index, b.end), Math.max(end, a.start)));
   const term = dir || TERM.test(before) || TERM_AFTER.test(rest) || (!apart && FOR.test(before));
   if (!term || !BEGINS.test(lead(a)) || !(ENDS.test(lead(b)) || RESULTS.test(lead(b)))) return [];
+  const gap = text.slice(a.end, b.start);
+  // "due on January 31 and July 31 of each year"
+  if (/^\W*(?:and|or)?\W*$/i.test(gap) && !/\bbetween\W+$/i.test(lead(a))) return [];
   if (ELSE.test(text.slice(Math.max(end, a.end), b.start))) return [];
   const e = weigh(
     text,
@@ -521,6 +539,7 @@ export function daysApart(text) {
     false,
     true
   );
+  if (e && !e.ok && pairsOf(p, a, b).some(([x, y]) => touched(text, p, x, y))) return [];
   // a contract may begin some time after it is signed
   if (e && !e.ok && /\bsigned\s*(?:on)?\s*$/i.test(lead(a)) && /month|year/i.test(m[0]) && e.off <= 45) return [];
   return e ? [e] : [];

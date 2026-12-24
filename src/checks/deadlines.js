@@ -5,7 +5,7 @@ import { deadlines, daysApart } from '../deadline.js';
 import { events, oneDate, countedFrom } from '../events.js';
 import { excerpt } from '../excerpt.js';
 import { terms } from './dates.js';
-import { brief, known, remember } from './passage.js';
+import { brief, plain, paragraphs, sentences, known, remember } from './passage.js';
 
 /** Deadlines that a sentence works out itself, counted again. */
 export function* countedDays(file, files, tally) {
@@ -24,14 +24,20 @@ export function* countedDays(file, files, tally) {
 /**
  * A period and its two days in a text of a few sentences: "The term is five years. It starts on ... and ends on ..."
  */
-export function* briefDays(file, files, tally) {
-  if (!brief(file)) return;
-  for (const b of file.blocks)
+export function* plainDays(file, files, tally) {
+  for (const b of paragraphs(file))
     for (const e of daysApart(b.text)) {
       if (known(tally, file, b, e.to) || known(tally, file, b, e.from) || isTerm(b, e)) continue;
+      if (!brief(file) && !plain(around(b.text, e))) continue;
       if (e.ok && !e.holiday) tally.dates++;
       else yield counted(file, b, e);
     }
+}
+
+/** The sentences in which a period and its days stand. */
+function around(text, e) {
+  const all = sentences(text).filter(([from, to]) => from < e.end && e.start < to);
+  return text.slice(all[0]?.[0], all.at(-1)?.[1]);
 }
 
 /** A term that names both its ends is the business of termLength. */
