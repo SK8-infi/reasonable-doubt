@@ -1,6 +1,8 @@
 # What was fixed before the test
 
 > **Note of 23 December 2026, added after all rounds.** "Read by hand" on this page means read one by one and decided in the light of the paper, not counted by a program. The reader was Claude, the AI assistant this project was built with. No second reader has checked the labels yet. Nothing else on this page has been changed.
+>
+> **Later on the same day** two AI models from other makers read the same evidence blind. The rules for it stand under [Two more readers](#two-more-readers), the results in [the notes](NOTES.md#two-more-readers).
 
 The checker was built and tuned on 200 of the 1,749 tasks and on earlier random samples of real contracts (seeds 11 to 14).
 Everything below was written down before the papers of the other 1,549 tasks were opened, by the checker or by a person.

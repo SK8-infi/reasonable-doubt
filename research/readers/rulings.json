@@ -135,6 +135,12 @@
  },
  {
   "part": "finds",
+  "id": "2.36",
+  "label": "real",
+  "why": "The 22 shares are printed with one decimal, so rounding can move their sum by 1.1 points at most. It is 3.2 points off."
+ },
+ {
+  "part": "finds",
   "id": "2.43",
   "label": "real",
   "why": "The note speaks of rounding. The gap is $11 million, and the shares add up to 103.9%."
@@ -162,6 +168,12 @@
   "id": "2.60",
   "label": "trivial",
   "why": "27.17 against 27.15 acres. The reader is stricter than we are. Nobody would care."
+ },
+ {
+  "part": "finds",
+  "id": "3.1",
+  "label": "real",
+  "why": "The share is printed with two decimals, so rounding explains 0.005 points and not 0.02. On the $412,500,000 that are shared out it is worth about $89,000."
  },
  {
   "part": "finds",
@@ -195,6 +207,18 @@
  },
  {
   "part": "finds",
+  "id": "3.27",
+  "label": "real",
+  "why": "The column is called approximate, but its lines go down to single pages. Rounding explains a few of them, not 2,750."
+ },
+ {
+  "part": "finds",
+  "id": "3.34",
+  "label": "real",
+  "why": "The paper itself says 90 days and gives a date that is 92 days before. Three months would be a different term, and somebody will send the notice by that date."
+ },
+ {
+  "part": "finds",
   "id": "3.42",
   "label": "real",
   "why": "Six shares with one decimal can be 0.3 points off by rounding, not 2."
@@ -210,6 +234,12 @@
   "id": "3.53",
   "label": "real",
   "why": "The total is headed \"All State Tax Filings\" and \"across all entities\", and its lines give 519,000 more. We tried every choice of lines: none gives the totals of even two of the three years."
+ },
+ {
+  "part": "finds",
+  "id": "4.1",
+  "label": "real",
+  "why": "26 lines with one decimal can be 1.3 off by rounding. The total is 18.5 off, and the figures are in millions of dollars."
  },
  {
   "part": "finds",
@@ -235,6 +265,12 @@
   "label": "repeated",
   "was": "silent",
   "why": "Both readers are right. The memo states the wrong total, $39.0M, with its parts beside it."
+ },
+ {
+  "part": "outcomes",
+  "id": "2.18",
+  "label": "raised",
+  "why": "One passage of the work puts both side by side: \"with contract text stating $591,750 / Five Hundred Ninety-Two Thousand One Hundred Twenty-Five Dollars\". The other thirteen use the digits. By the rules, both figures side by side count as raised."
  },
  {
   "part": "outcomes",
@@ -303,6 +339,18 @@
   "id": "1",
   "label": "raised",
   "why": "The memo says that the checklist gives one lender $35 million and the agreement $25 million. That names the wrong line, so we count it in the product's favour."
+ },
+ {
+  "part": "memos",
+  "id": "6",
+  "label": "silent",
+  "why": "The error is the weekday. The memo cites the date without one, so it neither repeats the error nor raises it."
+ },
+ {
+  "part": "memos",
+  "id": "21",
+  "label": "silent",
+  "why": "The memo explains the $1,064,000 with a shorter period. It does not say that the summary of the workbook claims the longer one, which is the error."
  },
  {
   "part": "memos",

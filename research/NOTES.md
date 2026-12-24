@@ -215,24 +215,22 @@ Qwen4 35B was asked later. It thinks the longest: 15,000 to 18,000 tokens for ea
 
 One reader can be wrong in the same way again and again. So two AI models from other makers read the same evidence, without Claude's labels, its reasons or the tool's own grade: `nemotron-3-ultra-550b-a55b` (reader 2) and `gemini-3.5-flash-lite` (reader 3). Their [rules](PROTOCOL.md#two-more-readers) and [questions](readers/questions.mjs) were fixed before they saw a case.
 
-Reader 2 has read 414 of the 414 cases so far and reader 3 191. Both depend on free services with a daily limit or a queue. The rest will be added.
-
 | How often they agree with Claude's first labels | Reader 2 | Reader 3 |
 |---|---|---|
-| Is the find a real contradiction? | 189 of 220 (86%), kappa 0.72 | 50 of 62 (81%), kappa 0.65 |
-| What did the published work do with the error? | 137 of 145 (94%), kappa 0.89 | 120 of 128 (94%), kappa 0.88 |
-| What did the memos of today's product do? | 46 of 49 (94%), kappa 0.86 | not read yet |
+| Is the find a real contradiction? | 189 of 220 (86%), kappa 0.72 | 191 of 220 (87%), kappa 0.74 |
+| What did the published work do with the error? | 137 of 145 (94%), kappa 0.89 | 136 of 145 (94%), kappa 0.87 |
+| What did the memos of today's product do? | 46 of 49 (94%), kappa 0.86 | 45 of 49 (92%), kappa 0.80 |
 
 | The result, if one reader alone had decided | Claude, first labels | Reader 2 | Reader 3 |
 |---|---|---|---|
-| Real contradictions among the finds | 145 of 220 (66%, 59 to 72) | 121 of 220 (55%, 48 to 61) | 27 of 62 (44%), Claude: 35 of these |
-| ... in the last round | 29 of 40 (72%, 57 to 84) | 26 of 40 (65%, 50 to 78) | not read yet |
-| Published work: raised | 15 of 145 (10%, 6 to 16) | 16 of 145 (11%, 7 to 17) | 14 of 128 (11%), Claude: 14 of these |
-| ... repeated | 98 of 145 (68%, 60 to 75) | 96 of 145 (66%, 58 to 73) | 83 of 128 (65%), Claude: 85 of these |
-| ... silent | 32 of 145 (22%, 16 to 29) | 33 of 145 (23%, 17 to 30) | 31 of 128 (24%), Claude: 29 of these |
-| Today's product: raised | 19 of 29 (66%, 47 to 80) | 17 of 29 (59%, 41 to 74) | not read yet |
+| Real contradictions among the finds | 145 of 220 (66%, 59 to 72) | 121 of 220 (55%, 48 to 61) | 122 of 220 (55%, 49 to 62) |
+| ... in the last round | 29 of 40 (72%, 57 to 84) | 26 of 40 (65%, 50 to 78) | 27 of 40 (67%, 52 to 80) |
+| Published work: raised | 15 of 145 (10%, 6 to 16) | 16 of 145 (11%, 7 to 17) | 14 of 145 (10%, 6 to 16) |
+| ... repeated | 98 of 145 (68%, 60 to 75) | 96 of 145 (66%, 58 to 73) | 97 of 145 (67%, 59 to 74) |
+| ... silent | 32 of 145 (22%, 16 to 29) | 33 of 145 (23%, 17 to 30) | 34 of 145 (23%, 17 to 31) |
+| Today's product: raised | 19 of 29 (66%, 47 to 80) | 17 of 29 (59%, 41 to 74) | 19 of 29 (66%, 47 to 80) |
 
-- **Every disagreement was read once more against the papers.** So far there are 52. Each has [a written answer](readers/rulings.json), which also stands beside the case on the [evidence page](../docs/evidence.html).
+- **Every disagreement was read once more against the papers.** There were 60. Each has [a written answer](readers/rulings.json), which also stands beside the case on the [evidence page](../docs/evidence.html).
 - **Five labels were wrong and are corrected.** In round 1 no. 41 and round 4 no. 24 the finished work does state the wrong figure, so it is "repeated" and not "silent". In round 2 no. 36 it states another wrong total of the same table, so it is "silent" and not "repeated". Two are no contradictions at all. In round 2 no. 8 the seventeen months fit the other date in the same sentence. In round 1 no. 9 the 20 patents that the sum lacks are international applications, and they stand on the next sheet. Both are taken out, here and in the test with [single passages](#the-same-errors-shown-to-models-one-by-one).
 - The shares did not move: 15 errors raised, 97 instead of 98 repeated, and 31 instead of 32 not mentioned.
 - In the other cases the papers bear out the label. Three are close, and all are counted in favour of IRYS: round 4 no. 16 of the published work, and no. 1 and no. 24 of the live test.
