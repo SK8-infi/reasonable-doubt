@@ -7,7 +7,7 @@
   "exports": "./src/index.js",
   "files": ["bin", "src", "skills", "docs/index.html", "THIRD-PARTY.md"],
   "repository": { "type": "git", "url": "git+https://github.com/SK8-infi/reasonable-doubt.git" },
-  "homepage": "https://sk8-infi.github.io/reasonable-doubt/",
+  "homepage": "https://reasonable-doubt-gules.vercel.app/",
   "bugs": "https://github.com/SK8-infi/reasonable-doubt/issues",
   "engines": { "node": ">=20.11" },
   "scripts": {
