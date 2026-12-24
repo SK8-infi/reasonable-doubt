@@ -82,7 +82,7 @@ We gave AI the full papers of 29 of these tasks again, each with one known error
 | | The task alone | and "If anything does not fit together, say so" | and the list of this tool |
 |---|---|---|---|
 | Three models that only read | 10 of 87 | 10 of 87 | **76 of 87** |
-| A fourth, Qwen4 35B, which thinks longer | 8 of 28 | 14 of 27 | **24 of 28** |
+| A fourth, Qwen4 35B, which thinks longer | 9 of 29 | 14 of 27 | **24 of 28** |
 | IRYS's product of today, which also calculates | 19 of 29 | 8 of the 10 still missing | **10 of the same 10** |
 
 The sentence helped some of them. The list helped all.
@@ -139,7 +139,7 @@ Four versions were frozen, one after the other, and each was tested on papers th
 
 So expect a false alarm now and then. The [known ones](research/NOTES.md#known-false-alarms) are listed. In 18,192 real contracts filed with the SEC it found a proven contradiction or a missing section in one of 64, in about four minutes of computing.
 
-**Who read the finds:** Claude, the AI assistant this project was built with, read each one against the papers. Two AI models from other makers then read the same evidence without seeing its result. On what the finished work did with the errors, they agreed in 95% and 94% of the cases. Five labels were corrected after their objections. Where they still disagree, our answer stands [beside the case](https://sk8-infi.github.io/reasonable-doubt/evidence.html). No lawyer has checked the labels yet. If you read one differently, please [tell us](https://github.com/SK8-infi/reasonable-doubt/issues/new/choose).
+**Who read the finds:** Claude, the AI assistant this project was built with, read each one against the papers. Two AI models from other makers then read the same evidence without seeing its result. On what the finished work did with the errors, both agreed in 94% of the cases. Five labels were corrected after their objections. Where they still disagree, our answer stands [beside the case](https://sk8-infi.github.io/reasonable-doubt/evidence.html). No lawyer has checked the labels yet. If you read one differently, please [tell us](https://github.com/SK8-infi/reasonable-doubt/issues/new/choose).
 
 The check of a draft is strict. In 37 memos of a live product that it had not seen, it never said "raised" when the memo had not raised the error. Nine times it said "repeated" or "silent" although the memo had raised it in other words. So read "repeated" as a reason to look.
 
