@@ -3,6 +3,8 @@ import { show } from '../quantity.js';
 import { readTable, range, said } from './table/read.js';
 import { totals } from './table/totals.js';
 import { columnRules } from './table/rules.js';
+import { rates } from './table/rates.js';
+import { priced } from './table/priced.js';
 
 const LONGEST = 20000; // rows of a table that is checked
 
@@ -42,7 +44,8 @@ export function* tableArithmetic(file, files, tally) {
     }
     for (const d of sums) for (const key of excused.keys()) if (key.startsWith(`${d.r},`)) excused.delete(key);
     tally.excused.push(...excused.values());
-    for (const { r, c, slack, ...d } of [...sums, ...rules]) yield { ...d, gap: Math.abs(d.gap) };
+    for (const { r, c, slack, ...d } of [...sums, ...rules, ...priced(t, done, rules), ...rates(t, done)])
+      yield { ...d, gap: Math.abs(d.gap) };
     const own = range(0, rows.length).flatMap((r) =>
       range(0, t.width).filter((c) => t.grid[r][c] && t.isTotal(r, c)).map((c) => t.grid[r][c].value));
     // The lines of a table without a total are often counted by the total of the next one.

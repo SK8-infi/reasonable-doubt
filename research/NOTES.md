@@ -6,7 +6,7 @@ Written on 23 December 2026. The rules of each round are in [`PROTOCOL.md`](PROT
 
 ## In short
 
-- Four engines were frozen, one after the other, and each was tested on papers nobody had opened. The last one is `frozen-v4`. The engine in `src/` is v4 with the repairs and the new checks listed in [`after-v4.md`](after-v4.md). They correct one find in all 1,749 tasks and add 18. No share on this page uses them.
+- Four engines were frozen, one after the other, and each was tested on papers nobody had opened. The last one is `frozen-v4`. The engine in `src/` is v4 with the repairs and the new checks listed in [`after-v4.md`](after-v4.md). They correct one find in all 1,749 tasks and add 41. No share on this page uses them.
 - In the source papers of Harvey's legal benchmark, 29 of 40 randomly drawn finds were real contradictions (72%, range 57 to 84). Of the finds marked strong, it was 25 of 29 (86%, range 69 to 95).
 - The four rounds gave **143 real contradictions in 134 tasks**. In its published results for the same tasks, IRYS's agent **raised 15 of them (10%), repeated 97 as settled fact (68%) and passed over 31 (22%)**.
 - For 22 of the 143, the benchmark's own answer key relies on the contradicted figure. That is 37 grading criteria. The agent passed all 37.
@@ -272,6 +272,7 @@ These were found while building or while looking at single tasks. They are true,
 - **A cutoff date** (`capital-markets/draft-comfort-letter-request`). "June 6, 2025 (being three business days prior to the expected pricing date)", which is Monday, 9 June. Criterion C-022 asks for it.
 - **Eighteen more**, in 15 tasks, came with [the checks of 24 December](after-v4.md#sentences-in-plain-words-24-december-2026).
 - **Ten more**, in nine tasks, came when [long and wide tables](after-v4.md#long-and-wide-tables-24-december-2026) were checked as well. The sealed engines passed over totals of more than 80 lines and tables with more than 600 rows.
+- **Twelve more**, in eight tasks, came with [plain sentences in long memos](after-v4.md#the-same-sentence-in-a-long-memo-24-december-2026), [every currency](after-v4.md#every-currency-and-digits-that-stand-first-24-december-2026) and [bills and lists](after-v4.md#bills-and-lists-line-by-line-24-december-2026).
 
 ## The other count: which tasks fail
 

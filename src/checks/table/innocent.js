@@ -428,6 +428,11 @@ export function lineExplained(t, r, c, y, others, flipped) {
         ? 'it is the difference between two totals'
         : null;
   if (CHOICE[0].test(label) && CHOICE[1].test(name)) return 'the total names a narrower group';
+  // "GST (18%)" of 180 within a price of 1,180
+  const rate = Number(/(?<![\d.])(\d{1,2}(?:\.\d+)?)\s?%/.exec(name)?.[1] ?? 0) / 100;
+  const [part, whole] = [t.grid[y][c], t.grid[r][c]].map((q) => Math.abs(q.value));
+  if (rate && Math.abs((whole * rate) / (1 + rate) - part) <= Math.max(1, 0.002 * part))
+    return 'the other amounts contain it';
   const span = /\b(?:FY|CY)?\s?((?:19|20)\d\d)\s*(?:[\u2013\u2014-]|to|through)\s*(?:FY|CY)?\s?((?:19|20)\d\d)\b/i.exec(
     label
   );

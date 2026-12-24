@@ -113,7 +113,8 @@ export const remember = (tally, file, b, q) => (tally.known ??= new Set()).add(p
 export const known = (tally, file, b, q) => !!tally.known?.has(place(file, b, q));
 
 /** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
-export const inDigits = (q) => (Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim());
+export const inDigits = (q) =>
+  Number.isInteger(q.value) && !/\d/.test(q.raw) ? String(q.value) : q.raw.trim().replace(/\s?[x\u00d7]$/, '');
 
 /**
  * Builds a doubt that `stated` ought to be the formula of other figures, of the same passage or of others. A percentage

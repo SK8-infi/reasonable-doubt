@@ -53,7 +53,7 @@ export function styleOf(like) {
   const code = currencyOf(like);
   const grouping = /\d,\d\d,\d{3}/.test(like)
     ? 'en-IN'
-    : /\d,\d{3},\d{3}/.test(like) || code !== 'INR'
+    : code !== 'INR' || /\d,\d{3},\d{3}|\d\s?(?:[KMB]\b|mm\b|bn\b|[mb]illion)/.test(like)
       ? 'en-US'
       : 'en-IN';
   return [KNOWN.find((k) => k[0] === code)?.[1] ?? '$', grouping];

@@ -4,6 +4,7 @@ import { quantities, figuresOf } from './quantity.js';
 import { wordsAgainstDigits, sharesInWords, impossibleRanges } from './checks/figures.js';
 import { digitsInWords } from './checks/in-words.js';
 import { tableArithmetic } from './checks/tables.js';
+import { listArithmetic } from './checks/lists.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
 import { wholeAndParts, moreThanAll } from './checks/parts.js';
 import { relatedFigures, sharesOfNamed } from './checks/relations.js';
@@ -29,6 +30,7 @@ export const CHECKS = {
   relatedFigures,
   sharesOfNamed,
   twoFigures,
+  listArithmetic,
   plainResults,
   plainParts,
   plainShares,

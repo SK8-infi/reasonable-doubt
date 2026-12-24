@@ -27,7 +27,8 @@ export function* relatedFigures(file, files, tally) {
         if (r.loose) continue;
         remember(tally, file, b, at(r.stated));
         const parts = Object.fromEntries(Object.entries(r.parts).map(([n, q]) => [n, at(q)]));
-        const d = sum(file, b, at(r.stated), r.formula, parts, r.whole, r.premise);
+        const rate = r.whole.some((n) => parts[n]?.kind === 'percent');
+        const d = sum(file, b, at(r.stated), r.formula, parts, r.whole, r.premise, rate);
         yield { ...d, title: titleOf(r) ?? d.title };
       }
     }

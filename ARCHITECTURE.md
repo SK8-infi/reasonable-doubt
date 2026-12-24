@@ -6,7 +6,7 @@ There is no AI in it, and it is no list of known mistakes either. The engine rea
 flowchart LR
   papers[Papers] --> readers[Readers]
   readers --> pages[Passages, tables, figures]
-  pages --> checks[25 checks]
+  pages --> checks[26 checks]
   checks -- propose --> kernel{Kernel}
   model[A language model, if you want] -. proposes .-> kernel
   kernel -- holds --> report[Report]
@@ -16,7 +16,7 @@ flowchart LR
 
 ## From a page to a doubt
 
-**1. Read.** A Word file, a spreadsheet, a PDF or an e-mail becomes a list of passages, each with its address, such as "paragraph 37" or "row 42". Tables keep their rows and columns. A PDF has none, only letters at places, so its tables are [put together again](research/pdf.md).
+**1. Read.** A Word file, a spreadsheet, a PDF or an e-mail becomes a list of passages, each with its address, such as "paragraph 37" or "row 42". Tables keep their rows and columns, and a typed list such as "Rent: $2,000" is read like a table. A PDF has none, only letters at places, so its tables are [put together again](research/pdf.md).
 
 **2. A figure is a range.** "$1.2 million" stands for anything from $1,150,000 to $1,250,000, "$1,200,000" only for itself. All sums are done with ranges. So a rounded figure can never look like a mistake.
 
