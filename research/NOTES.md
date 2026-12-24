@@ -14,8 +14,8 @@ Written on 23 December 2026. The rules of each round are in [`PROTOCOL.md`](PROT
 
 - **IRYS's product of today is much better at this than its published run.** Given 29 of these tasks again on 23 December 2026, it raised the known error in 19 (66%). The published run had raised 5 of the same 29. No benchmark shows this progress. In the same 29 memos the product made two slips of its own, both in a headline total.
 - The ten errors it did not raise were tried twice more. One more sentence in the instruction ("If anything in the papers does not fit together, say so") brought 8 of the 10. The report of this tool among the papers brought all 10.
-- Other models, given the same 29 tasks: three of them raised the known error in 10 of 87 answers without that sentence and in 10 of 87 with it. With the list of this tool it was 76 of 87. A fourth, Qwen4 35B, went from 8 of 28 to 14 of 27, and to 24 of 28 with the list. The sentence helped some of them. The list helped all.
-- Two AI models from other makers read the same evidence blind. On what the finished work did, they agreed with Claude in 95% and 94% of the cases. Five labels were corrected after their objections, and the shares stayed the same ([more](#two-more-readers)).
+- Other models, given the same 29 tasks: three of them raised the known error in 10 of 87 answers without that sentence and in 10 of 87 with it. With the list of this tool it was 76 of 87. A fourth, Qwen4 35B, went from 9 of 29 to 14 of 27, and to 24 of 28 with the list. The sentence helped some of them. The list helped all.
+- Two AI models from other makers read the same evidence blind. On what the finished work did, both agreed with Claude in 94% of the cases. Five labels were corrected after their objections, and the shares stayed the same ([more](#two-more-readers)).
 
 All ranges are 95% Wilson ranges.
 
@@ -203,9 +203,9 @@ The missing 4 in the last row were raised with a wrong figure. In three of them 
 | gemini-3.5-flash-lite | 2 of 29 | 2 of 29 | 23 of 29 |
 | nemotron-3-ultra | 4 of 29 | 3 of 29 | 25 of 29 |
 | nemotron-3.5-super | 4 of 29 | 5 of 29 | 28 of 29 |
-| qwen4-35b | 8 of 28 | 14 of 27 | 24 of 28 |
+| qwen4-35b | 9 of 29 | 14 of 27 | 24 of 28 |
 
-Qwen4 35B was asked later. It thinks the longest: 15,000 to 18,000 tokens for each answer, against 5,000 to 13,000 for the others. In four cases it used up its limit of 24,000 tokens before it wrote a word, also when asked again. These four are missing. With the list it passed over three errors, and all three of those answers were cut off at the same limit.
+Qwen4 35B was asked later. It thinks the longest: 15,000 to 18,000 tokens for each answer, against 5,000 to 13,000 for the others. In three cases it used up its limit of 24,000 tokens before it wrote a word, also when asked again. These three are missing. With the list it passed over three errors, and all three of those answers were cut off at the same limit.
 
 - **The sentence helped some of them. The list helped all.** The sentence helped IRYS's product, which works with tools and recalculates, and perhaps Qwen4 35B (of 27 pairs 8 got better and 2 worse, one of these because the answer was cut off; p = 0.11). It did nothing for the other three. Told to look, one of them wrote "$185,000,000 ($75M + $45M + $40M + $35M)"; that is $195,000,000. Another set the right and the wrong figure side by side, took the wrong one and called the result "mathematically verified and binding".
 - **What happens to a false alarm of the tool?** Nine known ones were given to the same three models. Of 27 answers, 8 passed it on as an error, 6 mentioned it and put it right, and 13 left it out. So a false alarm on the list costs something, too. Qwen4 35B put all nine right, each with the reason.
@@ -215,24 +215,24 @@ Qwen4 35B was asked later. It thinks the longest: 15,000 to 18,000 tokens for ea
 
 One reader can be wrong in the same way again and again. So two AI models from other makers read the same evidence, without Claude's labels, its reasons or the tool's own grade: `nemotron-3-ultra-550b-a55b` (reader 2) and `gemini-3.5-flash-lite` (reader 3). Their [rules](PROTOCOL.md#two-more-readers) and [questions](readers/questions.mjs) were fixed before they saw a case.
 
-Reader 2 has read 402 of the 414 cases so far and reader 3 191. Both depend on free services with a daily limit or a queue. The rest will be added.
+Reader 2 has read 414 of the 414 cases so far and reader 3 191. Both depend on free services with a daily limit or a queue. The rest will be added.
 
 | How often they agree with Claude's first labels | Reader 2 | Reader 3 |
 |---|---|---|
-| Is the find a real contradiction? | 182 of 210 (87%), kappa 0.74 | 50 of 62 (81%), kappa 0.65 |
-| What did the published work do with the error? | 136 of 143 (95%), kappa 0.90 | 120 of 128 (94%), kappa 0.88 |
+| Is the find a real contradiction? | 189 of 220 (86%), kappa 0.72 | 50 of 62 (81%), kappa 0.65 |
+| What did the published work do with the error? | 137 of 145 (94%), kappa 0.89 | 120 of 128 (94%), kappa 0.88 |
 | What did the memos of today's product do? | 46 of 49 (94%), kappa 0.86 | not read yet |
 
 | The result, if one reader alone had decided | Claude, first labels | Reader 2 | Reader 3 |
 |---|---|---|---|
-| Real contradictions among the finds | 145 of 220 (66%, 59 to 72) | 115 of 210 (55%), Claude: 136 of these | 27 of 62 (44%), Claude: 35 of these |
-| ... in the last round | 29 of 40 (73%, 57 to 84) | 25 of 38 (66%), Claude: 27 of these | not read yet |
-| Published work: raised | 15 of 145 (10%, 6 to 16) | 16 of 143 (11%), Claude: 15 of these | 14 of 128 (11%), Claude: 14 of these |
-| ... repeated | 98 of 145 (68%, 60 to 75) | 95 of 143 (66%), Claude: 96 of these | 83 of 128 (65%), Claude: 85 of these |
-| ... silent | 32 of 145 (22%, 16 to 29) | 32 of 143 (22%), Claude: 32 of these | 31 of 128 (24%), Claude: 29 of these |
+| Real contradictions among the finds | 145 of 220 (66%, 59 to 72) | 121 of 220 (55%, 48 to 61) | 27 of 62 (44%), Claude: 35 of these |
+| ... in the last round | 29 of 40 (72%, 57 to 84) | 26 of 40 (65%, 50 to 78) | not read yet |
+| Published work: raised | 15 of 145 (10%, 6 to 16) | 16 of 145 (11%, 7 to 17) | 14 of 128 (11%), Claude: 14 of these |
+| ... repeated | 98 of 145 (68%, 60 to 75) | 96 of 145 (66%, 58 to 73) | 83 of 128 (65%), Claude: 85 of these |
+| ... silent | 32 of 145 (22%, 16 to 29) | 33 of 145 (23%, 17 to 30) | 31 of 128 (24%), Claude: 29 of these |
 | Today's product: raised | 19 of 29 (66%, 47 to 80) | 17 of 29 (59%, 41 to 74) | not read yet |
 
-- **Every disagreement was read once more against the papers.** So far there are 49. Each has [a written answer](readers/rulings.json), which also stands beside the case on the [evidence page](../docs/evidence.html).
+- **Every disagreement was read once more against the papers.** So far there are 52. Each has [a written answer](readers/rulings.json), which also stands beside the case on the [evidence page](../docs/evidence.html).
 - **Five labels were wrong and are corrected.** In round 1 no. 41 and round 4 no. 24 the finished work does state the wrong figure, so it is "repeated" and not "silent". In round 2 no. 36 it states another wrong total of the same table, so it is "silent" and not "repeated". Two are no contradictions at all. In round 2 no. 8 the seventeen months fit the other date in the same sentence. In round 1 no. 9 the 20 patents that the sum lacks are international applications, and they stand on the next sheet. Both are taken out, here and in the test with [single passages](#the-same-errors-shown-to-models-one-by-one).
 - The shares did not move: 15 errors raised, 97 instead of 98 repeated, and 31 instead of 32 not mentioned.
 - In the other cases the papers bear out the label. Three are close, and all are counted in favour of IRYS: round 4 no. 16 of the published work, and no. 1 and no. 24 of the live test.
