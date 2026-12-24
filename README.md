@@ -6,7 +6,7 @@ An AI lawyer tends to treat every document as a fact. A good lawyer treats every
 
 It uses no AI, needs no key and [uploads nothing](SECURITY.md). Zero dependencies, MIT licence.
 
-**[Try it in your browser](https://sk8-infi.github.io/reasonable-doubt/)** · [Would you have noticed? The doubt test, one minute](https://sk8-infi.github.io/reasonable-doubt/doubt-test.html) · [143 errors, and what an AI lawyer did with them](https://sk8-infi.github.io/reasonable-doubt/evidence.html) · [How it was tested](research/NOTES.md)
+**[Try it in your browser](https://reasonable-doubt-gules.vercel.app/)** · [Would you have noticed? The doubt test, one minute](https://reasonable-doubt-gules.vercel.app/doubt-test.html) · [143 errors, and what an AI lawyer did with them](https://reasonable-doubt-gules.vercel.app/evidence.html) · [How it was tested](research/NOTES.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/draft-check-dark.png">
@@ -89,7 +89,7 @@ The sentence helped some of them. The list helped all.
 
 IRYS's product has become much better at this: its published run had raised 5 of the same 29. No benchmark shows that progress. It still slips. Its audit of a law firm's bill found all ten wrong subtotals of the firm, and then opened with a wrong total of its own, $3,220 too high. This tool found that slip without any AI.
 
-[All 143, side by side](https://sk8-infi.github.io/reasonable-doubt/evidence.html) · [Method, ranges and limits](research/NOTES.md)
+[All 143, side by side](https://reasonable-doubt-gules.vercel.app/evidence.html) · [Method, ranges and limits](research/NOTES.md)
 
 ## Who it is for
 
@@ -139,7 +139,7 @@ Four versions were frozen, one after the other, and each was tested on papers th
 
 So expect a false alarm now and then. The [known ones](research/NOTES.md#known-false-alarms) are listed. In 18,192 real contracts filed with the SEC it found a proven contradiction or a missing section in one of 64, in about four minutes of computing.
 
-**Who read the finds:** Claude, the AI assistant this project was built with, read each one against the papers. Two AI models from other makers then read the same evidence without seeing its result. On what the finished work did with the errors, both agreed in 94% of the cases. Five labels were corrected after their objections. Where they still disagree, our answer stands [beside the case](https://sk8-infi.github.io/reasonable-doubt/evidence.html). No lawyer has checked the labels yet. If you read one differently, please [tell us](https://github.com/SK8-infi/reasonable-doubt/issues/new/choose).
+**Who read the finds:** Claude, the AI assistant this project was built with, read each one against the papers. Two AI models from other makers then read the same evidence without seeing its result. On what the finished work did with the errors, both agreed in 94% of the cases. Five labels were corrected after their objections. Where they still disagree, our answer stands [beside the case](https://reasonable-doubt-gules.vercel.app/evidence.html). No lawyer has checked the labels yet. If you read one differently, please [tell us](https://github.com/SK8-infi/reasonable-doubt/issues/new/choose).
 
 The check of a draft is strict. In 37 memos of a live product that it had not seen, it never said "raised" when the memo had not raised the error. Nine times it said "repeated" or "silent" although the memo had raised it in other words. So read "repeated" as a reason to look.
 
@@ -147,7 +147,7 @@ The tested engine is kept in [`research/frozen-v4`](research/frozen-v4). The one
 
 ## Use it
 
-**In the browser.** [One page](https://sk8-infi.github.io/reasonable-doubt/). The documents stay on your computer, and it works offline. You can save it and take it with you.
+**In the browser.** [One page](https://reasonable-doubt-gules.vercel.app/). The documents stay on your computer, and it works offline. You can save it and take it with you.
 
 **On the command line.**
 
