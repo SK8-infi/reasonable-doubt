@@ -245,6 +245,7 @@ h2 + .lede { margin-top: clamp(1.1rem, 2vw, 1.75rem); }
 .tray.main.over .stack i:nth-child(3) { transform: translate(.8rem, .5rem) rotate(13deg); }
 .list { grid-column: 1 / -1; list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .list:empty { display: none; }
+.tray.main .list { margin-top: 3.1rem; }
 .list li {
   display: flex;
   gap: .9rem;
@@ -627,6 +628,7 @@ dialog h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
   .band::before { display: none; }
   .tray.main { grid-template-columns: minmax(0, 1fr); }
   .stack { display: none; }
+  .tray.main .list { margin-top: 1.5rem; }
   .fields, .said li { grid-template-columns: minmax(0, 1fr); }
   .tray .link { margin-left: 0; display: block; }
   .dots { gap: .3rem; }
