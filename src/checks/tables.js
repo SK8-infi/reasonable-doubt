@@ -4,12 +4,18 @@ import { readTable, range, said } from './table/read.js';
 import { totals } from './table/totals.js';
 import { columnRules } from './table/rules.js';
 
+const LONGEST = 20000; // rows of a table that is checked
+
 export function* tableArithmetic(file, files, tally) {
   const tables = new Map();
   for (const b of file.blocks) if (b.cells) (tables.get(b.table) ?? tables.set(b.table, []).get(b.table)).push(b);
   let before = [];
   for (const rows of tables.values()) {
-    if (rows.length < 2 || rows.length > 600) continue;
+    if (rows.length < 2) continue;
+    if (rows.length > LONGEST) {
+      tally.unchecked.push({ file: file.name, what: `a table of ${rows.length.toLocaleString('en-US')} rows` });
+      continue;
+    }
     const t = { ...readTable(file, rows), tally, lead: heading(file, rows), tail: notes(file, rows) };
     const done = new Set();
     const excused = new Map();
@@ -27,7 +33,7 @@ export function* tableArithmetic(file, files, tally) {
     for (const d of rules) {
       // The total of the column may already contain the right figure. Then it is a witness, not a second doubt.
       const same = sums.findIndex(
-        (s) => s.c === d.c && s.r > d.r && Math.abs(s.gap + d.gap) <= Math.max(0.02 * Math.abs(d.gap), rows.length / 2)
+        (s) => s.c === d.c && s.r > d.r && Math.abs(s.gap + d.gap) <= Math.max(0.02 * Math.abs(d.gap), s.slack)
       );
       if (same >= 0) {
         d.hint = 'The total of the column fits the corrected figure, so the slip is probably in this row.';
@@ -36,7 +42,7 @@ export function* tableArithmetic(file, files, tally) {
     }
     for (const d of sums) for (const key of excused.keys()) if (key.startsWith(`${d.r},`)) excused.delete(key);
     tally.excused.push(...excused.values());
-    for (const { r, c, ...d } of [...sums, ...rules]) yield { ...d, gap: Math.abs(d.gap) };
+    for (const { r, c, slack, ...d } of [...sums, ...rules]) yield { ...d, gap: Math.abs(d.gap) };
     const own = range(0, rows.length).flatMap((r) =>
       range(0, t.width).filter((c) => t.grid[r][c] && t.isTotal(r, c)).map((c) => t.grid[r][c].value));
     // The lines of a table without a total are often counted by the total of the next one.

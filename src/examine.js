@@ -60,7 +60,8 @@ export function examine(files, { draft } = {}) {
     references: 0,
     definitions: 0,
     quotes: 0,
-    excused: []
+    excused: [],
+    unchecked: []
   };
   const raw = [];
   for (const f of files) {

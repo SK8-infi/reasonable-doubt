@@ -30,7 +30,7 @@ function one(d, i) {
   const shown = d.exhibits.slice(0, 12);
   const more = d.exhibits.length - shown.length;
   const notes = [
-    more > 0 && `(${more} more lines)`,
+    more > 0 && `(${many(more, 'more line')})`,
     d.grade !== 'argued' && d.shown && `Checked: ${d.shown}`,
     d.premise && `Assumes: ${d.premise}`,
     d.hint,

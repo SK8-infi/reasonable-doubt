@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Uvr3sy8L05Wu5u3jmIhDsPnTiE+zxfM63+3c8y4gnm4='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VfYbZrSDDEGCqVJ5AfeGoPJUYL2pd+UsiyG0w9OGj3s='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -3206,6 +3206,7 @@ const apart = (a, b) => a.hi < b.lo - 1e-9 * Math.abs(b.lo) || b.hi < a.lo - 1e-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const BLANK =
   /\[\s*(?:[●•_*\u2022\u25cf-]+|tbd|tbc|insert[^\]]*|to be (?:completed|confirmed|determined)[^\]]*|x{2,}|date|name|amount)\s*\]|(?<![_\w])_{4,}(?!_)/i;
+const LONG = 40; // figures of a sum that is shown in full, and passages that are looked up one by one
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%$€£₹.]+/gu, ' ').trim();
 
 /** Formulas use exhibit figures by name (a, b, c...) with + - * / and brackets, plus plain constants such as 12. */
@@ -3264,6 +3265,15 @@ function counted(p, ex, files, wrong) {
     (x) => x.shown === p.working && ex[0].quote.includes(x.to.raw) && ex[0].quote.includes(x.from.raw)
   );
   return !e ? fail('the passage has no such dates') : wrong(e) ? pass(e.shown) : fail('the dates agree');
+}
+
+/**
+ * Nobody reads a sum of 300 amounts. Its first and last ones show what was added up, and the exhibits have them all.
+ */
+function shortened(sum) {
+  const all = sum.split(' + ');
+  if (all.length <= LONG) return sum;
+  return `${all.slice(0, 5).join(' + ')} + \u2026 + ${all.slice(-3).join(' + ')} (${all.length.toLocaleString('en-US')} figures)`;
 }
 
 // Each rule gets p (the proof), q (figures read again from the quotes, by name), ex (the exhibits) and the files.
@@ -3334,7 +3344,8 @@ const RULES = {
       )
       .replace(/(?<=[^\s(])([-+*/])(?=[^\s)])/g, ' $1 ')
       .replace(/ \* /g, ' \u00d7 ');
-    return pass(`${words} = ${show(exact, x.kind)}, not ${x.raw.trim()}`);
+    const sum = /^[a-z]\d*(?:\+[a-z]\d*)*$/.test(p.formula) ? shortened(words) : words;
+    return pass(`${sum} = ${show(exact, x.kind)}, not ${x.raw.trim()}`);
   },
   // Arithmetic the text writes out itself. The passage is read again here, and the equation has to be in it and has to
   // fail.
@@ -3732,13 +3743,20 @@ function partLabels(b, kind) {
 }
 
 /** Finds a quoted passage in the files. Only white space may differ. */
-function locate(files, e) {
+function locate(files, e, places) {
   const f = files.find((x) => x.name === e.file);
   if (!f) return null;
   const want = e.quote.replace(/\s+/g, ' ').trim();
   if (!want) return null;
-  const at = f.blocks.filter((b) => !e.at || b.at === e.at).find((b) => b.text.replace(/\s+/g, ' ').includes(want));
-  return at ?? null;
+  const there = places?.get(f).get(e.at) ?? f.blocks.filter((b) => !e.at || b.at === e.at);
+  return there.find((b) => b.text.replace(/\s+/g, ' ').includes(want)) ?? null;
+}
+
+/** The passages of a file by their place, so that a sum over 1,000 lines does not search the file 1,000 times. */
+function byPlace(file) {
+  const places = new Map();
+  for (const b of file.blocks) places.has(b.at) ? places.get(b.at).push(b) : places.set(b.at, [b]);
+  return places;
 }
 
 /** Checks one doubt against the source files. Returns { ok, why } or { ok, shown, grade }. */
@@ -3747,7 +3765,8 @@ function verify(doubt, files) {
   if (!rule) return fail(`unknown rule ${doubt.rule}`);
   if (!doubt.exhibits?.length && !['file-fact', 'absent'].includes(doubt.rule)) return fail('no exhibits');
   if (!doubt.exhibits) doubt.exhibits = [];
-  const at = doubt.exhibits.map((e) => locate(files, e));
+  const places = doubt.exhibits.length > LONG ? new Map(files.map((f) => [f, byPlace(f)])) : undefined;
+  const at = doubt.exhibits.map((e) => locate(files, e, places));
   for (const [i, e] of doubt.exhibits.entries())
     if (!at[i]) return fail(`this passage is not in ${e.file}${e.at ? `, ${e.at}` : ''}: "${e.quote.slice(0, 80)}"`);
   const q = {};
@@ -4147,6 +4166,7 @@ function readTable(file, rows) {
       g.fill(null);
   }
   const textAt = (r, c) => rows[r].cells[c]?.text ?? '';
+  const words = rows.map(() => []);
   const heads = range(0, width).map((c) => textAt(0, c));
   const middle = heads.some((h) => /\b(?:mean|median|average|avg)\b/i.test(h));
   const t = {
@@ -4155,6 +4175,8 @@ function readTable(file, rows) {
     grid,
     width,
     textAt,
+    // the same without capitals and outer spaces, kept because every subtotal looks through all names
+    wordsAt: (r, c) => (words[r][c] ??= textAt(r, c).trim().toLowerCase()),
     // Columns of statistics, such as "Low | Median | High", have no totals.
     statistic: heads.map(
       (h) =>
@@ -4216,6 +4238,7 @@ function readTable(file, rows) {
 /** Builds the proposal: the stated figure is "a", the figures it is compared with are b, c, d... */
 function proposal(t, [r, c], parts, formula, rest) {
   const used = [...new Set([r, ...parts.map((p) => p[0])])];
+  const place = new Map(used.map((y, i) => [y, i]));
   const figures = {};
   const exhibits = used.map((y) => ({ file: t.file.name, at: t.rows[y].at, quote: t.rows[y].text, mark: [] }));
   [[r, c], ...parts].forEach(([y, x], i) => {
@@ -4223,7 +4246,7 @@ function proposal(t, [r, c], parts, formula, rest) {
     const raw = t.grid[y][x].raw.trim();
     const before = t.rows[y].cells.slice(0, x).map((k) => k?.text ?? '').join(' | ');
     const nth = quantities(before, { table: true }).filter((q) => q.raw.trim() === raw).length;
-    const exhibit = used.indexOf(y);
+    const exhibit = place.get(y);
     const at = quantities(t.rows[y].text, { table: true }).filter((q) => q.raw.trim() === raw)[nth];
     figures[letter(i)] = { exhibit, raw, ...(nth && { nth }) };
     if (at) exhibits[exhibit].mark.push([at.start, at.end]);
@@ -4249,6 +4272,7 @@ const CHOICE = [
 const DEDUCTED =
   /\b(?:less|treasury|accumulated|contra|deduct\w*|discount|allowance|depreciation|amorti[sz]ation|reduction|credit)\b/i;
 const MAX_GROUPS = 8;
+const MAX_GROUP = 2000; // the most lines a breakdown may have
 // "Number of investments: 14" is no line of a sum of money, and "Selected items" are not all the items.
 const COUNTED =
   /^\W*(?:number|no\.|nos\.|#|count|average|avg|median|vintage|years?|rate|ratio|term(?!\s+(?:loans?|debts?|notes?|facilit\w*|credits?)\b)|duration|tenor|multiple|age)\b(?!\s*\d)/i;
@@ -4276,7 +4300,7 @@ function repeated(values) {
       let sum = 0;
       let size = 0;
       let n = 0;
-      for (let k = i + step; k >= 0 && k < values.length; k += step) {
+      for (let k = i + step; k >= 0 && k < values.length && Math.abs(k - i) <= MAX_GROUP; k += step) {
         sum += values[k].value;
         size += Math.abs(values[k].value);
         if (values[k].value) n++;
@@ -4319,36 +4343,35 @@ function withoutBreakdown(t, c, parts, total) {
     return outer;
   const v = parts.map(([y]) => t.grid[y][c]);
   const digits = (q) => q.raw.replace(/\D/g, '').replace(/^0+|0+$/g, '').length;
-  const drop = new Set();
   const heads = [];
+  const taken = new Set();
   for (const step of [1, -1])
     for (let i = 0; i < v.length; i++) {
-      if (!v[i].value || drop.has(i) || heads.some((h) => h.i === i)) continue;
-      const own = [];
+      if (!v[i].value || taken.has(i)) continue;
       let sum = 0;
-      for (let k = i + step; k >= 0 && k < v.length && !drop.has(k) && !heads.some((h) => h.i === k); k += step) {
+      let n = 0;
+      for (let k = i + step; k >= 0 && k < v.length && !taken.has(k) && Math.abs(k - i) <= MAX_GROUP; k += step) {
         sum += v[k].value;
-        own.push(k);
-        if (
-          own.filter((n) => v[n].value).length > 1 &&
-          Math.abs(sum - v[i].value) <= 1e-9 * Math.abs(sum) + (v[i].hi - v[i].lo) / 2
-        ) {
+        if (v[k].value) n++;
+        if (n > 1 && Math.abs(sum - v[i].value) <= 1e-9 * Math.abs(sum) + (v[i].hi - v[i].lo) / 2) {
+          const own = range(0, Math.abs(k - i)).map((x) => i + step * (x + 1));
           heads.push({ i, own });
-          for (const n of own) drop.add(n);
+          for (const x of [i, ...own]) taken.add(x);
           break;
         }
       }
     }
-  const all = heads.length > 1 && heads.length + drop.size === v.length;
+  const all = heads.length > 1 && taken.size === v.length;
   const words = (n) => t.name(parts[n][0]).toLowerCase().match(/\p{L}{5,}/gu) ?? [];
   const named = (h) => h.own.every((n) => words(n).some((w) => words(h.i).includes(w)));
   const sure = all ? heads : heads.filter((h) => v.length ** 2 <= 10 ** (digits(v[h.i]) - 1) || named(h));
   const gone = new Set(sure.flatMap((h) => h.own));
   // the subtotal of a single line repeats it
+  let above = -1;
   if (gone.size)
     v.forEach((q, n) => {
-      const p = v.findLastIndex((x, k) => k < n && x.value);
-      if (p >= 0 && q.value === v[p].value && !gone.has(n) && !gone.has(p)) gone.add(n);
+      if (above >= 0 && q.value === v[above].value && !gone.has(n) && !gone.has(above)) gone.add(n);
+      if (q.value) above = n;
     });
   const kept = parts.filter((_, n) => !gone.has(n));
   // it has to bring the sum closer to the total
@@ -4474,8 +4497,7 @@ function totalExplained(t, r, c, { parts, sum, memo = [], off = [], before = [],
   const uneven = parts.filter(([y]) => cells(y) !== cells(parts[0][0])).length;
   const same = t.grid[r].some((q, k) => k !== c && q?.kind === total.kind && near(q.value, sum.value));
   if (same && cells(r) !== cells(parts[0][0])) return 'the row of totals stands under the wrong columns';
-  const counts = parts.map(([y]) => cells(y));
-  const usual = counts.sort((a, b) => counts.filter((n) => n === b).length - counts.filter((n) => n === a).length)[0];
+  const usual = commonest(parts.map(([y]) => cells(y)));
   const figures = t.grid[r].filter(Boolean).length;
   if (!t.agrees && figures > 1 && (cells(r) < usual || underNumbers(t, r, parts)))
     return 'the row of totals has a cell less than its lines, so it stands under the wrong columns';
@@ -4528,6 +4550,14 @@ function totalExplained(t, r, c, { parts, sum, memo = [], off = [], before = [],
   return null;
 }
 
+/** The value that occurs most often, and of several the one that comes first. */
+function commonest(list) {
+  const count = new Map();
+  for (const x of list) count.set(x, (count.get(x) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  return list.find((x) => count.get(x) === most);
+}
+
 /** "Total Shares Purchased" over a list in which one column says "Buy" and "Sell". */
 function bothWays(t, r, c, parts) {
   const ways = [
@@ -4546,9 +4576,8 @@ function bothWays(t, r, c, parts) {
  */
 function fromEarlier(t, r, c, parts, total) {
   const first = Math.min(...parts.map(([y]) => y));
-  const earlier = range(0, r)
-    .filter((y) => t.grid[y][c]?.value && t.isTotal(y, c) && !parts.some(([p]) => p === y))
-    .slice(-4);
+  const mine = new Set(parts.map(([y]) => y));
+  const earlier = range(0, r).filter((y) => t.grid[y][c]?.value && t.isTotal(y, c) && !mine.has(y)).slice(-4);
   const lines = [...parts.map(([y]) => y), ...range(Math.max(0, first - 3), first)]
     .filter((y) => t.grid[y][c]?.value && !earlier.includes(y))
     .slice(0, 12)
@@ -4614,9 +4643,7 @@ function startsAt(t) {
 function otherUnit(t, c, parts, total) {
   return range(0, t.width).some((k) => {
     const units = parts.map(([y]) => (t.grid[y][k] ? '' : t.textAt(y, k).trim()));
-    const most = units
-      .filter((u) => u && u.length <= 14)
-      .sort((a, b) => units.filter((u) => u === b).length - units.filter((u) => u === a).length)[0];
+    const most = commonest(units.filter((u) => u && u.length <= 14));
     if (k === c || !most || units.filter((u) => u === most).length < 0.6 * units.length) return false;
     const same = parts.filter((_, n) => units[n] === most);
     return same.length > 1 && same.length < parts.length && meets(add(same.map(([y]) => t.grid[y][c])), total);
@@ -4792,9 +4819,6 @@ const { show } = $use("src/quantity.js");
 const { TOTAL, range, letter, meets, add, rounded, said, slipped, proposal } = $use("src/checks/table/read.js");
 const { PARTIAL, totalExplained, lineExplained, withoutBreakdown, dashed } = $use("src/checks/table/innocent.js");
 
-const MAX = 80;
-const MAX_NAMED = 600; // the longest list of lines a doubt may add up
-
 /**
  * "Subtotal \u2014 Rebecca Tanaka" covers the lines that carry this name, wherever they stand, and "Subtotal \u2014 all
  * FT employees (47)" the 47 lines marked "FT". "Common Stock" also covers "Common Stock (Options)". Returns those
@@ -4820,7 +4844,7 @@ function namesakes(t, r, c, lines) {
     /^\W*([^()|]{3,60}?)[\s\u2013\u2014:(-]+sub[-\s]?totals?\b/i.exec(s);
   const who = m?.[1].trim().toLowerCase();
   if (!who) return [];
-  const text = (y, k) => (t.grid[y][k] ? '' : t.textAt(y, k).trim().toLowerCase());
+  const text = (y, k) => (t.grid[y][k] ? '' : t.wordsAt(y, k));
   const column = range(0, t.width).find((k) => lines.some((y) => text(y, k) === who));
   const count = Number(/\((\d{1,3})\)/.exec(s)?.[1]);
   const same = column === undefined
@@ -4834,7 +4858,7 @@ function namesakes(t, r, c, lines) {
   const words = new Set(who.split(/[^\p{L}\p{N}]+/u));
   for (const k of range(0, t.width))
     for (const w of words) {
-      const marked = lines.filter((y) => t.textAt(y, k).trim().toLowerCase() === w);
+      const marked = lines.filter((y) => t.wordsAt(y, k) === w);
       if (marked.length === count) return marked;
     }
   return [];
@@ -4907,10 +4931,11 @@ function totals(t, done, before = []) {
     const items = open.at(-1) === null ? open.slice(0, -1) : open; // a gap right above the total does not separate it
     // A subtotal counts neither the subtotal before it nor the lines of that one.
     const sub = (y) => SUBTOTAL.test(t.name(y));
+    const closed = closers.findLast((k) => sub(k.r))?.r ?? -1;
     const last = sub(r)
       ? Math.max(
           items.slice(0, -1).findLastIndex((y) => y !== null && sub(y)),
-          items.findLastIndex((y) => y !== null && closers.some((k) => sub(k.r) && y < k.r))
+          items.findLastIndex((y) => y !== null && y < closed)
         )
       : -1;
     const natural = Math.max(items.lastIndexOf(null), last < items.length - 2 ? last : -1) + 1;
@@ -4935,9 +4960,10 @@ function totals(t, done, before = []) {
         : starts.set(s, (starts.get(s) ?? new Set()).add(c));
     for (const c of sumCols) {
       const total = grid[r][c];
-      const sums = [];
+      const sums = []; // for every line the list may begin with: what the lines from there on add up to
+      const lines = []; // from the total upwards, so that a long list is built only once
+      const figures = [];
       let sum = { lo: 0, hi: 0, value: 0 };
-      let parts = [];
       let mixed = false;
       for (let s = items.length - 1; s >= 0; s--) {
         let stop = false;
@@ -4950,18 +4976,20 @@ function totals(t, done, before = []) {
             }
             if (isLine(y, c, total)) {
               sum = add([sum, grid[y][c]]);
-              parts = [[y, c], ...parts];
+              lines.push([y, c]);
+              figures.push(grid[y][c]);
             } else if (grid[y][c]) mixed = true;
           }
         if (stop) break;
-        sums[s] = { sum, parts, mixed };
+        const size = lines.length;
+        sums[s] = { sum, size, mixed };
         // One line that equals the total says something only when it stands right above it.
         if (
-          (parts.length > 1 || (parts.length && s === items.length - 1)) &&
+          (size > 1 || (size && s === items.length - 1)) &&
           (
             meets(sum, total) ||
             meets({ lo: -sum.hi, hi: -sum.lo }, total) ||
-            (parts.length > 1 && rounded(total, sum, parts.map(([y]) => grid[y][c])))
+            (size > 1 && rounded(total, sum, figures))
           )
         )
           vote(s, c, sum);
@@ -4996,7 +5024,7 @@ function totals(t, done, before = []) {
           break;
         }
       }
-      columns.push({ c, total, sums });
+      columns.push({ c, total, sums, lines });
     }
     const best = [...starts].sort(
       (a, b) => b[1].size - a[1].size || Math.abs(a[0] - natural) - Math.abs(b[0] - natural)
@@ -5028,7 +5056,7 @@ function totals(t, done, before = []) {
           const sum = add(parts.map(([y]) => grid[y][c]));
           const gap = sum.value - total.value;
           const share = Math.abs(gap / total.value);
-          if (parts.length < 2 || parts.length > MAX_NAMED || total.kind === 'percent') continue;
+          if (parts.length < 2 || total.kind === 'percent') continue;
           if (matched(c) || meets(sum, total) || rounded(total, sum, parts.map(([y]) => grid[y][c]))) {
             t.tally.sums++;
             confirmed++;
@@ -5049,8 +5077,9 @@ function totals(t, done, before = []) {
         }
         if (wrong.length) found.push({ r, agree: 1, wrong, simple: true, named: true });
         // The lines this subtotal covers are done with. A total below adds up the subtotals.
+        const covered = new Set(own);
         open = own.length > 1
-          ? open.filter((y) => !own.includes(y))
+          ? open.filter((y) => !covered.has(y))
           : SUBTOTAL.test(t.name(r - 1))
             ? open
             : [...open, null];
@@ -5066,9 +5095,10 @@ function totals(t, done, before = []) {
       rows.length;
     const under = range(r + 1, stop);
 
-    for (const { c, total, sums } of columns) {
-      let s = sums[start];
-      if (!s || s.parts.filter(([y]) => grid[y][c].value).length < 2 || s.parts.length > MAX || matched(c)) continue;
+    for (const { c, total, sums, lines: upwards } of columns) {
+      if (!sums[start] || matched(c)) continue;
+      let s = { ...sums[start], parts: upwards.slice(0, sums[start].size).reverse() };
+      if (s.parts.filter(([y]) => grid[y][c].value).length < 2) continue;
       // growth rates and margins do not add up
       if (total.kind === 'percent' && Math.abs(total.value - 1) > 0.005) continue;
       const values = s.parts.map(([y]) => grid[y][c].value);
@@ -5084,6 +5114,16 @@ function totals(t, done, before = []) {
       // the total stands above its lines
       if (lower.length > 1 && range(2, lower.length + 1).some((n) => meets(add(lower.slice(0, n)), total))) continue;
       if (PARTIAL.test(t.label(r, c))) continue;
+      // A total that counts an earlier one as its lines add up, and not as it is printed, shows which figure is wrong.
+      const rounding = (s.sum.hi - s.sum.lo + total.hi - total.lo) / 2;
+      const mended = off.find(
+        (o) => o.c === c && s.parts.some(([y]) => y === o.r) && Math.abs(o.gap + s.sum.value - total.value) <= rounding
+      );
+      if (mended) {
+        mended.witness = r;
+        excuse(c, s.sum, `it fits what the lines of "${t.label(mended.r, c)}" add up to`);
+        continue;
+      }
       const why = totalExplained(t, r, c, { parts: s.parts, sum: s.sum, memo, off, before, closers });
       if (why) {
         excuse(c, s.sum, why);
@@ -5100,7 +5140,8 @@ function totals(t, done, before = []) {
       }
       const gap = s.sum.value - total.value;
       const share = Math.abs(gap / total.value);
-      off.push({ c, gap });
+      const own = { r, c, gap };
+      off.push(own);
       if (share > 0.6) continue;
       const slack = (y) => grid[y][c].hi - grid[y][c].lo + total.hi - total.lo;
       const lines = plain.filter((y) => grid[y][c]);
@@ -5159,6 +5200,7 @@ function totals(t, done, before = []) {
         swap: swapped(total, s.sum),
         last: stop === r + 1,
         twice: double.get(c),
+        own,
         byColumn: left !== undefined && counted(left)
       });
     }
@@ -5271,7 +5313,7 @@ function totals(t, done, before = []) {
     );
     if (!known.length) return [];
     // the amount a reader knows the total by
-    const { c, total, s, gap, share, left, sign, swap, twice, byColumn } = known.sort(
+    const { c, total, s, gap, share, left, sign, swap, twice, byColumn, own } = known.sort(
       (a, b) =>
         (a.left !== undefined) - (b.left !== undefined) ||
         (a.share < 0.0005) - (b.share < 0.0005) ||
@@ -5291,20 +5333,23 @@ function totals(t, done, before = []) {
       const lines = show(w.s.sum.value, w.total.kind);
       return `${heading(w.c)}${said(w.total)}, where the lines give ${lines}`;
     });
-    const hint = twice !== undefined
-      ? `The total is right only if ${named(twice)} is counted twice.`
-      : left !== undefined
-        ? `The total is right if ${named(left)} is left out. Was that intended?`
-        : sign !== undefined
-          ? `The total is right if ${named(sign)} is taken off instead of added.`
-          : swap
-            ? 'Two digits look swapped.'
-            : slip(c, s.parts, gap);
+    const hint = own?.witness !== undefined
+      ? `"${t.label(own.witness, c)}" further down fits what the lines give, so the slip is probably in this figure.`
+      : twice !== undefined
+        ? `The total is right only if ${named(twice)} is counted twice.`
+        : left !== undefined
+          ? `The total is right if ${named(left)} is left out. Was that intended?`
+          : sign !== undefined
+            ? `The total is right if ${named(sign)} is taken off instead of added.`
+            : swap
+              ? 'Two digits look swapped.'
+              : slip(c, s.parts, gap);
     return [
       {
         r,
         c,
         gap,
+        slack: (s.sum.hi - s.sum.lo + total.hi - total.lo) / 2,
         ...proposal(t, [r, c], s.parts, s.parts.map((_, i) => letter(i + 1)).join('+'), {
           title: left !== undefined
             ? `"${t.label(r, c)}" (${said(total)}) leaves out ${named(left)}`
@@ -5417,12 +5462,16 @@ const DIFFERENCE =
 const RELATED =
   /\b(?:net|gross|balanc|open|clos|begin|end|chang|vari|diff|delta|\u0394|vs\b|versus|compar|cumul|remain|unvest|vest|less|after|before|total|credit|debit|deduct|reduc|paid|due|outstanding|avail|draw|used|retain|withh|adjust|surplus|deficit|margin|profit|cost|revenue|income|expens|increas|decreas|excess|gain|loss|basis|proceeds|spread|headroom|cushion|hours|discount|rebate|allowance|price|rent|tax|exempt|current|prior|non-?|un)/i;
 
+const MANY = 16; // among more columns of figures, some product or difference of two always fits by luck
+const ENOUGH = 100; // rows that show whether a rule is worth following any further
+
 function columnRules(t, done) {
   const { rows, grid, width } = t;
   const cols = range(0, width).filter((c) => grid.filter((g) => g[c]).length >= 4);
-  if (cols.length < 3 || cols.length > 16) return [];
+  if (cols.length < 3) return [];
   const broken = new Map();
-  const kind = (c) => grid.map((g) => g[c]?.kind).find(Boolean);
+  const kinds = range(0, width).map((c) => grid.find((g) => g[c])?.[c].kind);
+  const kind = (c) => kinds[c];
   const special = rows.map((x, r) => x.cells.some((k) => STATISTIC.test(k.text.slice(0, 60))));
   const titles = range(0, rows.length).findIndex((r) => grid[r].some(Boolean));
   const heads = range(0, Math.max(1, Math.min(4, titles)));
@@ -5447,6 +5496,7 @@ function columnRules(t, done) {
     let good = [];
     let bad = [];
     for (let r = 0; r < rows.length; r++) {
+      if (bad.length > good.length && good.length + bad.length >= ENOUGH) return;
       const total = grid[r][k];
       const q = parts.map((c) => grid[r][c]);
       if (
@@ -5524,11 +5574,34 @@ function columnRules(t, done) {
     const p = [f(a.lo, b.lo), f(a.lo, b.hi), f(a.hi, b.lo), f(a.hi, b.hi)];
     return { lo: Math.min(...p), hi: Math.max(...p), value: f(a.value, b.value) };
   };
+  // Running sums across, one table for each kind of figure. A stretch of columns that adds up to the next one in fewer
+  // than three rows is dismissed at a glance.
+  const running = new Map();
+  for (const x of new Set(cols.map(kind))) {
+    const mine = range(0, width).map((c) => cols.includes(c) && kind(c) === x);
+    running.set(
+      x,
+      grid.map((g) => {
+        let sum = { lo: 0, hi: 0 };
+        return g.map((q, c) => {
+          const before = sum;
+          if (q && mine[c]) sum = { lo: sum.lo + q.lo, hi: sum.hi + q.hi };
+          return before;
+        });
+      })
+    );
+  }
+  const hopeful = (from, k) => {
+    const fits = (s, r) => grid[r][k] && meets({ lo: s[k].lo - s[from].lo, hi: s[k].hi - s[from].hi }, grid[r][k]);
+    return running.get(kind(k)).filter(fits).length > 2;
+  };
   for (const k of cols) {
     for (let from = 0; from < k - 1; from++) {
+      if (!hopeful(from, k)) continue;
       const parts = range(from, k).filter((c) => cols.includes(c) && kind(c) === kind(k));
       if (parts.length > 1) learn(k, parts, '+', add);
     }
+    if (cols.length > MANY) continue;
     for (const i of cols)
       for (const j of cols) {
         if (i === k || j === k || i === j) continue;
@@ -5590,12 +5663,18 @@ const { readTable, range, said } = $use("src/checks/table/read.js");
 const { totals } = $use("src/checks/table/totals.js");
 const { columnRules } = $use("src/checks/table/rules.js");
 
+const LONGEST = 20000; // rows of a table that is checked
+
 function* tableArithmetic(file, files, tally) {
   const tables = new Map();
   for (const b of file.blocks) if (b.cells) (tables.get(b.table) ?? tables.set(b.table, []).get(b.table)).push(b);
   let before = [];
   for (const rows of tables.values()) {
-    if (rows.length < 2 || rows.length > 600) continue;
+    if (rows.length < 2) continue;
+    if (rows.length > LONGEST) {
+      tally.unchecked.push({ file: file.name, what: `a table of ${rows.length.toLocaleString('en-US')} rows` });
+      continue;
+    }
     const t = { ...readTable(file, rows), tally, lead: heading(file, rows), tail: notes(file, rows) };
     const done = new Set();
     const excused = new Map();
@@ -5613,7 +5692,7 @@ function* tableArithmetic(file, files, tally) {
     for (const d of rules) {
       // The total of the column may already contain the right figure. Then it is a witness, not a second doubt.
       const same = sums.findIndex(
-        (s) => s.c === d.c && s.r > d.r && Math.abs(s.gap + d.gap) <= Math.max(0.02 * Math.abs(d.gap), rows.length / 2)
+        (s) => s.c === d.c && s.r > d.r && Math.abs(s.gap + d.gap) <= Math.max(0.02 * Math.abs(d.gap), s.slack)
       );
       if (same >= 0) {
         d.hint = 'The total of the column fits the corrected figure, so the slip is probably in this row.';
@@ -5622,7 +5701,7 @@ function* tableArithmetic(file, files, tally) {
     }
     for (const d of sums) for (const key of excused.keys()) if (key.startsWith(`${d.r},`)) excused.delete(key);
     tally.excused.push(...excused.values());
-    for (const { r, c, ...d } of [...sums, ...rules]) yield { ...d, gap: Math.abs(d.gap) };
+    for (const { r, c, slack, ...d } of [...sums, ...rules]) yield { ...d, gap: Math.abs(d.gap) };
     const own = range(0, rows.length).flatMap((r) =>
       range(0, t.width).filter((c) => t.grid[r][c] && t.isTotal(r, c)).map((c) => t.grid[r][c].value));
     // The lines of a table without a total are often counted by the total of the next one.
@@ -5774,17 +5853,29 @@ const COUNTED =
   '(?:equal|consecutive|successive|monthly|quarterly|weekly|daily|annual|yearly|semi-?annual|installments?|instalments?|payments?|tranches|days?|weeks?|months?|years?|hours?)';
 const WORD = new RegExp(`(?<![\\p{L}\\d-])(?:${WORDS})(?=\\s+(?:\\([^)]{1,30}\\)\\s+)?${COUNTED}\\b|\\s+of\\s)`, 'giu');
 
+/** Says of one place after the other whether it lies in none of the figures. Both run from left to right. */
+function outside(figures) {
+  let i = 0;
+  return (from, to) => {
+    while (figures[i]?.end <= from) i++;
+    return !(figures[i]?.start < to);
+  };
+}
+
 /**
  * A sentence with its figures taken out, and the figures: "10% of $2,000,000, or $250,000" becomes "<%0> of <$1>, or
  * <$2>". What reads it only has to know the words between the figures.
  */
 function skeleton(text) {
-  const figures = quantities(text);
-  const free = (from, to) => !figures.some((q) => q.start < to && from < q.end);
+  const read = quantities(text);
+  const written = [];
+  let free = outside(read);
   for (const m of text.matchAll(WORD)) {
     const q = free(m.index, m.index + m[0].length) && readQuantity(m[0]);
-    if (q) figures.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
+    if (q) written.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
   }
+  const figures = [...read, ...written].sort((a, b) => a.start - b.start);
+  free = outside([...figures]);
   // `quantities` leaves out small numbers without a unit
   for (const m of text.matchAll(/(?<![\w.,$€£%:/(-])\d(?![\w,:/%)-]|\.\d)/g))
     if (free(m.index, m.index + 1)) figures.push({ ...readQuantity(m[0]), start: m.index, end: m.index + 1 });
@@ -8594,7 +8685,8 @@ function examine(files, { draft } = {}) {
     references: 0,
     definitions: 0,
     quotes: 0,
-    excused: []
+    excused: [],
+    unchecked: []
   };
   const raw = [];
   for (const f of files) {
@@ -13206,10 +13298,15 @@ function covered({ checked: c, stats }) {
   ].filter(([n]) => n);
   const { asked = 0, failed = 0 } = stats ?? {};
   const unanswered = `${failed} of ${many(asked, 'question')}`;
+  const long = (c.unchecked ?? []).map((x) => `${x.what} in ${x.file}`);
+  const gaps = [
+    long.length && `Too long to check: ${long.join(', ')}.`,
+    failed && `The language model did not answer ${unanswered}, so it may have missed something.`
+  ];
   return {
     read: `${many(c.files, 'document')}, ${many(c.passages, 'passage')}, ${many(c.figures, 'figure')}`,
     fine: list.map(([n, one, more]) => many(n, one, more)),
-    gap: failed ? `The language model did not answer ${unanswered}, so it may have missed something.` : ''
+    gap: gaps.filter(Boolean).join(' ')
   };
 }
 /** The doubts in two groups. Slips come first; what often turns out to have a reason comes under "Worth a look". */
@@ -13288,7 +13385,7 @@ function one(d, i) {
   const shown = d.exhibits.slice(0, 12);
   const more = d.exhibits.length - shown.length;
   const notes = [
-    more > 0 && `(${more} more lines)`,
+    more > 0 && `(${many(more, 'more line')})`,
     d.grade !== 'argued' && d.shown && `Checked: ${d.shown}`,
     d.premise && `Assumes: ${d.premise}`,
     d.hint,
@@ -13685,7 +13782,7 @@ function rowsOf(list) {
   if (lines.length <= LONG_TABLE) return `<div class="grid">${table(lines)}</div>`;
   const middle = lines.slice(5, -4);
   return `<div class="grid">${table(lines.slice(0, 5))}
-<details class="rows"><summary>${middle.length} more lines</summary>${table(middle)}</details>
+<details class="rows"><summary>${many(middle.length, 'more line')}</summary>${table(middle)}</details>
 ${table(lines.slice(-4))}</div>`;
 }
 

@@ -114,17 +114,29 @@ const COUNTED =
   '(?:equal|consecutive|successive|monthly|quarterly|weekly|daily|annual|yearly|semi-?annual|installments?|instalments?|payments?|tranches|days?|weeks?|months?|years?|hours?)';
 const WORD = new RegExp(`(?<![\\p{L}\\d-])(?:${WORDS})(?=\\s+(?:\\([^)]{1,30}\\)\\s+)?${COUNTED}\\b|\\s+of\\s)`, 'giu');
 
+/** Says of one place after the other whether it lies in none of the figures. Both run from left to right. */
+function outside(figures) {
+  let i = 0;
+  return (from, to) => {
+    while (figures[i]?.end <= from) i++;
+    return !(figures[i]?.start < to);
+  };
+}
+
 /**
  * A sentence with its figures taken out, and the figures: "10% of $2,000,000, or $250,000" becomes "<%0> of <$1>, or
  * <$2>". What reads it only has to know the words between the figures.
  */
 export function skeleton(text) {
-  const figures = quantities(text);
-  const free = (from, to) => !figures.some((q) => q.start < to && from < q.end);
+  const read = quantities(text);
+  const written = [];
+  let free = outside(read);
   for (const m of text.matchAll(WORD)) {
     const q = free(m.index, m.index + m[0].length) && readQuantity(m[0]);
-    if (q) figures.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
+    if (q) written.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
   }
+  const figures = [...read, ...written].sort((a, b) => a.start - b.start);
+  free = outside([...figures]);
   // `quantities` leaves out small numbers without a unit
   for (const m of text.matchAll(/(?<![\w.,$€£%:/(-])\d(?![\w,:/%)-]|\.\d)/g))
     if (free(m.index, m.index + 1)) figures.push({ ...readQuantity(m[0]), start: m.index, end: m.index + 1 });

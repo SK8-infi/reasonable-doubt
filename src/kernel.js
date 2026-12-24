@@ -21,6 +21,7 @@ const apart = (a, b) => a.hi < b.lo - 1e-9 * Math.abs(b.lo) || b.hi < a.lo - 1e-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const BLANK =
   /\[\s*(?:[●•_*\u2022\u25cf-]+|tbd|tbc|insert[^\]]*|to be (?:completed|confirmed|determined)[^\]]*|x{2,}|date|name|amount)\s*\]|(?<![_\w])_{4,}(?!_)/i;
+const LONG = 40; // figures of a sum that is shown in full, and passages that are looked up one by one
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%$€£₹.]+/gu, ' ').trim();
 
 /** Formulas use exhibit figures by name (a, b, c...) with + - * / and brackets, plus plain constants such as 12. */
@@ -79,6 +80,15 @@ function counted(p, ex, files, wrong) {
     (x) => x.shown === p.working && ex[0].quote.includes(x.to.raw) && ex[0].quote.includes(x.from.raw)
   );
   return !e ? fail('the passage has no such dates') : wrong(e) ? pass(e.shown) : fail('the dates agree');
+}
+
+/**
+ * Nobody reads a sum of 300 amounts. Its first and last ones show what was added up, and the exhibits have them all.
+ */
+function shortened(sum) {
+  const all = sum.split(' + ');
+  if (all.length <= LONG) return sum;
+  return `${all.slice(0, 5).join(' + ')} + \u2026 + ${all.slice(-3).join(' + ')} (${all.length.toLocaleString('en-US')} figures)`;
 }
 
 // Each rule gets p (the proof), q (figures read again from the quotes, by name), ex (the exhibits) and the files.
@@ -149,7 +159,8 @@ const RULES = {
       )
       .replace(/(?<=[^\s(])([-+*/])(?=[^\s)])/g, ' $1 ')
       .replace(/ \* /g, ' \u00d7 ');
-    return pass(`${words} = ${show(exact, x.kind)}, not ${x.raw.trim()}`);
+    const sum = /^[a-z]\d*(?:\+[a-z]\d*)*$/.test(p.formula) ? shortened(words) : words;
+    return pass(`${sum} = ${show(exact, x.kind)}, not ${x.raw.trim()}`);
   },
   // Arithmetic the text writes out itself. The passage is read again here, and the equation has to be in it and has to
   // fail.
@@ -547,13 +558,20 @@ function partLabels(b, kind) {
 }
 
 /** Finds a quoted passage in the files. Only white space may differ. */
-export function locate(files, e) {
+export function locate(files, e, places) {
   const f = files.find((x) => x.name === e.file);
   if (!f) return null;
   const want = e.quote.replace(/\s+/g, ' ').trim();
   if (!want) return null;
-  const at = f.blocks.filter((b) => !e.at || b.at === e.at).find((b) => b.text.replace(/\s+/g, ' ').includes(want));
-  return at ?? null;
+  const there = places?.get(f).get(e.at) ?? f.blocks.filter((b) => !e.at || b.at === e.at);
+  return there.find((b) => b.text.replace(/\s+/g, ' ').includes(want)) ?? null;
+}
+
+/** The passages of a file by their place, so that a sum over 1,000 lines does not search the file 1,000 times. */
+function byPlace(file) {
+  const places = new Map();
+  for (const b of file.blocks) places.has(b.at) ? places.get(b.at).push(b) : places.set(b.at, [b]);
+  return places;
 }
 
 /** Checks one doubt against the source files. Returns { ok, why } or { ok, shown, grade }. */
@@ -562,7 +580,8 @@ export function verify(doubt, files) {
   if (!rule) return fail(`unknown rule ${doubt.rule}`);
   if (!doubt.exhibits?.length && !['file-fact', 'absent'].includes(doubt.rule)) return fail('no exhibits');
   if (!doubt.exhibits) doubt.exhibits = [];
-  const at = doubt.exhibits.map((e) => locate(files, e));
+  const places = doubt.exhibits.length > LONG ? new Map(files.map((f) => [f, byPlace(f)])) : undefined;
+  const at = doubt.exhibits.map((e) => locate(files, e, places));
   for (const [i, e] of doubt.exhibits.entries())
     if (!at[i]) return fail(`this passage is not in ${e.file}${e.at ? `, ${e.at}` : ''}: "${e.quote.slice(0, 80)}"`);
   const q = {};

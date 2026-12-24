@@ -62,7 +62,7 @@ function rowsOf(list) {
   if (lines.length <= LONG_TABLE) return `<div class="grid">${table(lines)}</div>`;
   const middle = lines.slice(5, -4);
   return `<div class="grid">${table(lines.slice(0, 5))}
-<details class="rows"><summary>${middle.length} more lines</summary>${table(middle)}</details>
+<details class="rows"><summary>${many(middle.length, 'more line')}</summary>${table(middle)}</details>
 ${table(lines.slice(-4))}</div>`;
 }
 
