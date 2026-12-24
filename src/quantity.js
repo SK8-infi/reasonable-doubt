@@ -55,7 +55,7 @@ const LEVELS = '\\d{1,3}(?:\\.\\d{1,3})*(?:\\([\\da-zA-Z]{1,4}\\))*';
 const PLACE = `(?:[Ss]ection|SECTION|Sec\\.|[Aa]rticle|ARTICLE|Art\\.|[Cc]lause|CLAUSE|[Pp]aragraph|Para\\.|§+)\\s*${LEVELS}[.:)]?`;
 const ITEM = [
   // "4.2" and "4.2(b)", but not "4.2 Million"
-  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Lakhs?|Crores?|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
+  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Lakhs?|Lacs?|Crores?|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
   // "(a)", "12.", "4.2.", "iv)"
   '(?:[(\\[](?:\\d{1,3}|[a-zA-Z]|[ivxlIVXL]{1,5})[)\\]])+[.:]?',
   `(?:${LEVELS}|[a-zA-Z]|[ivxlIVXL]{1,5})[.)]`,
@@ -134,6 +134,14 @@ function readDate(g) {
   return both.length ? [both[0], both.at(-1)] : null;
 }
 
+// what stands between two amounts of one line
+const LINE = '(?:[^.;\\n]|\\.(?!\\s)|(?<=Rs)\\.){0,60}';
+const DEBIT = [new RegExp(`\\d\\s?Dr\\b${LINE}$`), new RegExp(`^${LINE}\\d\\s?Dr\\b`)];
+/** Whether a debit stands beside an amount: "₹800 Dr | ₹45,000 Cr". */
+const besideDebit = (text, from, to) =>
+  DEBIT[0].test(text.slice(Math.max(0, from - 80), from)) ||
+  DEBIT[1].test(text.slice(to, to + 80));
+
 function readNumber(m, text, table) {
   const g = m.groups;
   const raw = g.n;
@@ -150,8 +158,9 @@ function readNumber(m, text, table) {
     factor = 0.0001;
     kind = 'percent';
   } else if (x === 'x' || x === '×') kind = 'multiple';
-  // "\u20b945,000.00 Cr" beside debits is a credit
-  else if (x === 'cr' && ((places === 2 && /,/.test(raw)) || /\d\s?Dr\b/.test(text))) factor = 1;
+  // "\u20b945,000.00 Cr" is a credit, and so is "\u20b945,000 Cr" beside a debit
+  else if (x === 'cr' && ((places === 2 && /,/.test(raw)) || besideDebit(text, m.index, m.index + m[0].length)))
+    factor = 1;
   else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(written))) factor = SCALE[x];
   const half = (10 ** -places * factor) / 2;
   const end = m.index + m[0].length;

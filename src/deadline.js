@@ -472,7 +472,7 @@ const TERM_AFTER =
 const BEGINS =
   /\b(?:from|since|start\w*|beg[aiu]n\w*|commenc\w*|effective|opens?|opened|hired|moved?\s+in|happened|occurred|issued|received|served|filed|submitted|delivered|made|arrived|signed|on|between|(?<!\bas\s)of)\s*(?:on|as\s+of|from|is|was)?\s*$/i;
 const ENDS =
-  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|back|return\w*|due(?:\s+date)?|deadline|last\s+day|no\s+later\s+than)\s*(?:on|at|is|was|will\s+be|by|:)?\s*$/i;
+  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|back|return\w*|due(?:\s+date)?|deadline|(?:last|final|closing)\s+day|no\s+later\s+than)\s*(?:on|at|is|was|(?:will|shall)\s+be|by|:)?\s*$/i;
 const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+means|meaning)\b[^.;!?]*$/i;
 // "30 days from the date of this letter" is counted from a day of its own
 const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
@@ -507,7 +507,7 @@ function touched(text, p, from, to) {
 }
 // "for ten weeks from 1 September, and the employee shall be given the forms before 1 November"
 const ANOTHER =
-  /\band\s+(?!(?:it|this|that)\s)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
+  /\band\s+(?!(?:it|this|that)\s|(?:the\s+|its\s+)?(?:final|last|closing|end|expir\w+|terminat\w+|deadline)\b)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
 const SENTENCE = /[.;!?]["\u201d')]?\s+(?=\p{Lu})/gu;
 /** The sentence that a place lies in, as [from, to]. */
 function sentenceAt(text, at) {

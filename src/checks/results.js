@@ -117,7 +117,7 @@ const TAX = /\b(?:tax(?:es)?|gst|vat|cess|dut(?:y|ies)|tip|gratuity|surcharge|ma
 const OFF = /\b(?:discount|rebate|off)\b/i;
 // a tax on what somebody earns is taken off, one on a price is added
 const KEPT =
-  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
+  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after(?!\s+(?:\d|an?\s))|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
 /** "VAT at 20% on $1,000 is $200, for a total of $1,200", "a 10% discount on $500 is $50, so you pay $450". */
 function withShare(x, of, is, words) {
   const [tax, off] = [TAX.test(words), OFF.test(words)];

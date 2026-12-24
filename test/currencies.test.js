@@ -3,6 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { quantities, show } from '../src/quantity.js';
+import { read as readFile } from '../src/index.js';
+import { examine } from '../src/examine.js';
 import { titles, each, quiet } from './sentences.js';
 
 const read = (text) => quantities(text).map((q) => [q.kind, q.value, show(q.value, q.kind, q.raw)]);
@@ -27,7 +29,8 @@ test('an amount is read in every usual way of writing it', () => {
     ['₹1.2 Cr', 1.2e7, '₹1,20,00,000'],
     ['₹1.25 crores', 1.25e7, '₹1,25,00,000'],
     ['Rs. 1 crore 25 lakhs', 1.25e7, '₹1,25,00,000'],
-    ['Rs. 1 crore and 25 lakhs', 1.25e7, '₹1,25,00,000']
+    ['Rs. 1 crore and 25 lakhs', 1.25e7, '₹1,25,00,000'],
+    ['₹4.2 Lacs payable', 420000, '₹4,20,000']
   ])
     assert.deepEqual(read(text), [['money', value, shown]], text);
 });
@@ -35,6 +38,7 @@ test('an amount is read in every usual way of writing it', () => {
 test('"Cr" beside a debit is a credit, and two amounts with "and" stay two', () => {
   assert.equal(read('Opening balance ₹45,000.00 Cr')[0][1], 45000);
   assert.deepEqual(read('₹800 Dr and ₹45,000 Cr').map((q) => q[1]), [800, 45000]);
+  assert.deepEqual(read('Sales came to ₹5 Cr. The bank shows ₹10,000 Dr.').map((q) => q[1]), [5e7, 10000]);
   assert.deepEqual(read('Rs. 1 crore and Rs. 25 lakhs').map((q) => q[1]), [1e7, 2.5e6]);
 });
 
@@ -121,10 +125,14 @@ test('"30 (sixty) days": the digits stand first', () => {
     ],
     ['Rupees Five Lakh Only (₹50,00,000) is payable.', 'The words say five lakh, the digits say ₹50,00,000'],
     ['Payment is due on the 21st (thirty-first) day.', 'The digits say 21st, the words say thirty-first'],
-    ['He pays 5,000 euros (five hundred euros).', 'The digits say 5,000, the words say five hundred']
+    ['He pays 5,000 euros (five hundred euros).', 'The digits say 5,000, the words say five hundred'],
+    ['The price is ¥5,000 (four thousand yen).', 'The digits say ¥5,000, the words say four thousand'],
+    ['Each copy costs $0.50 (sixty cents).', 'The digits say $0.50, the words say sixty cents']
   ]);
   quiet([
     ['The notice period is 30 (thirty) days.', 'the same number'],
+    ['Each copy costs $0.50 (fifty cents).', 'the same amount'],
+    ['A fee of HK$5,000 (five thousand Hong Kong dollars) is due.', 'the same amount'],
     ['A sum of Rs. 5,00,000/- (Rupees Five Lakhs Only) is payable.', 'the same amount'],
     ['Rupees Five Lakh Only (₹5,00,000/-) is payable.', 'the same amount'],
     ['The rate is 4.25% (four hundred twenty-five basis points).', 'the same rate'],
@@ -163,6 +171,10 @@ test('a tax is added, a discount is taken off', () => {
     ],
     ['A 10% discount on $500 is $50, so you pay $460.', '$500 - $50 is $450, not $460'],
     [
+      'VAT at 20% on $1,000 is $200, for a total of $1,300 after 30 days.',
+      '$1,000 + $200 is $1,200, not $1,300'
+    ],
+    [
       'Interest at 5% on $10,000 is $500 per year. Over 3 years the total is $1,800.',
       '3 × $500 is $1,500, not $1,800'
     ]
@@ -188,7 +200,8 @@ test('a fee of 2% is 2%, and a share of 3% may be rounded', () => {
 test('a rent for a month and the same rent for a year', () => {
   each([
     ['The rent is $45,000 per month. The yearly rent is $560,000.', '$45,000 × 12 is $540,000, not $560,000'],
-    ['The annual salary is $120,000. The monthly salary is $12,000.', '$120,000 / 12 is $10,000, not $12,000']
+    ['The annual salary is $120,000. The monthly salary is $12,000.', '$120,000 / 12 is $10,000, not $12,000'],
+    ['The annual salaries are $120,000. The monthly salaries are $12,000.', '$120,000 / 12 is $10,000, not $12,000']
   ]);
   quiet([
     ['The base salary is $10,000 per month. The yearly salary is $130,000.', 'the year may bring a bonus'],
@@ -196,6 +209,20 @@ test('a rent for a month and the same rent for a year', () => {
       'The rent is $45,000 per month. The first two months are free. The yearly rent is $450,000.',
       'ten months are paid'
     ],
-    ['The fee is $20 per month. The yearly fee is $200.', 'a year at once is cheaper']
+    ['The fee is $20 per month. The yearly fee is $200.', 'a year at once is cheaper'],
+    ['The rent is $2,000 per month. The promotional yearly rent is $20,000.', 'a special price']
   ]);
+});
+
+test('a currency with a cell of its own belongs to the amount beside it', async () => {
+  for (const sign of ['Rs.', 'NZ$', '₹', 'US$', 'CHF']) {
+    const row = (name, n) => `<tr><td>${name}</td><td>${sign}</td><td>${n}</td></tr>`;
+    const page = `<table>${row('Rent', '25,000')}${row('Power', '3,500')}${row('Water', '1,500')}${row('Total', '32,000')}</table>`;
+    const file = await readFile('bill.html', new TextEncoder().encode(page));
+    assert.deepEqual(
+      examine([file]).doubts.map((d) => d.title.replace(/[^\d,]+/g, ' ').trim()),
+      ['30,000, 32,000'],
+      sign
+    );
+  }
 });

@@ -6,13 +6,14 @@ import { SIGN, SPELT, DONE, currencyOf } from '../currency.js';
 import { excerpt } from '../excerpt.js';
 
 const MONEY =
-  '(?:(?:u\\.?s\\.?|united\\s+states|canadian|australian|indian)\\s+)?(?:dollars?|rupees|euros?|pounds?(?:\\s+sterling)?|francs?|usd|eur|gbp|inr)';
+  '(?:(?:u\\.?s\\.?|united\\s+states|canadian|australian|indian|hong\\s+kong|singapore|new\\s+zealand|swiss|japanese|chinese)\\s+)?(?:dollars?|rupees|euros?|pounds?(?:\\s+sterling)?|francs?|yen|yuan|renminbi|dirhams?|usd|eur|gbp|inr|jpy|cny|rmb|aed|chf)';
+const CENTS = '(?:cents?|pence|paise|fils)';
 const UNIT =
   '(?:(?:calendar|business|working|consecutive|full|additional)\\s+)?(?:days?|weeks?|months?|years?|hours?|minutes?|shares?|units?)';
 const PAIR = new RegExp(
   `(?<![\\p{L}\\d.,:/§#]|\\d\\s)(?<d>${SIGN}?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:%|per\\s?cent\\b|${SPELT}))?)(?<th>st|nd|rd|th)?${DONE}?(?<c>(?:\\s+${MONEY}(?!\\p{L}))?)(?<u>(?:[\\s-]*${UNIT})?)\\s*` +
     `\\(\\s*(?:in\\s+words:?\\s+)?(?:only\\s+)?(?:${MONEY}\\s+)?(?<w>${WORDS})` +
-    `(?<r>(?:\\s+(?:${MONEY}|per\\s?cent|basis\\s+points|and\\s+(?:no|00|xx|zero|\\d{1,2})\\s*/\\s*100(?:ths)?|only|${UNIT}))*)\\s*\\.?\\s*\\)`,
+    `(?<r>(?:\\s+(?:${MONEY}|${CENTS}|per\\s?cent|basis\\s+points|and\\s+(?:no|00|xx|zero|\\d{1,2})\\s*/\\s*100(?:ths)?|only|${UNIT}))*)\\s*\\.?\\s*\\)`,
   'giu'
 );
 const ORDINAL =
@@ -39,7 +40,8 @@ export function* digitsInWords(file, files, tally) {
       // "July 31, 2030 (five years)" and "36 months (three years)" say something else in the bracket
       const inside = unit(r.replace(/\s+only\s*$/i, ''));
       if (said === null || (inside && inside !== unit(u)) || !!th !== ORDINAL.test(w)) continue;
-      const amount = new RegExp(`(?<!\\p{L})${MONEY}(?!\\p{L})`, 'iu').test(bracket);
+      const small = new RegExp(`\\s${CENTS}\\b`, 'i').exec(r)?.[0] ?? ''; // "$0.50 (fifty cents)"
+      const amount = !!small || new RegExp(`(?<!\\p{L})${MONEY}(?!\\p{L})`, 'iu').test(bracket);
       const points = /basis/i.test(r);
       if ((money || amount) && (share || points || /per\s?cent/i.test(r) || unit(u))) continue;
       // "Item 4 (five thousand dollars)", "revenue of $21,600,000 (ten quarters)", "fines of $5,000 (two)"
@@ -60,7 +62,7 @@ export function* digitsInWords(file, files, tally) {
       const near = (x) => Math.abs(x - digits) <= Math.max(places, 1e-9 * digits);
       const step = said ? 10 ** /0*$/.exec(String(Math.round(said)))[0].length : 1;
       const same =
-        near(said + cents / 100) ||
+        near(small ? said / 100 : said + cents / 100) ||
         (share && (near(said * 100) || (points && near(said / 100)))) ||
         // the words leave out the cents
         (
@@ -83,7 +85,7 @@ export function* digitsInWords(file, files, tally) {
       }
       const words = share && /^\s*per\s?cent/i.test(r) ? `${w}${/^\s*per\s?cent/i.exec(r)[0]}` : w;
       const raw = d.trim();
-      const spoken = `${words}${points ? ' basis points' : ''}`.toLowerCase().replace(/\s+/g, ' ');
+      const spoken = `${words}${points ? ' basis points' : small}`.toLowerCase().replace(/\s+/g, ' ');
       yield {
         rule: 'words-digits',
         weight: 95,

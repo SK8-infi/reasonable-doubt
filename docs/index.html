@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7Tw2SPJm8PuPjtAg7LXkbkPTvQzCrflUglE0qMw9SLM='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9s1vg/l/owp23JfNB/btbiackq0hhpM7Qxbqw0Sd23E='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -1647,7 +1647,7 @@ const LEVELS = '\\d{1,3}(?:\\.\\d{1,3})*(?:\\([\\da-zA-Z]{1,4}\\))*';
 const PLACE = `(?:[Ss]ection|SECTION|Sec\\.|[Aa]rticle|ARTICLE|Art\\.|[Cc]lause|CLAUSE|[Pp]aragraph|Para\\.|§+)\\s*${LEVELS}[.:)]?`;
 const ITEM = [
   // "4.2" and "4.2(b)", but not "4.2 Million"
-  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Lakhs?|Crores?|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
+  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Lakhs?|Lacs?|Crores?|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
   // "(a)", "12.", "4.2.", "iv)"
   '(?:[(\\[](?:\\d{1,3}|[a-zA-Z]|[ivxlIVXL]{1,5})[)\\]])+[.:]?',
   `(?:${LEVELS}|[a-zA-Z]|[ivxlIVXL]{1,5})[.)]`,
@@ -1726,6 +1726,14 @@ function readDate(g) {
   return both.length ? [both[0], both.at(-1)] : null;
 }
 
+// what stands between two amounts of one line
+const LINE = '(?:[^.;\\n]|\\.(?!\\s)|(?<=Rs)\\.){0,60}';
+const DEBIT = [new RegExp(`\\d\\s?Dr\\b${LINE}$`), new RegExp(`^${LINE}\\d\\s?Dr\\b`)];
+/** Whether a debit stands beside an amount: "₹800 Dr | ₹45,000 Cr". */
+const besideDebit = (text, from, to) =>
+  DEBIT[0].test(text.slice(Math.max(0, from - 80), from)) ||
+  DEBIT[1].test(text.slice(to, to + 80));
+
 function readNumber(m, text, table) {
   const g = m.groups;
   const raw = g.n;
@@ -1742,8 +1750,9 @@ function readNumber(m, text, table) {
     factor = 0.0001;
     kind = 'percent';
   } else if (x === 'x' || x === '×') kind = 'multiple';
-  // "\u20b945,000.00 Cr" beside debits is a credit
-  else if (x === 'cr' && ((places === 2 && /,/.test(raw)) || /\d\s?Dr\b/.test(text))) factor = 1;
+  // "\u20b945,000.00 Cr" is a credit, and so is "\u20b945,000 Cr" beside a debit
+  else if (x === 'cr' && ((places === 2 && /,/.test(raw)) || besideDebit(text, m.index, m.index + m[0].length)))
+    factor = 1;
   else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(written))) factor = SCALE[x];
   const half = (10 ** -places * factor) / 2;
   const end = m.index + m[0].length;
@@ -3173,7 +3182,7 @@ const TERM_AFTER =
 const BEGINS =
   /\b(?:from|since|start\w*|beg[aiu]n\w*|commenc\w*|effective|opens?|opened|hired|moved?\s+in|happened|occurred|issued|received|served|filed|submitted|delivered|made|arrived|signed|on|between|(?<!\bas\s)of)\s*(?:on|as\s+of|from|is|was)?\s*$/i;
 const ENDS =
-  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|back|return\w*|due(?:\s+date)?|deadline|last\s+day|no\s+later\s+than)\s*(?:on|at|is|was|will\s+be|by|:)?\s*$/i;
+  /\b(?:to|until|till|through|and|by|end(?:s|ed|ing)?|expir\w+|terminat\w+|conclud\w+|finish\w*|clos\w+|over|back|return\w*|due(?:\s+date)?|deadline|(?:last|final|closing)\s+day|no\s+later\s+than)\s*(?:on|at|is|was|(?:will|shall)\s+be|by|:)?\s*$/i;
 const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+means|meaning)\b[^.;!?]*$/i;
 // "30 days from the date of this letter" is counted from a day of its own
 const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
@@ -3208,7 +3217,7 @@ function touched(text, p, from, to) {
 }
 // "for ten weeks from 1 September, and the employee shall be given the forms before 1 November"
 const ANOTHER =
-  /\band\s+(?!(?:it|this|that)\s)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
+  /\band\s+(?!(?:it|this|that)\s|(?:the\s+|its\s+)?(?:final|last|closing|end|expir\w+|terminat\w+|deadline)\b)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
 const SENTENCE = /[.;!?]["\u201d')]?\s+(?=\p{Lu})/gu;
 /** The sentence that a place lies in, as [from, to]. */
 function sentenceAt(text, at) {
@@ -4392,13 +4401,14 @@ const { SIGN, SPELT, DONE, currencyOf } = $use("src/currency.js");
 const { excerpt } = $use("src/excerpt.js");
 
 const MONEY =
-  '(?:(?:u\\.?s\\.?|united\\s+states|canadian|australian|indian)\\s+)?(?:dollars?|rupees|euros?|pounds?(?:\\s+sterling)?|francs?|usd|eur|gbp|inr)';
+  '(?:(?:u\\.?s\\.?|united\\s+states|canadian|australian|indian|hong\\s+kong|singapore|new\\s+zealand|swiss|japanese|chinese)\\s+)?(?:dollars?|rupees|euros?|pounds?(?:\\s+sterling)?|francs?|yen|yuan|renminbi|dirhams?|usd|eur|gbp|inr|jpy|cny|rmb|aed|chf)';
+const CENTS = '(?:cents?|pence|paise|fils)';
 const UNIT =
   '(?:(?:calendar|business|working|consecutive|full|additional)\\s+)?(?:days?|weeks?|months?|years?|hours?|minutes?|shares?|units?)';
 const PAIR = new RegExp(
   `(?<![\\p{L}\\d.,:/§#]|\\d\\s)(?<d>${SIGN}?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:%|per\\s?cent\\b|${SPELT}))?)(?<th>st|nd|rd|th)?${DONE}?(?<c>(?:\\s+${MONEY}(?!\\p{L}))?)(?<u>(?:[\\s-]*${UNIT})?)\\s*` +
     `\\(\\s*(?:in\\s+words:?\\s+)?(?:only\\s+)?(?:${MONEY}\\s+)?(?<w>${WORDS})` +
-    `(?<r>(?:\\s+(?:${MONEY}|per\\s?cent|basis\\s+points|and\\s+(?:no|00|xx|zero|\\d{1,2})\\s*/\\s*100(?:ths)?|only|${UNIT}))*)\\s*\\.?\\s*\\)`,
+    `(?<r>(?:\\s+(?:${MONEY}|${CENTS}|per\\s?cent|basis\\s+points|and\\s+(?:no|00|xx|zero|\\d{1,2})\\s*/\\s*100(?:ths)?|only|${UNIT}))*)\\s*\\.?\\s*\\)`,
   'giu'
 );
 const ORDINAL =
@@ -4425,7 +4435,8 @@ function* digitsInWords(file, files, tally) {
       // "July 31, 2030 (five years)" and "36 months (three years)" say something else in the bracket
       const inside = unit(r.replace(/\s+only\s*$/i, ''));
       if (said === null || (inside && inside !== unit(u)) || !!th !== ORDINAL.test(w)) continue;
-      const amount = new RegExp(`(?<!\\p{L})${MONEY}(?!\\p{L})`, 'iu').test(bracket);
+      const small = new RegExp(`\\s${CENTS}\\b`, 'i').exec(r)?.[0] ?? ''; // "$0.50 (fifty cents)"
+      const amount = !!small || new RegExp(`(?<!\\p{L})${MONEY}(?!\\p{L})`, 'iu').test(bracket);
       const points = /basis/i.test(r);
       if ((money || amount) && (share || points || /per\s?cent/i.test(r) || unit(u))) continue;
       // "Item 4 (five thousand dollars)", "revenue of $21,600,000 (ten quarters)", "fines of $5,000 (two)"
@@ -4446,7 +4457,7 @@ function* digitsInWords(file, files, tally) {
       const near = (x) => Math.abs(x - digits) <= Math.max(places, 1e-9 * digits);
       const step = said ? 10 ** /0*$/.exec(String(Math.round(said)))[0].length : 1;
       const same =
-        near(said + cents / 100) ||
+        near(small ? said / 100 : said + cents / 100) ||
         (share && (near(said * 100) || (points && near(said / 100)))) ||
         // the words leave out the cents
         (
@@ -4469,7 +4480,7 @@ function* digitsInWords(file, files, tally) {
       }
       const words = share && /^\s*per\s?cent/i.test(r) ? `${w}${/^\s*per\s?cent/i.exec(r)[0]}` : w;
       const raw = d.trim();
-      const spoken = `${words}${points ? ' basis points' : ''}`.toLowerCase().replace(/\s+/g, ' ');
+      const spoken = `${words}${points ? ' basis points' : small}`.toLowerCase().replace(/\s+/g, ' ');
       yield {
         rule: 'words-digits',
         weight: 95,
@@ -7471,10 +7482,10 @@ const INTEREST = /\b(?:APR|APY|rate|interest|yield|coupon)\b/i;
 const LIMIT =
   /\b(?:within|after|in|net|every|before|for\s+at\s+least|at\s+least|no\s+more\s+than|up\s+to|those|these|next|last|first)\s*(?:the\s+(?:first|next|last)\s+)?$/i;
 // the last one in "In addition to the salary, the monthly rent is $2,000"
-const PAY = /^[^]*\b(rent|salary|wage|stipend|retainer)\b/i;
+const PAY = /^[^]*\b(rent|salar|wage|stipend|retainer)(?:y|ies|s)?\b/i;
 // what may make a year cost more or less than twelve months
 const CHANGES =
-  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*)\b/i;
+  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*|promo\w*|introductory|special|reduced|teaser|upfront|advance|early)\b/i;
 const TIMES = /^\s*(?:times|x|\u00d7)\b/i;
 const ORDINAL = /^(?:first|second|third|half|quarter|\p{L}+(?:th|st|nd|rd))$/iu;
 
@@ -8160,7 +8171,7 @@ const TAX = /\b(?:tax(?:es)?|gst|vat|cess|dut(?:y|ies)|tip|gratuity|surcharge|ma
 const OFF = /\b(?:discount|rebate|off)\b/i;
 // a tax on what somebody earns is taken off, one on a price is added
 const KEPT =
-  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
+  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after(?!\s+(?:\d|an?\s))|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
 /** "VAT at 20% on $1,000 is $200, for a total of $1,200", "a 10% discount on $500 is $50, so you pay $450". */
 function withShare(x, of, is, words) {
   const [tax, off] = [TAX.test(words), OFF.test(words)];
@@ -10782,6 +10793,7 @@ return { pptx };
 });
 $define("src/read/html.js", () => {
 const { scan, tidy } = $use("src/read/xml.js");
+const { SIGN, DONE } = $use("src/currency.js");
 
 const BLOCK = new Set(
   'p div li h1 h2 h3 h4 h5 h6 blockquote center dd dt pre section article header footer ul ol hr body title'.split(' ')
@@ -10791,8 +10803,8 @@ const LABEL =
   /^(?:[-•·*o§–—]|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-z]{1,2}|[ivxlc]{1,6})[)\].]{0,2}|(?:section|article|clause)\s+[\dIVXLC.]+)$/i;
 
 // "$" and "(" stand before the amount in the next cell. A lone "-" and "$-" are amounts of nothing.
-const PREFIX = /^(?:[(-]*(?:(?:US|C|CDN|A|AU|HK|S)?\$|[€£₹¥]|Rs\.?|USD|EUR|GBP|INR|CHF|JPY|RMB)\s?\(?|\()$/;
-const FIGURE = /^[\s([]*(?:[A-Z]{1,3}\s?)?[$€£₹¥]?\s*[(-]?\s*[$€£₹¥]?\s*\.?\d[\d,.\s]*[%)\]\s]*(?:\(\w\))?$/;
+const PREFIX = new RegExp(`^(?:[(-]*${SIGN}\\(?|\\()$`);
+const FIGURE = new RegExp(`^[\\s([]*(?:[A-Z]{1,3}\\s?)?${SIGN}?\\s*[(-]?\\s*${SIGN}?\\s*\\.?\\d[\\d,.\\s]*[%)\\]\\s]*${DONE}?(?:\\(\\w\\))?$`);
 /**
  * Puts the cells of a table under each other. Pages leave cells empty and let others span several columns, and "$"
  * often has a cell of its own. Figures belong to one column when their places overlap, and all other cells join the

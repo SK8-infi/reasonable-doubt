@@ -130,10 +130,10 @@ const INTEREST = /\b(?:APR|APY|rate|interest|yield|coupon)\b/i;
 const LIMIT =
   /\b(?:within|after|in|net|every|before|for\s+at\s+least|at\s+least|no\s+more\s+than|up\s+to|those|these|next|last|first)\s*(?:the\s+(?:first|next|last)\s+)?$/i;
 // the last one in "In addition to the salary, the monthly rent is $2,000"
-const PAY = /^[^]*\b(rent|salary|wage|stipend|retainer)\b/i;
+const PAY = /^[^]*\b(rent|salar|wage|stipend|retainer)(?:y|ies|s)?\b/i;
 // what may make a year cost more or less than twelve months
 const CHANGES =
-  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*)\b/i;
+  /\b(?:free|waive\w*|abate\w*|holiday|pro-?\s?rat\w*|concession|discount\w*|increas\w*|rais\w*|escalat\w*|step\w*|new|old|former\w*|previous\w*|current\w*|last|next|now|then|was|were|first|second|third|after|from|until|bonus\w*|plus|gross|net|before|base|basic|total|includ\w*|exclud\w*|half|part-?\s?time|allowance\w*|tax\w*|promo\w*|introductory|special|reduced|teaser|upfront|advance|early)\b/i;
 const TIMES = /^\s*(?:times|x|\u00d7)\b/i;
 const ORDINAL = /^(?:first|second|third|half|quarter|\p{L}+(?:th|st|nd|rd))$/iu;
 

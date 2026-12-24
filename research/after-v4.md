@@ -147,7 +147,7 @@ After the repair we did it once more: 5,446 new contracts with 670 million chara
 
 ## Every currency, and digits that stand first (24 December 2026)
 
-**One space hid the mistake.** The papers of the benchmark are American and write "$300". In much of the world people write "₹ 300", "Rs. 300/-" or "US$ 300", and the checks did not know all of these. We took 585 sentences with dollar amounts from our tests and lists, wrote each one in 15 other ways and compared the verdicts. The version before finds a contradiction in 114 of them, the one of today in 121:
+**One space hid the mistake.** The papers of the benchmark are American and write "$300". In much of the world people write "₹ 300", "Rs. 300/-" or "US$ 300", and the checks did not know all of these. We took 592 sentences with dollar amounts from our tests and lists, wrote each one in 15 other ways and compared the verdicts. The version before finds a contradiction in 114 of them, the one of today in 124:
 
 | Written as | The version before | Now |
 |---|---|---|
