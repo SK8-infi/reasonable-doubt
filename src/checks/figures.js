@@ -26,6 +26,36 @@ const LONGER = new RegExp(
   'iu'
 );
 
+const SHARE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?<w>${WORDS})\\s*\\(\\s*(?<d>\\d{1,2}\\s?/\\s?\\d{1,3})(?:st|nd|rd|th)?s?\\s*\\)`,
+  'giu'
+);
+/** "one-half (1/3) of the estate". */
+export function* sharesInWords(file, files, tally) {
+  for (const b of file.blocks) {
+    if (!/\(\s*\d{1,2}\s?\//.test(b.text)) continue;
+    for (const m of b.text.matchAll(SHARE)) {
+      const { w, d } = m.groups;
+      const [said, [a, z]] = [wordsToNumber(w), d.split('/').map(Number)];
+      // "nine (9/16)" is a number and a date or a size
+      // "one-half (50/50)" is a split, not a fraction
+      if (!(said > 0 && said < 1) || !(a < z) || LONGER.test(b.text.slice(0, m.index))) continue;
+      if (Math.abs(said - a / z) < 1e-6) {
+        tally.words++;
+        continue;
+      }
+      yield {
+        rule: 'words-digits',
+        weight: 95,
+        title: `The words say ${w.toLowerCase().replace(/\s+/g, ' ')}, the digits say ${d}`,
+        exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
+        proof: { figures: { w: { exhibit: 0, raw: w }, d: { exhibit: 0, raw: d } } },
+        ask: 'Which one did the parties agree on? Many courts let the words win over the digits.'
+      };
+    }
+  }
+}
+
 export function* wordsAgainstDigits(file, files, tally) {
   for (const [n, b] of file.blocks.entries())
     for (const m of b.text.matchAll(PAIR)) {

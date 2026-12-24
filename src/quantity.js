@@ -6,7 +6,9 @@ const MONTHS = 'january february march april may june july august september octo
 const MONTH =
   '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const YEAR = '(?:1[89]|20)\\d\\d';
-const CUR = '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|₹|Rs\\.?\\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\\s?)';
+// not the end of a word: "offers 20%"
+const CUR =
+  '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|₹|(?<![A-Za-z])(?:Rs\\.?\\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\\s?))';
 const SCALE = {
   thousand: 1e3, k: 1e3, million: 1e6, mm: 1e6, m: 1e6, billion: 1e9, bn: 1e9, b: 1e9, trillion: 1e12, crore: 1e7,
   lakh: 1e5
@@ -186,10 +188,29 @@ export function quantities(text, { table = false } = {}) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+const read = new WeakMap();
+/** The figures of one passage of a file. Many checks ask for them, so they are read once. */
+export function figuresOf(block) {
+  if (!read.has(block)) read.set(block, quantities(block.text, { table: !!block.cells }));
+  return read.get(block);
+}
+
 /**
- * Reads one figure that is given on its own, such as "$1.2 million", "thirty" or "3 March 2024". Used by the checker.
+ * Reads one figure that is given on its own, such as "$1.2 million", "thirty", "2/3", "3 March 2024" or "9:30 am" (in
+ * hours).
+ * Used by the checker.
  */
 export function readQuantity(raw) {
+  const time = /^\s*(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?\s*$/i.exec(raw);
+  if (time) {
+    const v = (+time[1] % 12) + (/p/i.test(time[3]) ? 12 : 0) + (+time[2] || 0) / 60;
+    return { raw, value: v, lo: v, hi: v, kind: 'clock' };
+  }
+  const share = /^\s*(\d{1,2})\s?\/\s?(\d{1,3})\s*$/.exec(raw);
+  if (share && +share[2]) {
+    const v = share[1] / share[2];
+    return { raw, value: v, lo: v, hi: v, kind: 'number' };
+  }
   const all = quantities(raw, { table: true });
   if (all.length === 1) return all[0];
   if (all.length) return null;

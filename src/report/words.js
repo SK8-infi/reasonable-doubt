@@ -20,7 +20,9 @@ const KINDS = {
   'date-shift': 'Dates',
   deadline: 'Deadlines',
   'time-limit': 'Deadlines',
+  'named-day': 'Deadlines',
   equation: 'Arithmetic',
+  'over-whole': 'Arithmetic',
   'day-count': 'Dates',
   weekday: 'Dates',
   'no-such-date': 'Dates',
@@ -55,7 +57,7 @@ export const isReport = ({ blocks }) => {
 /** What was checked and found in order. It says how far the examination went, so that silence can be judged. */
 export function covered({ checked: c, stats }) {
   const list = [
-    [c.sums, 'total'],
+    [c.sums, 'sum'],
     [c.words, 'amount written in words and digits', 'amounts written in words and digits'],
     [c.dates, 'date or period', 'dates and periods'],
     [c.references, 'cross-reference'],

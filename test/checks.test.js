@@ -203,8 +203,7 @@ test('terms and end dates in the many ways people write them', () => {
     'The term began on 1 July 2023 for five years, unless terminated earlier, ending on 30 June 2027.',
     'The option may be used for two years after the term from June 1, 2020 to May 31, 2030 has ended.'
   ];
-  for (const t of wrong)
-    assert.equal(rules(t).filter((r) => r === 'date-shift').length, t.startsWith('It remains') ? 0 : 1, t);
+  for (const t of wrong) assert.equal(rules(t).filter((r) => r === 'date-shift').length, 1, t);
   for (const t of right) assert.ok(!rules(t).includes('date-shift'), t);
 });
 test('days that no calendar has, written either way round', () => {

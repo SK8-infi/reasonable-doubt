@@ -10,7 +10,8 @@ import { readQuantity, quantities, show, showDate, fromDay, daysIn, monthNumber 
 import { distance } from './words.js';
 import { words, align } from './align.js';
 import { equations, unwrap } from './equation.js';
-import { deadlines } from './deadline.js';
+import { deadlines, daysApart } from './deadline.js';
+import { namesIn, countedFrom, oneDate } from './events.js';
 import { shift } from './calendar.js';
 
 const fail = (why) => ({ ok: false, why });
@@ -73,7 +74,8 @@ export function evaluate(formula, values) {
 }
 
 function counted(p, ex, files, wrong) {
-  const e = deadlines(locate(files, ex[0])?.text ?? '').find(
+  const text = locate(files, ex[0])?.text ?? '';
+  const e = [...deadlines(text), ...daysApart(text)].find(
     (x) => x.shown === p.working && ex[0].quote.includes(x.to.raw) && ex[0].quote.includes(x.from.raw)
   );
   return !e ? fail('the passage has no such dates') : wrong(e) ? pass(e.shown) : fail('the dates agree');
@@ -115,9 +117,14 @@ const RULES = {
   formula: (p, q) => {
     const size = (v) => (v.hi < 0 ? { ...v, lo: -v.hi, hi: -v.lo } : v);
     const sizes = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, size(v)]));
-    // 24 payments are exactly 24
-    for (const n of p.whole ?? [])
-      if (q[n]?.kind === 'number' && Number.isInteger(q[n].value) && !q[n].rough)
+    // 24 payments are exactly 24. "$2 million" is exactly that only if the proof says so, and then the doubt says it
+    // too.
+    for (const n of p.exact ? Object.keys(q) : p.whole ?? [])
+      if (
+        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value))) &&
+        q[n]?.kind !== 'percent' &&
+        !q[n].rough
+      )
         q[n] = sizes[n] = { ...q[n], lo: q[n].value, hi: q[n].value };
     let r;
     let plain;
@@ -154,6 +161,17 @@ const RULES = {
   // A deadline or a waiting period that the text works out itself. The passage is read and counted again here.
   deadline: (p, q, ex, files) => counted(p, ex, files, (e) => e.certain && !e.ok),
   'time-limit': (p, q, ex, files) => counted(p, ex, files, (e) => !e.ok || e.holiday),
+  // The same, counted from a day that the paper gives a name, as in "150 days after the Petition Date". The second
+  // passage has to give that day its date, and the paper no other one.
+  'named-day': (p, q, ex, files) => {
+    const x = namesIn(locate(files, ex[1] ?? {})?.text ?? '').find((x) => x.name === p.name && x.date === p.date);
+    if (!x || !ex[1].quote.includes(x.date)) return fail('the second passage does not give the day its date');
+    if (!oneDate(files.find((f) => f.name === ex[1].file), x.name)) return fail('the paper gives this day two dates');
+    const e = countedFrom(locate(files, ex[0]).text, x.name, x.date).find(
+      (y) => y.shown === p.working && ex[0].quote.includes(y.to.raw) && ex[0].quote.includes(y.from.raw)
+    );
+    return !e ? fail('the passage has no such dates') : e.ok && !e.holiday ? fail('the dates agree') : pass(e.shown);
+  },
   // A date that ought to be another date plus or minus a period, both taken from the page.
   'date-shift': (p, q) => {
     const { from, to, period } = q;
@@ -206,8 +224,23 @@ const RULES = {
   // "not less than 60 nor more than 30 days".
   'empty-range': (p, q) =>
     q.min.lo > q.max.hi && q.min.kind === q.max.kind
-      ? pass(`nothing is at least ${q.min.raw} and at most ${q.max.raw}`)
+      ? pass(
+          q.min.kind === 'date'
+            ? `${q.max.raw} is before ${q.min.raw}`
+            : `nothing is at least ${q.min.raw} and at most ${q.max.raw}`
+        )
       : fail('the range is possible'),
+  // "Ann owns 60% and Bob owns 50%".
+  'over-whole': (p, q, ex) => {
+    const all = Object.values(q);
+    if (all.length < 2 || ex.length > 1 || all.some((x) => x.kind !== 'percent'))
+      return fail('not shares in one passage');
+    if (new Set(all.map((x) => x.start)).size < all.length) return fail('one share is counted twice');
+    const add = (k) => all.reduce((v, x) => v + x[k], 0);
+    return add('lo') > 1 + 1e-9
+      ? pass(`${all.map((x) => x.raw.trim()).join(' + ')} = ${show(add('value'), 'percent')}`)
+      : fail('the shares fit into the whole');
+  },
   // Something that is not in the files. The terms searched for are part of the proof, and the search is run again here.
   absent: (p, q, ex, files) => {
     if (!p.terms?.length) return fail('no search terms');
@@ -312,8 +345,7 @@ const RULES = {
       return f.hidden?.length
         ? pass(`hidden: ${f.hidden.slice(0, 3).map((h) => `"${h.slice(0, 90)}"`).join(', ')}`)
         : fail('nothing is hidden');
-    const pages = (list) =>
-      `page${list.length === 1 ? '' : 's'} ${list.slice(0, 40).join(', ')}${list.length > 40 ? ' and more' : ''}`;
+    const pages = (list) => `page${list.length === 1 ? '' : 's'} ${list.slice(0, 40).join(', ')}${list.length > 40 ? ' and more' : ''}`;
     if (p.fact === 'unread')
       return f.unread?.length ? pass(`not read: ${pages(f.unread)}`) : fail('every page holds text');
     if (p.fact === 'partly')
@@ -351,6 +383,7 @@ export const GRADE = {
   equation: 'proved',
   deadline: 'proved',
   'time-limit': 'if',
+  'named-day': 'if',
   'altered-quote': 'proved',
   'defined-twice': 'proved',
   'file-fact': 'proved',
@@ -359,6 +392,7 @@ export const GRADE = {
   weekday: 'proved',
   'no-such-date': 'proved',
   'empty-range': 'proved',
+  'over-whole': 'if',
   'no-such-part': 'proved',
   formula: 'if',
   'same-quantity': 'if',
@@ -452,13 +486,12 @@ const REFERS =
 export function standsAlone(file, part) {
   const n = part.split('.').map((x, i) => (i && /^0?[1-9]$/.test(x) ? `0?${+x}` : x)).join('\\.');
   const top = !part.includes('.');
-  // Both cases are written out, but the letter after the number must be a capital. "(?-i:" says that more shortly and is
-  // too new for Node 22 and for older browsers.
-  const word = ['section', 'clause', 'article'].map((w) => w.replace(/./g, (c) => `[${c}${c.toUpperCase()}]`)).join('|');
-  const heading = new RegExp(
-    `(?:^|[.:;\\]]\\s+)(?:${word})\\s+${n}(?!\\.?\\d)[.:\\s\u2013\u2014-]*["“(]?\\p{Lu}`,
-    'u'
-  );
+  // Both cases are written out, but the letter after the number must be a capital. "(?-i:" says that more shortly and
+  // is too new for Node 22 and for older browsers.
+  const word = ['section', 'clause', 'article']
+    .map((w) => w.replace(/./g, (c) => `[${c}${c.toUpperCase()}]`))
+    .join('|');
+  const heading = new RegExp(`(?:^|[.:;\\]]\\s+)(?:${word})\\s+${n}(?!\\.?\\d)[.:\\s\u2013\u2014-]*["“(]?\\p{Lu}`, 'u');
   const find = new RegExp(
     `(?<![\\d.,$€£/-]|\\d\\s?[-\u2013]\\s?)${n}(?!\\d|[.,]\\d|\\s?%)${top ? '\\.?\\s+(?=["“(]?\\p{Lu})' : '(?=[.):\\]\\s\u2013\u2014-]{0,5}["“\'(\\[]*\\p{L})'}`,
     'gu'

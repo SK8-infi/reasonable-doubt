@@ -1,15 +1,16 @@
-// Arithmetic in sentences: working that is written out, rent by the year and by the month, equal payments, prices times
-// numbers, shares of an amount.
-import { quantities, show } from '../quantity.js';
-import { evaluate } from '../kernel.js';
+// Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers.
+// Shares, rates and changes are read in relations.js, wholes and their parts in parts.js.
 import { equations } from '../equation.js';
 import { excerpt } from '../excerpt.js';
+import { figuresOf } from '../quantity.js';
+import { sentences, calculate, near, sum, remember } from './passage.js';
 import { slipped } from './table/read.js';
 
 /** "$2,560,000 ($1,360,000 + $940,000)": the page's own working does not give the page's own result. */
 export function* writtenOut(file, files, tally) {
   for (const b of file.blocks)
     for (const e of equations(b.text)) {
+      remember(tally, file, b, e.stated);
       if (e.ok) {
         tally.sums++;
         continue;
@@ -36,49 +37,6 @@ export function* writtenOut(file, files, tally) {
 // Words that make two figures different things: a first or last payment of another size, extra charges, an increase.
 const OTHER =
   /\b(?:plus|less|except|exclud\w+|includ\w+|increas\w+|escalat\w+|adjust\w+|thereafter|followed|first|initial|final|last|balloon|remain\w+|balance|deposit|down\s?payment|interest|pro.?rat\w*|abat\w+|free|net\s+of|discount|premium|additional|respectively|minimum|maximum|up\s+to|not\s+(?:to\s+)?exceed|greater|lesser|higher|lower|whichever|at\s+least|partial|portion|commission|tax\w*|begin\w*|commenc\w*\s+on|compound\w*|grow\w*|year\s+\d+|average)\b|;/i;
-const near = (x, y) => Math.abs(x - y) <= 0.0035 * Math.abs(y);
-const sentences = (t) => {
-  const out = [];
-  let from = 0;
-  for (const m of t.matchAll(/(?<=[a-z\d)"\u201d%]{2})[.;](?=\s+["\u201c(]?[A-Z(])/g)) {
-    out.push([from, m.index + 1]);
-    from = m.index + 1;
-  }
-  out.push([from, t.length]);
-  return out;
-};
-
-/** What the figures of a formula give as they are printed, without the room that rounding leaves. */
-const calculate = (formula, parts) =>
-  evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
-
-/** Builds a doubt that `stated` ought to be the formula of the other figures of one passage. */
-function sum(file, b, stated, formula, parts, whole, premise) {
-  const all = [stated, ...Object.values(parts)];
-  const from = Math.min(...all.map((q) => q.start));
-  const to = Math.max(...all.map((q) => q.end));
-  const quote = excerpt(file, b, from, to, 90);
-  const seen = quantities(quote.quote);
-  const shift = quote.mark[0][0] - from;
-  const figures = {};
-  for (const [name, q] of Object.entries({ a: stated, ...parts })) {
-    const same = seen.filter((x) => x.raw.trim() === q.raw.trim());
-    const nth = same.findIndex((x) => x.start === q.start + shift);
-    figures[name] = { exhibit: 0, raw: q.raw.trim(), ...(nth > 0 && { nth }) };
-  }
-  const value = calculate(formula, parts);
-  const working = formula.replace(/[a-z]/g, (n) => parts[n].raw.trim()).replace(/\*/g, ' \u00d7 ');
-  return {
-    rule: 'formula',
-    weight: 82,
-    title: `${working} is ${show(value, stated.kind)}, not ${stated.raw.trim()}`,
-    exhibits: [quote],
-    proof: { stated: 'a', formula, figures, whole },
-    premise,
-    ask: 'Which of these figures is wrong?'
-  };
-}
-
 const YEARLY = [
   /\bannual\s+(?:[\w-]+\s+){0,4}(?:of|is|at|to|be|equals|:)\s*$/i,
   /^\s*(?:[\w-]+\s+){0,2}?(?:per\s+(?:lease\s+|calendar\s+)?(?:year|annum)|a\s+year|annually|yearly|\/\s?(?:yr|year|annum))\b/i
@@ -96,7 +54,7 @@ const EACH =
 export function* sentenceArithmetic(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || !/\b(?:month|installment|instalment|per\s+\w+|aggregate|total)|%\s+of\b/i.test(b.text)) continue;
-    const all = quantities(b.text);
+    const all = figuresOf(b);
     if (all.length < 2) continue;
     for (const [from, to] of sentences(b.text)) {
       const q = all.filter((x) => x.start >= from && x.end <= to && x.kind !== 'date');
@@ -108,11 +66,13 @@ export function* sentenceArithmetic(file, files, tally) {
       const check = function* (stated, formula, parts, whole, premise) {
         const value = calculate(formula, parts);
         if (near(value, stated.value)) {
+          remember(tally, file, b, stated);
           tally.sums++;
           return;
         }
         // too far apart to be meant as one amount
         if (Math.abs(value - stated.value) > 0.35 * Math.abs(stated.value)) return;
+        remember(tally, file, b, stated);
         yield sum(file, b, stated, formula, parts, whole, premise);
       };
       // "$120,000 per year, payable in equal monthly installments of $10,500"
@@ -149,16 +109,6 @@ export function* sentenceArithmetic(file, files, tally) {
             'Both figures state the same payment, by the year and by the month.'
           );
       }
-      // "payable in twenty-four (24) equal monthly installments of $5,000 each, for a total of $100,000"
-      const n =
-        /\b(?:in|by|of)\s+(?:[a-z-]+\s*)?\(?(\d{1,3})\)?\s+(?:(?:equal|consecutive|successive|monthly|quarterly|weekly|annual|yearly|semi-?annual|substantially)[\s,]+(?:and\s+)?)+(?:installments|instalments|payments)\s+of\s+$/i;
-      for (const p of money) {
-        const m = n.exec(b.text.slice(Math.max(from, p.start - 140), p.start));
-        const t = money.filter((z) => z !== p);
-        if (!m || t.length !== 1 || !/\bequal\b/i.test(m[0]) || OTHER.test(b.text.slice(from, to))) continue;
-        const count = q.find((z) => z.kind === 'number' && z.start < p.start && z.raw.trim() === m[1]);
-        if (count) yield* check(t[0], 'b*c', { b: count, c: p }, ['b'], 'The payments add up to the whole amount.');
-      }
       // "1,000,000 shares at $2.00 per share for an aggregate of $3,000,000"
       const counts = q.filter((z) => z.kind === 'number' && z.value >= 10 && UNITS.test(post(z)));
       const prices = money.filter((z) => EACH.test(post(z)));
@@ -179,22 +129,6 @@ export function* sentenceArithmetic(file, files, tally) {
           ['b'],
           'The total is the price times the number.'
         );
-      // "10% of $2,000,000, or $250,000"
-      for (const [i, x] of q.entries()) {
-        const [y, z] = [q[i + 1], q[i + 2]];
-        if (
-          x.kind !== 'percent' ||
-          y?.kind !== 'money' ||
-          z?.kind !== 'money' ||
-          !/^\s*of\s+(?:the\s+)?$/i.test(text(x, y)) ||
-          !/^\s*(?:,\s*)?(?:or|i\.e\.,?|which\s+(?:is|equals)|being|equal(?:s|ling)?|amounting\s+to|that\s+is,?)\s+$|^\s*\(\s*$/i.test(
-            text(y, z)
-          ) ||
-          OTHER.test(b.text.slice(from, to))
-        )
-          continue;
-        yield* check(z, 'b*c', { b: x, c: y }, [], 'The amount is that share of the figure before it.');
-      }
     }
   }
 }

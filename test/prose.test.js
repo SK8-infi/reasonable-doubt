@@ -148,7 +148,7 @@ test('rent, payments and prices that a sentence states in two ways', () => {
   );
   assert.deepEqual(
     one('The fee is 10% of $2,000,000, or $250,000.'),
-    ['if: 10% × $2,000,000 is $200,000, not $250,000']
+    ['if: 10% of $2,000,000 is $200,000, not $250,000']
   );
   assert.deepEqual(
     one('The loan is repaid in twenty-four (24) equal monthly installments of $5,000 each, for a total of $100,000.'),

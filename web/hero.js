@@ -2,6 +2,7 @@
 // key.
 import { doubt, fromText } from '../src/index.js';
 import { esc } from '../src/report/html.js';
+import { covered } from '../src/report/words.js';
 import { inked, marksOf } from './marks.js';
 import { PHRASES } from './samples.js';
 
@@ -80,6 +81,16 @@ function sign() {
   $('sign').style.top = `${(mark ? mark.offsetTop : 0) + size * 0.92 - height}px`;
 }
 
+const EXAMPLE = 'Friday is three business days before Monday.';
+/** The note beside a text. A tick is only given for what was really checked. */
+function note(text, [first, ...more], fine) {
+  if (first)
+    return `<b>${esc(first.title)}.</b><p>${esc((first.ask ?? '').replace(/ Many courts.*/, ''))}</p>${more.length ? `<p>And ${more.length} more.</p>` : ''}`;
+  if (!text.trim()) return '<b>Type or paste a clause.</b><p>It is checked as you type.</p>';
+  if (fine.length) return `<b>No contradiction here.</b><p>Checked and in order: ${esc(fine.join(', '))}.</p>`;
+  return `<b>Nothing to check here yet.</b><p>It counts sums, shares, dates and deadlines again, and compares words with digits. For example: <button type="button" class="link">${EXAMPLE}</button></p>`;
+}
+
 let shown = 0; // the example on the screen, or -1 for a text of the reader's own
 async function check(fresh) {
   const text = clause.value;
@@ -89,21 +100,15 @@ async function check(fresh) {
   ink.innerHTML = `${inked(text, marksOf(text, found))}\n`;
   ink.classList.toggle('fresh', !!fresh);
   ink.classList.remove('begin');
-  const state = !text.trim() ? '' : found.length ? 'doubt' : 'fine';
+  const { fine } = covered(r);
+  const state = !text.trim() ? '' : found.length ? 'doubt' : fine.length ? 'fine' : '';
   if ($('sign').dataset.is !== state || fresh) {
     $('sign').innerHTML = SIGNS[state] ?? '';
     $('sign').dataset.is = state;
   }
-  const more = found.length > 1 ? `<p>And ${found.length - 1} more.</p>` : '';
   const { from, url } = PHRASES[shown] ?? {};
   $('margin').innerHTML =
-    (
-      found.length
-        ? `<b>${esc(found[0].title)}.</b><p>${esc((found[0].ask ?? '').replace(/ Many courts.*/, ''))}</p>${more}`
-        : text.trim()
-          ? '<b>Nothing here contradicts itself.</b><p>At least nothing that these checks can prove.</p>'
-          : '<b>Type or paste a clause.</b><p>It is checked as you type.</p>'
-    ) +
+    note(text, found, fine) +
     (
       from
         ? `<p class="from"><a href="${esc(url)}">${esc(from)}</a>, filed with the SEC. Change it, the text is live.</p>`
@@ -143,6 +148,11 @@ $('pips').addEventListener('click', (e) => {
 $('hold').addEventListener('click', () => {
   if ($('slip').classList.contains('turning')) turn(false);
   else show(shown < 0 ? 0 : shown, true);
+});
+$('margin').addEventListener('click', (e) => {
+  if (!e.target.closest('button')) return;
+  clause.value = EXAMPLE;
+  clause.dispatchEvent(new Event('input'));
 });
 clause.addEventListener('focus', () => turn(false));
 clause.addEventListener('input', () => {

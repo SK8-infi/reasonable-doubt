@@ -29,6 +29,8 @@ The engine that was tested is sealed: `node scripts/seal.mjs research/frozen-v4`
 
 ## Where things are
 
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts work together, and how to add a check.
+
 | | |
 |---|---|
 | `src/read/` | readers for Word, Excel, PowerPoint, PDF, e-mail, HTML, CSV and text |

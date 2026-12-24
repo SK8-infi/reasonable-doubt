@@ -1,23 +1,40 @@
 // Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
 import { verify } from './kernel.js';
-import { quantities } from './quantity.js';
-import { wordsAgainstDigits, impossibleRanges } from './checks/figures.js';
+import { quantities, figuresOf } from './quantity.js';
+import { wordsAgainstDigits, sharesInWords, impossibleRanges } from './checks/figures.js';
 import { tableArithmetic } from './checks/tables.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
-import { calendar, termLength, countedDays } from './checks/dates.js';
+import { wholeAndParts, moreThanAll } from './checks/parts.js';
+import { relatedFigures, sharesOfNamed } from './checks/relations.js';
+import { twoFigures } from './checks/twice.js';
+import { briefSums, briefParts, briefShares } from './checks/brief.js';
+import { calendar, termLength, backwards } from './checks/dates.js';
+import { countedDays, countedFromNames, briefDays } from './checks/deadlines.js';
 import { deadReferences, missingAttachments, doubleDefinitions, leftovers } from './checks/structure.js';
 import { legalForms, spellings } from './checks/names.js';
 import { alteredQuotes } from './checks/quotes.js';
 
 export const CHECKS = {
   wordsAgainstDigits,
+  sharesInWords,
   impossibleRanges,
   tableArithmetic,
   writtenOut,
   sentenceArithmetic,
+  wholeAndParts,
+  moreThanAll,
+  relatedFigures,
+  sharesOfNamed,
+  twoFigures,
+  briefSums,
+  briefParts,
+  briefShares,
   countedDays,
+  countedFromNames,
+  briefDays,
   calendar,
   termLength,
+  backwards,
   deadReferences,
   missingAttachments,
   doubleDefinitions,
@@ -48,7 +65,7 @@ export function examine(files, { draft } = {}) {
   const raw = [];
   for (const f of files) {
     tally.passages += f.blocks.length;
-    for (const b of f.blocks) tally.figures += quantities(b.text, { table: !!b.cells }).length;
+    for (const b of f.blocks) tally.figures += figuresOf(b).length;
     for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
   }
   raw.push(...legalForms(files), ...spellings(files));
@@ -73,6 +90,7 @@ export function examine(files, { draft } = {}) {
       .filter((d) => !copied(d) && !told.has(count(d)));
     found.draft = settle([...alteredQuotes(draft, files, tally), ...own], [...files, draft]).doubts;
   }
+  delete tally.known;
   return { ...found, checked: tally };
 }
 
