@@ -2,6 +2,7 @@
 // Price: $5,000,000; The purchase price is $5,000,000. A share of such an amount can then be checked wherever the paper
 // states one.
 import { figuresOf } from './quantity.js';
+import { SIGN } from './currency.js';
 
 // what an amount of money can be called
 const THING =
@@ -40,6 +41,7 @@ const ENDS =
   /^\s*(?:\([^()]{3,140}\b(?:dollars?|euros?|pounds?|rupees?)\b[^()]{0,30}\)\s*)?(?:USD\b\s*)?[*_]*\s*(?:$|[|\n.;,]|(?:in\s+(?:cash|immediately)|payable|due|fixed)\b)/i;
 const nameOf = (s) => s.replace(/^(?:The|A|An|Such|This)\s+/, '').replace(/\s+/g, ' ').trim();
 const MONEY = new RegExp(`\\b${THING}\\b`, 'i');
+const AMOUNT = new RegExp(`${SIGN}\\d`, 'i');
 
 /** The amounts that a passage gives a name, as { name, q }. */
 function amountsIn(block) {
@@ -67,7 +69,7 @@ export function amounts(file) {
   if (file.amounts) return file.amounts;
   const all = new Map();
   for (const b of file.blocks) {
-    if (!/[$\u20ac\u00a3\u00a5\u20b9]|USD|EUR|GBP|INR/.test(b.text)) continue;
+    if (!AMOUNT.test(b.text)) continue;
     for (const { name, q } of amountsIn(b)) {
       const was = all.get(name);
       // a name with two figures stands for two things, or for none that can be trusted

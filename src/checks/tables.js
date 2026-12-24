@@ -25,7 +25,7 @@ export function* tableArithmetic(file, files, tally) {
       excused.set(`${r},${c}`, {
         file: file.name,
         at: rows[r].at,
-        what: `"${t.label(r, c)}" says ${said(t.grid[r][c])}, its lines give ${show(gives, t.grid[r][c].kind)}`,
+        what: `"${t.label(r, c)}" says ${said(t.grid[r][c])}, its lines give ${show(gives, t.grid[r][c].kind, t.grid[r][c].raw)}`,
         why
       });
     const sums = rows.length > 2 ? totals(t, done, before.flat()) : [];

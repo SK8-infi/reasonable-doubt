@@ -124,10 +124,13 @@ const RULES = {
     const share = w.value < 1 && d.kind === 'percent' && w.kind === 'number';
     const half = share ? d.hi - d.lo : /\./.test(d.raw) ? (d.hi - d.lo) / 2 : 0;
     const same = (a, b) => Math.abs(a - Math.abs(b)) <= Math.max(half, 1e-6 * Math.max(1, Math.abs(b))) + 1e-12;
-    if ([1, 100, 0.01].some((k) => same(w.value * k, d.value))) return fail('the words and the digits agree');
+    // "five percent (5%)", "fifty cents ($0.50)", but not "fifty dollars ($5,000)"
+    const rate = [w, d].some((x) => x.kind === 'percent');
+    const factors = [1, ...(rate || w.value < 1 ? [100] : []), ...(rate || d.value < 1 ? [0.01] : [])];
+    if (factors.some((k) => same(w.value * k, d.value))) return fail('the words and the digits agree');
     // the brackets belong to the sentence, not to the sign
-    const words = show(w.value, d.kind === 'money' || share ? d.kind : w.kind);
-    const digits = show(w.value < 0 ? d.value : Math.abs(d.value), d.kind);
+    const words = show(w.value, d.kind === 'money' || share ? d.kind : w.kind, d.raw);
+    const digits = show(w.value < 0 ? d.value : Math.abs(d.value), d.kind, d.raw);
     return pass(`words: ${words}; digits: ${digits}`);
   },
   // Two statements of one quantity. That they are meant to be the same is a premise, and the report says so.
@@ -138,7 +141,7 @@ const RULES = {
     if (!apart(a, b) || elliptic(q, (x) => !apart(x.a, x.b)))
       return fail('the two figures agree once rounding is allowed for');
     const gap = Math.abs(b.value - a.value);
-    const far = a.kind === 'date' ? `${gap} days apart` : `a difference of ${show(gap, a.kind)}`;
+    const far = a.kind === 'date' ? `${gap} days apart` : `a difference of ${show(gap, a.kind, a.raw)}`;
     return pass(`${a.raw} against ${b.raw}: ${far}`);
   },
   // Two statements of one fact that is not a figure, such as a name, a title or a reference number.
@@ -158,7 +161,7 @@ const RULES = {
     for (const n of p.exact ? Object.keys(q) : p.whole ?? [])
       if (
         (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value))) &&
-        q[n]?.kind !== 'percent' &&
+        (p.rate || q[n]?.kind !== 'percent') &&
         !q[n].rough
       )
         q[n] = sizes[n] = { ...q[n], lo: q[n].value, hi: q[n].value };
@@ -181,14 +184,14 @@ const RULES = {
     const points = Object.fromEntries(Object.entries(q).map(([n, v]) => [n, { lo: v.value, hi: v.value }]));
     const exact = evaluate(p.formula, points).lo;
     const words = p.formula
+      .replace(/(?<=[^\s(])([-+*/])(?=[^\s)])/g, ' $1 ')
+      .replace(/ \* /g, ' \u00d7 ')
       .replace(
         /[a-z]\d*/g,
         (n) => (q[n].value < 0 && !/^[-(]/.test(q[n].raw) ? `(${q[n].raw.trim()})` : q[n].raw.trim())
-      )
-      .replace(/(?<=[^\s(])([-+*/])(?=[^\s)])/g, ' $1 ')
-      .replace(/ \* /g, ' \u00d7 ');
+      );
     const sum = /^[a-z]\d*(?:\+[a-z]\d*)*$/.test(p.formula) ? shortened(words) : words;
-    return pass(`${sum} = ${show(exact, x.kind)}, not ${x.raw.trim()}`);
+    return pass(`${sum} = ${show(exact, x.kind, x.raw)}, not ${x.raw.trim()}`);
   },
   // Arithmetic the text writes out itself. The passage is read again here, and the equation has to be in it and has to
   // fail.

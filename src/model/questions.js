@@ -2,6 +2,7 @@
 // The documents come first and the question last, so that providers can cache the documents.
 import { cite, point, figureAt } from './matter.js';
 import { mentions, evaluate } from '../kernel.js';
+import { SIGN, LARGER, DONE } from '../currency.js';
 
 const REFER =
   'Passages are numbered in square brackets, like [12]. When you quote, copy at most 15 words exactly as they stand in that passage.';
@@ -29,7 +30,7 @@ const sentence = (s = '') => {
 };
 const head = (s) => sentence(s).replace(/\.$/, '');
 
-const AMOUNT = String.raw`\(?-?\s?(?:US\$|C\$|A\$|HK\$|[$€£¥₹]|Rs\.?\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\s?)?\d[\d,]*(?:\.\d+)?(?:\s?(?:%|per\s?cent|bps|thousand|million|billion|trillion|crore|lakh|mm|bn|[xX×KMB])(?![A-Za-z]))?\)?`;
+const AMOUNT = String.raw`\(?-?\s?${SIGN}?\d[\d,]*(?:\.\d+)?(?:\s?(?:(?:%|per\s?cent|bps|[xX×])(?![A-Za-z])|${LARGER}))?${DONE}?\)?`;
 const TERM = new RegExp(String.raw`(?:\[(\d+)\]\s*)?["“]?(${AMOUNT})["”]?`, 'g');
 const PLACED = /\[(\d+)\]\s*["“]?([^"”|\[\]]{1,80}?)["”]?\s*(?=$|[|=;+]|\bto\b|\s-\s)/g;
 const NAMES = 'abcdefghijklmnopqrstuvwxyz';

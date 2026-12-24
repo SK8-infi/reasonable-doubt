@@ -505,6 +505,9 @@ function touched(text, p, from, to) {
     /\b(?:each|every|consecutive|monthly|payments?|instal\w+)\b/i.test(text)
   );
 }
+// "for ten weeks from 1 September, and the employee shall be given the forms before 1 November"
+const ANOTHER =
+  /\band\s+(?!(?:it|this|that)\s)(?:[^\s,;]+\s+){1,6}?(?:shall|will|must|may)\s+(?!(?:(?:then|thereafter|automatically|therefore)\s+)?(?:ends?|expire|terminate|finish|run|last|continue|conclude|lapse|cease|be\s+(?:over|finished|complete\w*))\b)/i;
 const SENTENCE = /[.;!?]["\u201d')]?\s+(?=\p{Lu})/gu;
 /** The sentence that a place lies in, as [from, to]. */
 function sentenceAt(text, at) {
@@ -596,7 +599,7 @@ export function daysApart(text, beside = '') {
   const gap = text.slice(a.end, b.start);
   // "due on January 31 and July 31 of each year"
   if (/^\W*(?:and|or)?\W*$/i.test(gap) && !/\bbetween\W+$/i.test(lead(a))) return [];
-  if (ELSE.test(text.slice(Math.max(end, a.end), b.start))) return [];
+  if (ELSE.test(text.slice(Math.max(end, a.end), b.start)) || ANOTHER.test(gap)) return [];
   const e = weigh(
     text,
     days,

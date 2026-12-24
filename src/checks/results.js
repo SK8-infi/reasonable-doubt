@@ -6,6 +6,7 @@
 // when no figure beside it is left over, when no other run gives it, and when no other way of reckoning with the
 // figures of its paragraph leads to it either.
 import { readQuantity, show } from '../quantity.js';
+import { flat } from '../currency.js';
 import { alike, measured, working, reached, near, clock } from '../units.js';
 import {
   ENDS, LONGEST, brief, plain, typed, paragraphs, runs, cut, calculate, apart, oneCurrency, sum, known, remember
@@ -104,33 +105,69 @@ function explained(x, parts, value, blocks) {
 const OVER = /^[^.;,:]{0,30}\b(?:over|in|during|within|across)\s+(?:(?:the|these|those|last|past|first)\s+){0,2}$/i;
 // "over two months" is a time and no limit
 const SPELL = /\bover(?=\s+(?:the\s+)?(?:[\w-]+\s+){0,2}(?:days?|weeks?|months?|years?|hours?|weekend)\b)/gi;
+/** "20% on $1,000 is $200": the $1,000 and the 20%, if the last of some figures is their product. */
+function shareIn(list) {
+  const [p, ...more] = list.filter((q) => q.kind === 'percent');
+  const [is, ...rest] = list.filter((q) => q.kind === 'money').reverse();
+  if (!p || more.length || !is || is !== list.at(-1)) return null;
+  const of = rest.find((q) => !q.per && near(q.value * p.value, is.value));
+  return of ? [of, p] : null;
+}
+const TAX = /\b(?:tax(?:es)?|gst|vat|cess|dut(?:y|ies)|tip|gratuity|surcharge|mark-?up)\b/i;
+const OFF = /\b(?:discount|rebate|off)\b/i;
+// a tax on what somebody earns is taken off, one on a price is added
+const KEPT =
+  /\b(?:keeps?|kept|net|receiv\w*|left|remain\w*|after|take\s+home|withh\w+|deduct\w*|less|minus|tds|income|earn\w*|salary|wages?|pay-?out)\b/i;
+/** "VAT at 20% on $1,000 is $200, for a total of $1,200", "a 10% discount on $500 is $50, so you pay $450". */
+function withShare(x, of, is, words) {
+  const [tax, off] = [TAX.test(words), OFF.test(words)];
+  if (!(x.total || x.so || x.equals) || tax === off || x.kind !== 'money' || x.per || is.per) return null;
+  if (tax && KEPT.test(words)) return null;
+  return {
+    formula: tax ? 'b+c' : 'b-c',
+    parts: { b: of, c: is },
+    premise: `Nothing else was ${tax ? 'added' : 'taken off'}.`
+  };
+}
 /**
  * The results of one reading. The odd ones count only if every figure takes part: one that does not may be the reason.
  */
 function results(reading, elsewhere) {
-  const text = textOf(reading);
+  const text = flat(textOf(reading));
   const all = figuresOf(reading);
   if (all.length < 2 || all.length > MOST) return [];
   const between = (a, b) =>
     a.block === b.block
-      ? a.block.text.slice(Math.min(a.end, b.end), Math.max(a.start, b.start))
+      ? flat(a.block.text.slice(Math.min(a.end, b.end), Math.max(a.start, b.start)))
       : `${a.block.text.slice(a.end)}\n${b.block.text.slice(0, b.start)}`;
   // what a result was worked out from does not count again in the next one
   let open = [];
+  let base; // the price of the share that was worked out last
   const used = new Set(all.filter((q) => q.limit));
   const out = [];
   for (const x of all) {
+    // "VAT at 20% on $1,000 is $200": what follows builds on the $200
+    const share = shareIn(open);
+    if (share) {
+      base = share[0];
+      open = open.filter((q) => q !== share[0] && q !== share[1]);
+      used.add(share[0]).add(share[1]);
+    }
     const before = open;
     open = [...open, x];
-    if (!(x.total || x.equals || x.rest || x.so || x.each) || x.rough || x.limit) continue;
+    const twin = x.wage && x.named && before.some((q) => q.wage === x.wage && q.per !== x.per);
+    if (!(x.total || x.equals || x.rest || x.so || x.each || twin) || x.rough || x.limit) continue;
     const after = all.slice(all.indexOf(x) + 1).filter((q) => !(q.total || q.rest));
-    for (const others of [before, [...before, ...after]]) {
+    const priced = base && before.length === 1 ? [base, before[0]] : [];
+    for (const others of [priced, before, [...before, ...after]]) {
       if (!others.length || !oneCurrency([x, ...others])) continue;
-      const r = working(x, others, between, text);
+      const r = others === priced ? withShare(x, ...priced, text) : working(x, others, between, text);
       const parts = Object.values(r?.parts ?? {});
       // what stands behind a figure explains it only as a price or a rate: "$1,500 in total. Each ticket costs $8."
-      if (!r || (others !== before && !(r.formula.includes('*') && parts.some((q) => q.per)))) continue;
+      if (!r || (others !== before && others !== priced && !(r.formula.includes('*') && parts.some((q) => q.per))))
+        continue;
       open = open.filter((q) => !parts.includes(q));
+      base = r.percent === 'of' ? parts.find((q) => q.kind !== 'percent') : undefined;
       for (const q of [x, ...parts]) used.add(q);
       if (elsewhere(x)) break;
       const value = calculate(r.formula, r.parts);
@@ -150,11 +187,16 @@ function results(reading, elsewhere) {
   const spell = (q) => q.time && all.some((x) => used.has(x) && x.end < q.start && OVER.test(between(x, q)));
   return all.every((q) => used.has(q) || spell(q)) ? out : out.filter((y) => y.fits);
 }
+// a percentage that somebody sets, not one that somebody worked out
+const RATE =
+  /\b(?:fees?|commissions?|brokerage|tax(?:es)?|gst|vat|cess|dut(?:y|ies)|tds|lev(?:y|ies)|royalt(?:y|ies)|deposit|down\s+payment|discount|rebate|interest|tip|gratuity|surcharge|penalty|bonus|mark-?up|retention|holdback)\b/i;
 function told(file, x, r, value) {
-  const d = sum(file, x.block, x, r.formula, r.parts, [], r.premise);
+  const rate = !!r.percent && x.kind === 'money' && RATE.test(sentenceOf(x));
+  const premise = rate ? 'The percentage is counted on the other amount and is not rounded.' : r.premise;
+  const d = sum(file, x.block, x, r.formula, r.parts, [], premise, rate);
   const [base, p] = Object.values(r.parts).map((q) => q.raw.trim());
   if (r.percent && Object.keys(r.parts).length === 2)
-    d.title = `${r.percent === 'of' ? `${p} of ${base}` : `${base} ${r.percent} ${p}`} is ${show(value, x.kind)}, not ${x.raw.trim()}`;
+    d.title = `${r.percent === 'of' ? `${p} of ${base}` : `${base} ${r.percent} ${p}`} is ${show(value, x.kind, x.raw)}, not ${x.raw.trim()}`;
   return d;
 }
 

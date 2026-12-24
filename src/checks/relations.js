@@ -34,12 +34,12 @@ export function* relatedFigures(file, files, tally) {
   }
 }
 function titleOf(r) {
-  const is = `${show(r.value, r.stated.kind)}, not ${r.stated.raw.trim()}`;
+  const is = `${show(r.value, r.stated.kind, r.stated.raw)}, not ${r.stated.raw.trim()}`;
   if (r.name === 'sign') return null;
   if (r.title) return `${r.title[0].toUpperCase()}${r.title.slice(1)} ${is}`;
   const { b, c } = r.parts;
   const word = c.value < b.value ? 'fall' : 'rise';
-  return `From ${b.raw.trim()} to ${c.raw.trim()} is a ${word} of ${show(Math.abs(r.value), r.stated.kind)}, not ${r.stated.raw.trim()}`;
+  return `From ${b.raw.trim()} to ${c.raw.trim()} is a ${word} of ${show(Math.abs(r.value), r.stated.kind, r.stated.raw)}, not ${r.stated.raw.trim()}`;
 }
 
 const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
@@ -95,7 +95,7 @@ export function* sharesOfNamed(file, files, tally) {
             rule: 'formula',
             weight: 80,
             loose: all.some((v) => near(v, amount)),
-            title: `${r.parts.b ? `${r.parts.b.raw.trim()} of` : 'Half of'} the ${x.name} (${raw}) is ${show(r.value, 'money')}, not ${r.stated.raw.trim()}`,
+            title: `${r.parts.b ? `${r.parts.b.raw.trim()} of` : 'Half of'} the ${x.name} (${raw}) is ${show(r.value, 'money', r.stated.raw)}, not ${r.stated.raw.trim()}`,
             exhibits: [passage, excerpt(file, x.block, x.q.start, x.q.end, 90)],
             proof: { stated: 'a', formula: r.formula, figures: { ...figures, c: { exhibit: 1, raw } }, whole: r.whole },
             premise: `The ${x.name} is the one in the second passage.`,

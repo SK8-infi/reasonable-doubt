@@ -8,7 +8,7 @@ export const LABEL =
   /^(?:[-•·*o§–—]|[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-z]{1,2}|[ivxlc]{1,6})[)\].]{0,2}|(?:section|article|clause)\s+[\dIVXLC.]+)$/i;
 
 // "$" and "(" stand before the amount in the next cell. A lone "-" and "$-" are amounts of nothing.
-const PREFIX = /^(?:[(-]*(?:(?:US|C|CDN|A|AU|HK|S)?\$|[€£₹¥]|USD|EUR|GBP|INR)\s?\(?|\()$/;
+const PREFIX = /^(?:[(-]*(?:(?:US|C|CDN|A|AU|HK|S)?\$|[€£₹¥]|Rs\.?|USD|EUR|GBP|INR|CHF|JPY|RMB)\s?\(?|\()$/;
 const FIGURE = /^[\s([]*(?:[A-Z]{1,3}\s?)?[$€£₹¥]?\s*[(-]?\s*[$€£₹¥]?\s*\.?\d[\d,.\s]*[%)\]\s]*(?:\(\w\))?$/;
 /**
  * Puts the cells of a table under each other. Pages leave cells empty and let others span several columns, and "$"

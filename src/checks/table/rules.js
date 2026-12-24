@@ -182,7 +182,7 @@ export function columnRules(t, done) {
       ...proposal(t, [r, k], have.map((c) => [r, c]), have.map((_, i) => letter(i + 1)).join(op), {
         title:
           `"${t.name(r)}" breaks the rule the rest of its table follows: ` +
-          `it says ${said(stated)}, its own figures give ${show(x, stated.kind)}`,
+          `it says ${said(stated)}, its own figures give ${show(x, stated.kind, stated.raw)}`,
         premise: `The rule holds in ${good} other rows of the same table.`,
         ask: 'Which of these figures is wrong?',
         loose: !slipped(stated, x),

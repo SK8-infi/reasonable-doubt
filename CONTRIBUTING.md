@@ -36,6 +36,7 @@ The engine that was tested is sealed: `node scripts/seal.mjs research/frozen-v4`
 | `src/read/` | readers for Word, Excel, PowerPoint, PDF, e-mail, HTML, CSV and text |
 | `src/read/layout/` | puts the paragraphs and tables of a PDF together, one file for each question. `node scripts/as-pdf.mjs` [measures](research/pdf.md) how well |
 | `src/checks/` | what proposes a doubt |
+| `src/currency.js` | the currencies and the ways to write them. One line adds yours |
 | `src/kernel.js` | what decides whether a doubt is proved |
 | `src/draft.js` | what a draft does with the doubtful points of its sources |
 | `src/model/` | the optional questions to a language model |

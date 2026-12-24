@@ -1,17 +1,15 @@
 // Finds figures and dates in text. Each one gets an interval that says what the page really tells us:
 // "$1.2 million" means anywhere from 1.15 to 1.25 million, so rounding can never look like a contradiction.
 import { wordsToNumber, WORDS } from './words.js';
+import { SIGN, LARGER, DONE, styleOf } from './currency.js';
 
 const MONTHS = 'january february march april may june july august september october november december'.split(' ');
 const MONTH =
   '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const YEAR = '(?:1[89]|20)\\d\\d';
-// not the end of a word: "offers 20%"
-const CUR =
-  '(?:US\\$|U\\.S\\.\\s?\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|₹|(?<![A-Za-z])(?:Rs\\.?\\s?|(?:USD|EUR|GBP|INR|CHF|CAD|AUD)\\s?))';
-const SCALE = {
+export const SCALE = {
   thousand: 1e3, k: 1e3, million: 1e6, mm: 1e6, m: 1e6, billion: 1e9, bn: 1e9, b: 1e9, trillion: 1e12, crore: 1e7,
-  lakh: 1e5
+  crores: 1e7, cr: 1e7, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, l: 1e5
 };
 const TIME = {
   day: 'day',
@@ -34,18 +32,18 @@ export const DATE = new RegExp(
   'gi'
 );
 const NUMBER = new RegExp(
-  `(?<neg>\\(|[-\\u2212\\u2013])?\\s?(?<cur>${CUR})?(?<n>\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)` +
-    `(?<x>\\s?(?:%|per\\s?cent\\b|bps\\b|basis points\\b|[x\\u00d7](?![A-Za-z0-9])|(?:thousand|million|billion|trillion|crore|lakh|mm|bn)\\b|[KMB](?![A-Za-z])))?`,
+  `(?<neg>\\(|[-\\u2212\\u2013])?\\s?(?<cur>${SIGN})?(?<n>\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)` +
+    `(?<x>\\s?(?:%|per\\s?cent\\b|bps\\b|basis points\\b|[x\\u00d7](?![A-Za-z0-9])|${LARGER}))?(?<done>${DONE})?`,
   'gi'
 );
 // "From $1.2 to $1.5 million", "$2, $3 and $4 million", "20 and 30%": the word stands behind one of them.
-const WORD = '(?<x>%|per\\s?cent\\b|(?:thousand|million|billion|trillion|crore|lakh|mm|bn)\\b|[KMB](?![A-Za-z]))';
+const WORD = `(?<x>%|per\\s?cent\\b|${LARGER})`;
 const LATER = new RegExp(
-  `^(?:,\\s+(?:${CUR})?[\\d.,]*\\d)*,?\\s+(?<link>and|or|to)\\s+(?:about |approximately |nearly |around |almost )?(?:${CUR})?(?<n>[\\d.,]*\\d)\\s?${WORD}`,
+  `^(?:,\\s+${SIGN}?[\\d.,]*\\d)*,?\\s+(?<link>and|or|to)\\s+(?:about |approximately |nearly |around |almost )?${SIGN}?(?<n>[\\d.,]*\\d)\\s?${WORD}`,
   'i'
 );
 const EARLIER = new RegExp(`(?<n>\\d[\\d.,]*)\\s?${WORD},?\\s+(?<link>and|or|to)\\s+$`, 'i');
-const SYMBOL = new RegExp(`${CUR}$`);
+const SYMBOL = new RegExp(`${SIGN}$`, 'i');
 const FALLING = /\b(?:from|fell|fall\w*|decreas\w*|drop\w*|declin\w*|reduc\w*|cut|lower\w*|down)\b[^.;]*$/i;
 // Figures that name a place rather than an amount: "Section 5.3", "Form 10-K", "No. 4".
 const NAMES_A_PLACE =
@@ -57,7 +55,7 @@ const LEVELS = '\\d{1,3}(?:\\.\\d{1,3})*(?:\\([\\da-zA-Z]{1,4}\\))*';
 const PLACE = `(?:[Ss]ection|SECTION|Sec\\.|[Aa]rticle|ARTICLE|Art\\.|[Cc]lause|CLAUSE|[Pp]aragraph|Para\\.|§+)\\s*${LEVELS}[.:)]?`;
 const ITEM = [
   // "4.2" and "4.2(b)", but not "4.2 Million"
-  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
+  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Lakhs?|Crores?|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
   // "(a)", "12.", "4.2.", "iv)"
   '(?:[(\\[](?:\\d{1,3}|[a-zA-Z]|[ivxlIVXL]{1,5})[)\\]])+[.:]?',
   `(?:${LEVELS}|[a-zA-Z]|[ivxlIVXL]{1,5})[.)]`,
@@ -152,6 +150,8 @@ function readNumber(m, text, table) {
     factor = 0.0001;
     kind = 'percent';
   } else if (x === 'x' || x === '×') kind = 'multiple';
+  // "\u20b945,000.00 Cr" beside debits is a credit
+  else if (x === 'cr' && ((places === 2 && /,/.test(raw)) || /\d\s?Dr\b/.test(text))) factor = 1;
   else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(written))) factor = SCALE[x];
   const half = (10 ** -places * factor) / 2;
   const end = m.index + m[0].length;
@@ -223,7 +223,7 @@ export function quantities(text, { table = false } = {}) {
   let next = 0; // the first date that does not end before the number
   for (const m of text.matchAll(NUMBER)) {
     const g = m.groups;
-    const body = (g.cur ?? '') + g.n + (g.x ?? '');
+    const body = (g.cur ?? '') + g.n + (g.x ?? '') + (g.done ?? '');
     const end = m.index + m[0].length;
     const start = end - body.length;
     if (aside(start)) continue;
@@ -271,7 +271,17 @@ export function quantities(text, { table = false } = {}) {
       q.hi += w;
       q.rough = true;
     }
-    out.push({ raw: text.slice(start, end), start, end, ...q });
+    // "Rs. 1 crore 25 lakhs" is one amount
+    const last = out.at(-1);
+    if (
+      !g.cur &&
+      q.scale < last?.scale &&
+      q.value < last.scale &&
+      (last.kind === 'money' ? /^\s*(?:and\s+)?$/i : /^\s*$/).test(text.slice(last.end, start))
+    ) {
+      const [value, lo, hi] = [last.value + q.value, last.value + q.lo, last.value + q.hi];
+      out.push({ ...out.pop(), raw: text.slice(last.start, end), end, value, lo, hi, scale: q.scale });
+    } else out.push({ raw: text.slice(start, end), start, end, ...q });
   }
   return out.sort((a, b) => a.start - b.start);
 }
@@ -309,16 +319,20 @@ export function readQuantity(raw) {
   return { raw, value: v * f, lo: v * f, hi: v * f, kind: m[2] ? 'percent' : 'number' };
 }
 
-/** Shows a computed value the way the page would. */
-export function show(value, kind = 'number') {
+/**
+ * Shows a computed value the way the page would, with the currency and the grouping of a figure that stands beside it:
+ * "\u20b918,00,000" where the page has "\u20b919,00,000".
+ */
+export function show(value, kind = 'number', like = '') {
   if (kind === 'date') return showDate(Math.round(value));
   if (kind === 'percent') return `${trim(value * 100, 3)}%`;
   if (kind === 'multiple') return `${trim(value, 3)}x`;
   // $7,124.30, but $7,124
-  const s = Math.abs(value).toLocaleString('en-US', {
+  const [sign, grouping] = styleOf(like);
+  const s = Math.abs(value).toLocaleString(grouping, {
     maximumFractionDigits: 2,
     ...(kind === 'money' && Math.round(value * 100) % 100 && { minimumFractionDigits: 2 })
   });
-  return `${value < 0 ? '-' : ''}${kind === 'money' ? '$' : ''}${s}`;
+  return `${value < 0 ? '-' : ''}${kind === 'money' ? sign : ''}${s}`;
 }
 const trim = (v, d) => String(Number(v.toFixed(d)));

@@ -451,7 +451,7 @@ export function totals(t, done, before = []) {
           Math.abs(q.value - right(y)) <= 1e-9 * Math.abs(q.value) &&
           typo(digits(q), digits(grid[y][c]))
       ));
-    const meant = (y) => show(right(y), grid[y][c].kind);
+    const meant = (y) => show(right(y), grid[y][c].kind, grid[y][c].raw);
     if (shows.length === 1) {
       const [[y]] = shows;
       return `The total is right if "${t.name(y)}" is ${meant(y)}, a figure that stands in the same row.`;
@@ -470,7 +470,7 @@ export function totals(t, done, before = []) {
   const beside = (r, { c, total, s }) => {
     const { exhibits, proof } = proposal(t, [r, c], s.parts, s.parts.map((_, i) => letter(i + 1)).join('+'), {});
     return {
-      title: `The lines add up to ${show(s.sum.value, total.kind)}, but "${t.label(r, c)}" says ${said(total)}`,
+      title: `The lines add up to ${show(s.sum.value, total.kind, total.raw)}, but "${t.label(r, c)}" says ${said(total)}`,
       exhibits,
       proof
     };
@@ -514,7 +514,7 @@ export function totals(t, done, before = []) {
         : 'The total is meant to add up the lines above it.';
     const someDashed = s.parts.some(([y]) => dashed(t, y)) && !s.parts.every(([y]) => dashed(t, y));
     const elsewhere = known.slice(1, 4).map((w) => {
-      const lines = show(w.s.sum.value, w.total.kind);
+      const lines = show(w.s.sum.value, w.total.kind, w.total.raw);
       return `${heading(w.c)}${said(w.total)}, where the lines give ${lines}`;
     });
     const hint = own?.witness !== undefined
@@ -537,7 +537,7 @@ export function totals(t, done, before = []) {
         ...proposal(t, [r, c], s.parts, s.parts.map((_, i) => letter(i + 1)).join('+'), {
           title: left !== undefined
             ? `"${t.label(r, c)}" (${said(total)}) leaves out ${named(left)}`
-            : `The lines add up to ${show(s.sum.value, total.kind)}, but "${t.label(r, c)}" says ${said(total)}`,
+            : `The lines add up to ${show(s.sum.value, total.kind, total.raw)}, but "${t.label(r, c)}" says ${said(total)}`,
           premise: reason + (someDashed ? ' Lines that begin with a dash count like the others.' : ''),
           ask: left !== undefined
             ? (
