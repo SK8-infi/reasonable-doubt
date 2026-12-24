@@ -4,6 +4,8 @@ import vm from 'node:vm';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { once } from 'node:events';
+import { spawn } from 'node:child_process';
 import { bundle, page } from '../scripts/build.mjs';
 import { doubt, read, fromText, markdown, html, today, verify } from '../src/index.js';
 import { answer } from '../src/mcp.js';
@@ -427,6 +429,18 @@ test('wrong options are refused before anything is read or sent', async () => {
   await says(2, /The draft could not be read\. empty\.md: there is no text/, memo, '--draft', empty);
   await says(2, /The draft has to be one file/, memo, '--draft', d);
   await says(2, /is not a report of this tool/, 'verify', path.join(d, SAMPLES.room.files[0][0]), d);
+  await says(2, /There is no file called .*nowhere\.json/, 'verify', path.join(d, 'nowhere.json'), d);
+  await fs.rm(d, { recursive: true });
+});
+test('a reader that stops early, such as "head", is no error', async () => {
+  const d = await folder(SAMPLES.room);
+  const command = path.resolve(import.meta.dirname, '../bin/doubt.js');
+  const child = spawn(process.execPath, [command, d, '--format', 'json', '--fail-on', 'proved']);
+  child.stdout.destroy();
+  let err = '';
+  child.stderr.on('data', (x) => (err += x));
+  const [code] = await once(child, 'close');
+  assert.deepEqual([code, err], [1, ''], 'the exit code still says that there is a proved doubt');
   await fs.rm(d, { recursive: true });
 });
 test('verify checks the slips in a draft as well, and says so when the draft is not there', async () => {
