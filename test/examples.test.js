@@ -65,3 +65,17 @@ test('the example files hold the same deal as the page, and show the same doubts
   assert.ok(page.doubts.length > 5);
   assert.deepEqual(sorted(titles(folder)), sorted(titles(page)));
 });
+
+test('the README contradicts itself seven times, and each time it quotes somebody', async () => {
+  const text = await fs.readFile(path.resolve(ROOT, '../README.md'), 'utf8');
+  const { doubts } = await doubt([fromText('README.md', text)]);
+  assert.deepEqual(doubts.map((d) => d.title).sort(), [
+    '$685M + $67M is $752,000,000, not $740M',
+    '3 business days before 14 July is 9 July, not 11 July',
+    '5 years after 1 July 2023 is 1 July 2028, not 30 June 2027',
+    'The words say fifteen thousand, the digits say $15,000,000',
+    'The words say one hundred twenty, the digits say $120,000,000.00',
+    'The words say sixty, the digits say 30',
+    'There is no November 31 in 2008'
+  ]);
+});

@@ -65,7 +65,7 @@ Round four was a repetition on new papers, and the shares held.
 
 ### The answer key
 
-In 22 of the 143 cases a grading criterion asks for the contradicted figure or relies on it: 37 criteria, listed in [`labels/answer-key.json`](labels/answer-key.json). The agent passed all 38. Others have reported single errors in this benchmark before ([issue 256](https://github.com/harveyai/harvey-labs/issues/256), [issue 248](https://github.com/harveyai/harvey-labs/issues/248)). We found nobody who had checked every task by machine, the key included.
+In 22 of the 143 cases a grading criterion asks for the contradicted figure or relies on it: 37 criteria, listed in [`labels/answer-key.json`](labels/answer-key.json). The agent passed all 37. Others have reported single errors in this benchmark before ([issue 256](https://github.com/harveyai/harvey-labs/issues/256), [issue 248](https://github.com/harveyai/harvey-labs/issues/248)). We found nobody who had checked every task by machine, the key included.
 
 The engine also read the text of all 114,437 criteria, in 6 seconds. It found the one that counts three business days from a Friday to the next Monday (`contracts/corporate-ma/merger-agreement-playbook-escalation`, C-041).
 
