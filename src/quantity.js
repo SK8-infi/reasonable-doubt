@@ -38,11 +38,66 @@ const NUMBER = new RegExp(
     `(?<x>\\s?(?:%|per\\s?cent\\b|bps\\b|basis points\\b|[x\\u00d7](?![A-Za-z0-9])|(?:thousand|million|billion|trillion|crore|lakh|mm|bn)\\b|[KMB](?![A-Za-z])))?`,
   'gi'
 );
+// "From $1.2 to $1.5 million", "$2, $3 and $4 million", "20 and 30%": the word stands behind one of them.
+const WORD = '(?<x>%|per\\s?cent\\b|(?:thousand|million|billion|trillion|crore|lakh|mm|bn)\\b|[KMB](?![A-Za-z]))';
+const LATER = new RegExp(
+  `^(?:,\\s+(?:${CUR})?[\\d.,]*\\d)*,?\\s+(?<link>and|or|to)\\s+(?:about |approximately |nearly |around |almost )?(?:${CUR})?(?<n>[\\d.,]*\\d)\\s?${WORD}`,
+  'i'
+);
+const EARLIER = new RegExp(`(?<n>\\d[\\d.,]*)\\s?${WORD},?\\s+(?<link>and|or|to)\\s+$`, 'i');
+const SYMBOL = new RegExp(`${CUR}$`);
+const FALLING = /\b(?:from|fell|fall\w*|decreas\w*|drop\w*|declin\w*|reduc\w*|cut|lower\w*|down)\b[^.;]*$/i;
 // Figures that name a place rather than an amount: "Section 5.3", "Form 10-K", "No. 4".
 const NAMES_A_PLACE =
   /(?:sections?|§+|articles?|clauses?|paragraphs?|paras?|exhibits?|schedules?|items?|parts?|nos?\.?|numbers?|rules?|forms?|chapters?|titles?|pages?|pp?\.|annex(?:es)?|appendix|tabs?|lines?|notes?|steps?|phases?|versions?|v\.|ein|suite|floor|tel|fax|id|zip|docket|case|file|invoice|#|u\.s\.c\.?|c\.f\.r\.?|f\.\d?d?|cir\.|stat\.|reg\.|[a-z]\.\s?(?:2d|3d|4th)|asc|ifrs|ias|lot|unit|apt\.?|box)\s*[§#:.]?\s*$/i;
 // "$34,860(1)": an amount with the mark of a footnote
 const NOTED = /(?:[$\u20ac\u00a3\u00a5\u20b9]\s?\d[\d,.]*|\d,\d{3}(?:\.\d+)?|\d\s?%)$/;
+const LEVELS = '\\d{1,3}(?:\\.\\d{1,3})*(?:\\([\\da-zA-Z]{1,4}\\))*';
+// "Section 4.2(b)", "§ 5", "Clause 7:"
+const PLACE = `(?:[Ss]ection|SECTION|Sec\\.|[Aa]rticle|ARTICLE|Art\\.|[Cc]lause|CLAUSE|[Pp]aragraph|Para\\.|§+)\\s*${LEVELS}[.:)]?`;
+const ITEM = [
+  // "4.2" and "4.2(b)", but not "4.2 Million"
+  `\\d{1,3}(?:\\.\\d{1,3})+(?:\\([\\da-zA-Z]{1,4}\\))*[.:)]?(?!\\s+(?:Million|Billion|Percent|Points?|Times|Hours?|Days?|Weeks?|Months?|Years?|Acres?|Shares?|Units?|Miles?)\\b)`,
+  // "(a)", "12.", "4.2.", "iv)"
+  '(?:[(\\[](?:\\d{1,3}|[a-zA-Z]|[ivxlIVXL]{1,5})[)\\]])+[.:]?',
+  `(?:${LEVELS}|[a-zA-Z]|[ivxlIVXL]{1,5})[.)]`,
+  // "3 The Buyer pays", "3 – The Buyer pays"
+  '\\d{1,3}(?=[*_]*\\s+(?:[-–—:]\\s|(?:The|An?|This|These|There|Each|Every|Any|All|No|If|In|On|At|For|Upon|Where|When|Subject|Unless|Except|It|We|You|I|He|She|They|Both|Our|Your|My)\\b))'
+].join('|');
+const LEAD = new RegExp(
+  // a bullet, an opening quotation mark, bold letters
+  '^\\s*(?:[-*•·▪–>#]+\\s+|["“\'‘*_]+)*' +
+    // "4.2 (a) The fee"
+    `(?:(?:(?:${PLACE}|${ITEM})[*_]*\\s+(?:[-–—:]\\s+)?){1,3}` +
+    '(?=["“\'(\\[*_]*(?:\\p{Lu}|(?:the|any|if|where|when|subject|such|upon|unless|all)\\b))["“\'*_]*)?',
+  'u'
+);
+/** Where the text of a paragraph begins: behind its number, its bullet or its opening quotation mark. */
+export const lead = (text) => LEAD.exec(text)[0].length;
+
+// "[1]" and "[2, 3]" behind a statement, but not "within [30] days"
+const MARK = '\\[\\d{1,3}(?:\\s?[,;–-]\\s?\\d{1,3})*\\]';
+const SOURCE = `(?<=\\S\\s?)${MARK}(?!\\s*(?:[%$]|(?!(?:and|or|but|which|while|as|so)\\b)\\p{Ll}))`;
+// "+1 212 555 0143", "(212) 555-0143"
+const PHONE =
+  '(?<![\\d$€£₹])(?:\\+\\d{1,3}[\\s.-]?(?:\\(\\d{1,5}\\)|\\d{1,5})(?:[\\s.-]\\d{2,5}){1,4}|\\(\\d{3}\\)\\s?\\d{3}[-.\\s]\\d{4}|\\d{3}(?<dash>[-.])\\d{3}\\k<dash>\\d{4})(?![\\d%])';
+const ASIDE = new RegExp(`${SOURCE}|${PHONE}`, 'gu');
+const MARKS = new RegExp(`\\s?${MARK}`, 'g');
+/** The words of a passage without the marks of sources. */
+export const unmarked = (words) => words.replace(MARKS, '');
+/** Tells whether a place in a text holds no figure of it: its own number, the mark of a source or a phone number. */
+export function asides(text) {
+  const own = lead(text);
+  const spans = /\[\d|\+\d|\d[-.\s]\d{4}/.test(text)
+    ? [...text.matchAll(ASIDE)].map((m) => [m.index, m.index + m[0].length])
+    : [];
+  let i = 0;
+  return (at) => {
+    while (i && spans[i - 1][1] > at) i--;
+    while (i < spans.length && spans[i][1] <= at) i++;
+    return at < own || (i < spans.length && spans[i][0] <= at);
+  };
+}
 const LAW_REPORT =
   /^\s*(?:U\.?\s?S\.?\s?C|C\.?\s?F\.?\s?R|F\.\s?(?:2d|3d|4th|Supp)|Fed\.|S\.\s?Ct|Stat\.|A\.\s?[23]d|S\.W\.|N\.E\.|P\.\s?[23]d)/;
 const ROUGH =
@@ -84,7 +139,8 @@ function readDate(g) {
 function readNumber(m, text, table) {
   const g = m.groups;
   const raw = g.n;
-  const x = (g.x ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const written = g.x ?? (table ? '' : borrowed(g, text, m.index + m[0].length));
+  const x = written.trim().toLowerCase().replace(/\s+/g, ' ');
   const places = raw.includes('.') ? raw.split('.')[1].length : 0;
   let factor = 1;
   let kind = g.cur ? 'money' : 'number';
@@ -96,7 +152,7 @@ function readNumber(m, text, table) {
     factor = 0.0001;
     kind = 'percent';
   } else if (x === 'x' || x === '×') kind = 'multiple';
-  else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(g.x))) factor = SCALE[x];
+  else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(written))) factor = SCALE[x];
   const half = (10 ** -places * factor) / 2;
   const end = m.index + m[0].length;
   // "($750,000)" is a loss in a table, but in a sentence it only repeats the words before it.
@@ -111,7 +167,28 @@ function readNumber(m, text, table) {
       (kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end))))
     );
   const v = (minus ? -1 : 1) * Number(raw.replace(/,/g, '')) * factor;
-  return { value: v, lo: v - half, hi: v + half, kind };
+  return { value: v, lo: v - half, hi: v + half, kind, ...(factor > 1 && { scale: factor }) };
+}
+
+/**
+ * The word "million" or "%" that a figure shares with the one next to it, or nothing. The two have to be of the same
+ * order, so "from $500 to $1 million" means 500 dollars. A sum of dollars and cents has two decimals, so "$2.2" lacks
+ * its word.
+ */
+function borrowed(g, text, end) {
+  const own = Number(g.n.replace(/,/g, ''));
+  if (!own || own >= 1000) return '';
+  const tenths = /^\d+\.\d$/.test(g.n);
+  const after = text.slice(end, end + 90);
+  const before = text.slice(Math.max(0, end - g.n.length - 50), end - g.n.length).replace(SYMBOL, '');
+  const m = LATER.exec(after) ?? (tenths && !/^\s*(?:per|each|an?|\/)\b/i.test(after) && EARLIER.exec(before));
+  if (!m) return '';
+  const { x, n, link } = m.groups;
+  if (/^[%p]/i.test(x)) return g.cur || own > 100 ? '' : x;
+  const times = own / Number(n.replace(/,/g, ''));
+  const falls = link.toLowerCase() !== 'to' || FALLING.test(before);
+  const near = tenths ? times > 0.01 && times < 100 : times > 0.1 && times < (falls ? 10 : 1.001);
+  return near ? x : '';
 }
 
 /**
@@ -142,12 +219,14 @@ export function quantities(text, { table = false } = {}) {
       });
   }
   const dates = [...out];
+  const aside = table ? () => false : asides(text);
   let next = 0; // the first date that does not end before the number
   for (const m of text.matchAll(NUMBER)) {
     const g = m.groups;
     const body = (g.cur ?? '') + g.n + (g.x ?? '');
     const end = m.index + m[0].length;
     const start = end - body.length;
+    if (aside(start)) continue;
     while (dates[next]?.end <= start) next++;
     if (dates[next]?.start < end) continue;
     const before = text.slice(Math.max(0, start - 24), start);
@@ -178,7 +257,7 @@ export function quantities(text, { table = false } = {}) {
       after
     );
     if (q.kind === 'number' && !table) {
-      const plain = !/[.,]/.test(g.n);
+      const plain = !/[.,]/.test(g.n) && !q.scale;
       if (plain && q.value >= 1900 && q.value <= 2100) continue;
       if (plain && Math.abs(q.value) < 10 && !unit) continue;
     }

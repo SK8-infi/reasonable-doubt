@@ -3,7 +3,7 @@
 //
 // Meant for a text of a few sentences. `measured` reads its figures, each with its unit and with what the words beside
 // it call it: a total, a result, or what is left. `working` looks for the one way in which others lead to a figure.
-import { quantities, readQuantity } from './quantity.js';
+import { quantities, readQuantity, asides } from './quantity.js';
 import { WORDS } from './words.js';
 import { namedDays } from './named-days.js';
 
@@ -114,6 +114,7 @@ const ORDINAL = /^(?:first|second|third|half|quarter|\p{L}+(?:th|st|nd|rd))$/iu;
 /** The figures of a passage that are no dates and no times of day, also the small ones and those in words. */
 function figures(t) {
   const days = namedDays(t);
+  const aside = asides(t);
   const taken = (from, to, list) => list.some((q) => q.start < to && from < q.end);
   const out = quantities(t).filter(
     (q) =>
@@ -123,7 +124,7 @@ function figures(t) {
       !/\d:$/.test(t.slice(0, q.start))
   );
   const add = (m) => {
-    const q = !taken(m.index, m.index + m[0].length, [...out, ...days]) && readQuantity(m[0]);
+    const q = !aside(m.index) && !taken(m.index, m.index + m[0].length, [...out, ...days]) && readQuantity(m[0]);
     if (q) out.push({ ...q, raw: m[0], start: m.index, end: m.index + m[0].length });
   };
   for (const m of t.matchAll(
@@ -431,7 +432,10 @@ export function working(x, others, between, words) {
   if (x.rest) {
     // "15 families here and 12 there, with the remaining 4 in a third group": nobody says how many there are in all
     const whole = TAKEN.test(between(t, u ?? x)) || OF_THEM.test(words.slice(0, Math.max(0, words.indexOf(t.raw))));
-    return whole ? found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.') : null;
+    // "$200 million outstanding in December and $193 million outstanding in March": a rest is not taken off again
+    return whole && !terms.slice(1).some((q) => q.rest)
+      ? found(terms.map((q) => q.write()).join('-'), 'Nothing else was added or taken off.')
+      : null;
   }
   // "$48 million, of which $9 million": the one is a part of the other
   const within = terms.some(

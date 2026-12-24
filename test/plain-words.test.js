@@ -83,6 +83,10 @@ test('terms, and periods that are over before they begin', () =>
     [
       'The contract starts on January 1, 2026 and ends on December 31, 2025.',
       'The period ends before it begins: January 1, 2026 to December 31, 2025'
+    ],
+    [
+      'He may sell the shares within the 90 day period commencing on February 1, 1996 and concluding on May 2, 1997.',
+      '1 February 1996 to 2 May 1997 is 457 days, not 90'
     ]
   ]));
 
@@ -152,7 +156,11 @@ test('one thing with two figures, in a text of a few sentences', () => {
   quiet([
     ['The rent is $2,000 per month. The rent is $24,000 per year.', 'one rent, by the month and by the year'],
     ['The price is $100 per share. The price is $90 per share after the discount.', 'the sentence gives the reason'],
-    ['The loan is $100,000. The loan is $100 thousand.', 'the same amount']
+    ['The loan is $100,000. The loan is $100 thousand.', 'the same amount'],
+    [
+      'Members are paid at the rate of $2,000 per meeting in person and at the rate of $1,500 per meeting by telephone.',
+      'two rates'
+    ]
   ]);
   const long = Array.from({ length: 20 }, (_, i) => `Clause ${i + 1} is about something else.`).join('\n\n');
   assert.deepEqual(
@@ -214,6 +222,49 @@ test('dates that only look as if they belonged together', () =>
     ]
   ]));
 
+test('a second date that is meant to differ', () => {
+  const start = 'This Agreement is made as of January 1, 2025 (the "Effective Date").\n\n';
+  const choice = 'one of two days counts';
+  const other = 'the second date is about something else';
+  quiet(
+    [
+      ['It runs for 24 months from the Effective Date, or until December 31, 2027, whichever is earlier.', choice],
+      ['It ends 24 months from the Effective Date or on December 31, 2027, whichever comes first.', choice],
+      ['It expires 24 months after the Effective Date or on December 31, 2027, if earlier.', choice],
+      ['It runs from January 1, 2025 for 24 months, or until December 31, 2027, whichever is later.', choice],
+      [
+        'It starts on January 1, 2025 and continues for 24 months or until December 31, 2027, whichever is sooner.',
+        choice
+      ],
+      ['Notice is due 30 days after January 1, 2025, or on March 1, 2025, whichever is later.', choice],
+      ['It had a term of 24 months from January 1, 2025 but was terminated on December 31, 2025.', other],
+      ['The guarantee lasts 24 months from January 1, 2025 and the insurance until December 31, 2027.', other],
+      ['The lease began on January 1, 2025 for 24 months, and the guarantor is liable until December 31, 2027.', other],
+      ['The lease began on January 1, 2025 for a term of 24 months and now runs until December 31, 2027.', other],
+      ['The bank extended the 30-day period that began on January 1, 2025 to March 1, 2025.', other]
+    ].map(([s, why]) => [start + s, why])
+  );
+  each([
+    [
+      'It runs for 24 months from January 1, 2025, i.e. until December 31, 2027.',
+      '24 months after 1 January 2025 is 1 January 2027, not 31 December 2027'
+    ],
+    [
+      'The term began on January 1, 2025, lasts 24 months, and the last day is December 31, 2027.',
+      '24 months after 1 January 2025 is 1 January 2027, not 31 December 2027'
+    ],
+    // the choice is between this day and another one
+    [
+      'It ends on the last day of the term (December 31, 2028) or after 18 months from January 1, 2026 (January 1, 2027), whichever occurs first.',
+      '18 months after 1 January 2026 is 1 July 2027, not 1 January 2027'
+    ],
+    [
+      'The seller may extend the date by 90 days (from July 15, 2025 to November 15, 2025).',
+      '15 July 2025 to 15 November 2025 is 124 days, not 90'
+    ]
+  ]);
+});
+
 test('figures that only look as if they belonged together', () =>
   quiet([
     ['The price is $385,000,000 for 100% of the shares ($344,500,000 in cash).', 'a part in brackets'],
@@ -222,6 +273,30 @@ test('figures that only look as if they belonged together', () =>
       'all of the shares are no share of a price'
     ],
     ['Half of the property ($231,780, or $254,280 if the loan is repaid) is hers.', 'two amounts to choose from'],
+    [
+      'The loan of $300 million ($200 million outstanding as of December 31, 2024, and $193.8 million outstanding as of March 31, 2025) matures in 2030.',
+      'one loan on two days'
+    ],
+    [
+      'Distributions of $2,162,500, consisting of $462,500 for one claim (disputed at $3,200,000 and allowed at $1,850,000), and $1,700,000 for the others, were made.',
+      'the bracket describes one part'
+    ],
+    [
+      'Charges are fixed at $887,500 (Provisioning $425,000 [Account 6510-4200]; Migration $375,000 [Account 6510-4201]; Network $87,500 [Account 6510-4202]), without the $25,000 fee, and payable in two equal installments of $443,750.',
+      'a semicolon in a bracket ends no sentence'
+    ],
+    [
+      'The designs (e.g., injections at $1,450,000, monitoring at $180,000, and an assessment at $220,000, totaling $2,300,000) stay.',
+      'three examples are no whole list'
+    ],
+    [
+      'Expenses of $8,420,000 consisted of: (a) wages of $1,290,000 in 2019 and $1,680,000 in 2020; (b) supplies of $980,000; and (c) research of $4,470,000.',
+      'the list goes on'
+    ],
+    [
+      'Expenses of $8,420,000 consisted of wages of $1,290,000 in 2019 and $1,680,000 in 2020 (totaling $2,970,000) and research.',
+      'the parts have a total of their own'
+    ],
     ['Tenders came to $446,200,000, representing 94.34% of the $473,000,000 outstanding.', 'a rounded amount'],
     ['The Series B adds 4,541,533 shares at $9.2477 per share for $42,000,000.', 'a rounded amount'],
     [

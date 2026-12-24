@@ -6,31 +6,27 @@
 // reckoning with the figures of the text leads to it either.
 import { readQuantity, show } from '../quantity.js';
 import { measured, working, reached, near, clock } from '../units.js';
-import { brief, calculate, apart, oneCurrency, sum, known, remember } from './passage.js';
-import { overWhole, NOT_PARTS } from './parts.js';
+import { brief, cut, calculate, apart, oneCurrency, sum, known, remember } from './passage.js';
+import { overWhole, noParts, goesOn } from './parts.js';
 
 const MOST = 8; // figures in one passage
 const LONGEST = 260; // characters
 // words that leave room for another figure
 const UNSURE =
-  /\b(?:about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b/i;
+  /\b(?:e\.g|for\s+(?:example|instance)|such\s+as|about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b/i;
 
-/** The sentences of a short text, also after "in Q2." and "Total: 5?" */
-function parted(t) {
-  const ends = [
-    ...t.matchAll(
-      /(?<=[\p{L}\d)"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=\s+["\u201c(]?[\p{Lu}(])/gu
-    )
-  ];
-  return [
-    ...ends.map((m, i) => [i ? ends[i - 1].index + 1 : 0, m.index + 1]),
-    [ends.length ? ends.at(-1).index + 1 : 0, t.length]
-  ];
-}
-
+// the sentences of a short text end also after "in Q2." and "Total: 5?"
+const ENDS =
+  /(?<=[\p{L}\d)\]"\u201d%]{2})(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
+// what stands around the text of a message: "On 3 December at 10:14 Tom wrote:", "350 Fifth Avenue, Suite 4200"
+const AROUND = [
+  /\bwrote:\s*$|^\W*(?:tel|phone|ph|fax|mobile|cell|direct|office|sent)\b\.?\s*:/i,
+  /^\W*\d{1,5}\w?\s+(?:[A-Z][\w.]*\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Square|Plaza)\b(?:[\s,.]+(?:\d{1,6}(?:st|nd|rd|th)?|[A-Z][\w.]*))*\W*$/,
+  /^\W*(?:[A-Z][\w.]*[\s,]+){1,4}[A-Z]{2}\s+\d{5}(?:-\d{4})?\W*$/
+];
 /** The passages of a short text: its paragraphs, or all its lines together when they are as short as "Rent: $2,000". */
 function* passages(file) {
-  const lines = file.blocks.filter((b) => b.text.trim());
+  const lines = file.blocks.filter((b) => b.text.trim() && !AROUND.some((re) => re.test(b.text)));
   if (lines.length > 1 && lines.every((b) => b.text.length < 90)) yield lines;
   else for (const b of lines) yield [b];
 }
@@ -163,7 +159,7 @@ export function* briefSums(file, files, tally) {
   }
 }
 const sentenceOf = (q) => {
-  const [from, to] = parted(q.block.text).find(([, end]) => q.start < end) ?? [0];
+  const [from, to] = cut(q.block.text, ENDS).find(([, end]) => q.start < end) ?? [0];
   return q.block.text.slice(from, to);
 };
 
@@ -184,17 +180,18 @@ const LABEL =
 export function* briefParts(file, files, tally) {
   if (!brief(file)) return;
   for (const b of file.blocks)
-    for (const [from, to] of parted(b.text)) {
+    for (const [from, to] of cut(b.text, ENDS)) {
       const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
       if (all.length < 3 || all.length > 10) continue;
       const x = all[0];
       const gap = b.text.slice(x.end, all[1].start);
-      if (!MADE_OF.test(gap) || x.kind === 'percent' || !oneCurrency(all)) continue;
+      if (!MADE_OF.test(gap) || x.kind === 'percent' || !oneCurrency(all) || goesOn(gap, b.text.slice(from, to)))
+        continue;
       const shut = /\(\s*(?:the\s+)?$/i.test(gap) ? b.text.indexOf(')', x.end) : to;
       const parts = all.slice(1).filter((q) => q.end <= shut);
       const words = parts.map((q, i) => b.text.slice(i ? parts[i - 1].end : x.end, q.start));
       const inside = b.text.slice(all[1].start, shut);
-      if (parts.length < 2 || UNSURE.test(b.text.slice(from, to)) || NOT_PARTS.test(inside) || known(tally, file, b, x))
+      if (parts.length < 2 || UNSURE.test(b.text.slice(from, to)) || noParts(inside) || known(tally, file, b, x))
         continue;
       const alike = parts.every(
         (q) =>
@@ -208,6 +205,9 @@ export function* briefParts(file, files, tally) {
       const same = parts.filter((q) => q.nouns.some((w) => x.nouns.includes(w))).length;
       if (!alike || (same && same < parts.filter((q) => q.nouns.length).length)) continue;
       if (words.some((w) => LABEL.test(w)) || !/(?:,|\s)(?:and|&|plus)\s/.test(words.at(-1))) continue;
+      // "for the head of one committee — $3,000, for the head of another — $2,000": the first is one of the list, too
+      const signs = [x, ...parts].map((q) => /[:\u2013\u2014](?=\s*$)/.exec(b.text.slice(from, q.start))?.[0]);
+      if (!x.total && signs[0] && signs.every((s) => s === signs[0])) continue;
       if (words.slice(1).some((w) => !/[,&+]|\b(?:and|plus)\b/.test(w))) continue;
       const formula = parts.map((_, i) => LETTERS[i]).join('+');
       const named = Object.fromEntries(parts.map((q, i) => [LETTERS[i], q]));
@@ -230,7 +230,7 @@ const LAID_OUT =
 export function* briefShares(file, files, tally) {
   if (!brief(file)) return;
   for (const b of file.blocks)
-    for (const [from, to] of parted(b.text)) {
+    for (const [from, to] of cut(b.text, ENDS)) {
       const all = to - from > LONGEST ? [] : measured(b.text).filter((q) => q.start >= from && q.end <= to);
       const q = all.filter((x) => x.kind === 'percent');
       if (q.length < 2 || q.length !== all.length || q.length > 10 || UNSURE.test(b.text.slice(from, to))) continue;

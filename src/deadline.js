@@ -67,6 +67,9 @@ const MORE = new RegExp(
   'iu'
 );
 const AND = /^\s*(?:,|&|(?:,\s*)?(?:and|or))\s*$/i;
+const WHICHEVER = /^[^.;]{0,60}?\b(?:whichever|if\s+(?:that\s+is\s+)?(?:earlier|later|sooner))\b/i;
+/** "24 months from today or until 31 December 2027, whichever is earlier": two days on purpose. */
+export const chosen = (between, after) => /\bor\b/i.test(between) && WHICHEVER.test(after.slice(0, 90));
 const DAYS = { day: 1, week: 7, month: 30.44, year: 365.25 };
 
 /** What a period says: how long it is, which way it points, and whether it is a limit. */
@@ -299,8 +302,18 @@ export function deadlines(text) {
         between(d.end, next.start).replace(ON_DAY, '')
       );
   };
+  /** The words between a day and its neighbours. */
+  const beside = (d, ...others) => {
+    const left = others.map((x) => x.end).filter((x) => x <= d.start);
+    const right = others.map((x) => x.start).filter((x) => x >= d.end);
+    return (
+      (left.length ? between(Math.max(...left), d.start) : '') +
+      (right.length ? between(d.end, Math.min(...right)) : '')
+    );
+  };
+  const either = (p, from, to) => chosen(beside(to, p, from), text.slice(Math.max(p.end, from.end, to.end)));
   const add = (p, from, to, relation, certain, plainly) => {
-    if (opens(to)) return;
+    if (opens(to) || either(p, from, to)) return;
     const e = weigh(text, dates, p, from, to, relation, certain, plainly);
     if (e) out.push(e);
   };
@@ -337,7 +350,8 @@ export function deadlines(text) {
       !/\)/.test(between(end, a.start)) &&
       last &&
       at - last.end <= 25 &&
-      (LEADS.test(between(last.end, at)) || IS.test(between(last.end, at)))
+      (LEADS.test(between(last.end, at)) || IS.test(between(last.end, at))) &&
+      !either(p, a, last)
     ) {
       const plainly = IS.test(between(last.end, at));
       add(p, a, last, relation, relation === 'is' || plainly, plainly);
@@ -463,6 +477,9 @@ const RESULTS = /\b(?:so|thus|hence|therefore|i\.e\.|that\s+is|(?:which|that)\s+
 // "30 days from the date of this letter" is counted from a day of its own
 const ANCHORED = /^\s*(?:from|after|of|following|since|before|prior\s+to|ahead\s+of)\b/i;
 const FREE = /\b(?:renew\w*|exten[ds]\w*|options?|additional|another|either|or|unless|if|about|approximately)\b/i;
+// "a term of 24 months but was terminated on", "24 months from today and the insurance until"
+const ELSE =
+  /\b(?:but|however|although|though|while|whereas|yet|now|early|remain\w*|was\s+(?:terminated|cancell?ed|amended|waived|suspended))\b|\band\s+(?:the|an?|his|her|its|their|our|your|my)\s+(?!(?:[\w-]+\s+){0,2}?(?:end|last|final|first|term|lease|contract|agreement|period|expir\w+|deadline|due|date|day)\b)/i;
 /**
  * A period and its two days, wherever a text of a few sentences puts them: "The term is five years. It starts on 1
  * January 2025 and ends on 31 December 2030." Nothing when the text names more than two days or more than one period.
@@ -493,6 +510,7 @@ export function daysApart(text) {
   const apart = /[.;!?]\s/.test(text.slice(Math.min(m.index, b.end), Math.max(end, a.start)));
   const term = dir || TERM.test(before) || TERM_AFTER.test(rest) || (!apart && FOR.test(before));
   if (!term || !BEGINS.test(lead(a)) || !(ENDS.test(lead(b)) || RESULTS.test(lead(b)))) return [];
+  if (ELSE.test(text.slice(Math.max(end, a.end), b.start))) return [];
   const e = weigh(
     text,
     days,

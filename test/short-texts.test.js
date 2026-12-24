@@ -117,6 +117,10 @@ test('figures that only look as if they had to fit', () =>
       'three totals side by side'
     ],
     [
+      'The annual retainer is, for the chair of the audit committee — $3,000, for the chair of the pay committee — $2,000, and for the chair of the ethics committee — $2,000.',
+      'the first fee is one of the list'
+    ],
+    [
       'Total lease obligations were $48.3 million, of which $8.7 million is current. Lease assets totaled $44.6 million.',
       'a part of the first, and another total'
     ],

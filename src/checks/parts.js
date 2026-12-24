@@ -16,22 +16,32 @@ const IN_TOTAL =
   /^[^,;:()\d]{0,70}(?:,\s*|\s+)(?:(?:for|in|making|giving|with|or)\s+(?:an?\s+|the\s+)?(?:grand\s+|combined\s+|overall\s+)?(?:total|aggregate|sum)(?:\s+(?:amount|cost|price|fee|consideration))?\s+of|(?:amounting|adding\s+up|which\s+adds\s+up|which\s+add\s+up|which\s+amounts?)\s+to(?:\s+a\s+total\s+of)?|which\s+(?:totals?|makes)|totall?ing|in\s+total,?|altogether,?|in\s+all,?)\s*$/i;
 const AFTER_TOTAL = /^\s*(?:in\s+(?:total|all)|altogether)\b/i;
 const COMMA = /^[^,;:()\d]{0,80}(?:,|\band\b|,\s*and\b)[^,;:()\d]{0,40}$/;
-// Words that make figures something else than the parts of a whole.
-export const NOT_PARTS =
-  /\b(?:includ\w+|excluding|of\s+which|less|net\s+of|minus|after|before|until|remain\w*|up\s+to|at\s+least|exceed\w*|minimum|maximum|or|either|respectively|among\s+other\w*|such\s+as|for\s+example|e\.g\.|etc|each|per|annually|monthly|a\s+(?:year|month|week|day)|apiece|every|times|between|whichever|greater|lesser|additional|further|installments?|instalments?|increas\w*|decreas\w*|discount\w*|approximately|about|roughly|over|under|other|others|target\w*|overstated|understated|against|reduc\w*|offset\w*|deduct\w*|annual|one-time|recurring|yearly|(?:up|down)\s+from|versus|vs|compared)\b|\/|@|%\s+of\b/i;
+const NOT_PARTS =
+  /\b(?:includ\w+|excluding|of\s+which|less|net\s+of|minus|after|before|until|remain\w*|up\s+to|at\s+least|exceed\w*|minimum|maximum|or|either|respectively|among\s+other\w*|such\s+as|for\s+example|e\.g|etc|each|per|annually|monthly|a\s+(?:year|month|week|day)|apiece|every|times|between|whichever|greater|lesser|additional|further|installments?|instalments?|increas\w*|decreas\w*|discount\w*|approximately|about|roughly|over|under|other|others|target\w*|overstated|understated|against|reduc\w*|offset\w*|deduct\w*|annual|one-time|recurring|yearly|(?:up|down)\s+from|versus|vs|compared)\b|\/|@|%\s+of\b/i;
 // "comprising primarily"
 const PARTLY =
   /\b(?:primarily|mainly|largely|principally|mostly|notably|chiefly|approximately|about|roughly|in\s+part|partly|at\s+least|up\s+to|initially)\b/i;
 // words that promise the whole list, however far the figures are apart
 const ALL_OF_IT =
   /\b(?:consist|made\s+up|composed|comprised\s+of|sum\s+of|divided|split|broken|allocated|apportioned)/i;
+// "$200 million as of December 31, 2024, and $193 million as of March 31, 2025": the same thing on two days
+const TWO_DAYS = /\bas\s+(?:of|at)\s+([^,;]{3,25}(?:,\s*\d{4})?)[^]*\bas\s+(?:of|at)\s+(?!\1)/i;
+/** Whether the words between figures make them something else than the parts of a whole. */
+export const noParts = (words) => NOT_PARTS.test(words) || TWO_DAYS.test(words);
+// "(e.g., injections at $1,450,000 and monitoring at $180,000, totaling $2,300,000)" does not promise the whole list
+const EXAMPLES = /\b(?:e\.g\.|for\s+(?:example|instance)|such\s+as|includ(?:es?|ing)|among\s+other)[^()]*$/i;
 const LAST = /(?:,|\s)\s*(?:and|&|as\s+well\s+as)\s+(?:[^,;:]{0,60}\s)?$/i;
 const NOUN = /^\s*(?:additional\s+|authorized\s+)?([\p{L}-]+)/u;
 const THINGS =
   /^(?:shares|units|options|warrants|notes|votes|members|employees|people|persons|acres|hours|days|tons|seats|licen[cs]es|copies|rooms|apartments|pages|vehicles|parts|items)$/i;
 // "1,000 shares: 400 are held by Ann, 300 by Bob and 300 by Cem"
 const BARE = /^(?:are|is|by|to|for|go|goes|went|held|owned|belong|issued)$/i;
+/** "consisting of (a) wages of $1,290,000 in 2019 and $1,680,000 in 2020;": the list goes on with "(b)". */
+export const goesOn = (gap, sentence) => /(?:^|[\s(])(?:a|i|1)\)\s/i.test(gap) && /;\s*$/.test(sentence);
 const letters = 'bcdefghijklmnopqrstuvwxyz'.split('');
+const count = (text, sign) => text.split(sign).length - 1;
+/** How many brackets a piece of text opens and does not close. */
+const opened = (text) => count(text, '(') - count(text, ')');
 
 /** True when some of the figures give the total already, or when some of them are taken off the others. */
 function someOf(parts, total, exact) {
@@ -59,20 +69,25 @@ export function* wholeAndParts(file, files, tally) {
         const thing = whole.kind === 'number' ? noun(whole) : null;
         if (thing !== null && !THINGS.test(thing)) return null;
         const same = (x) => noun(x) === thing || (!x.unit && BARE.test(noun(x)));
-        const parts = list.filter((x) => x.kind === whole.kind);
+        // "$462,500 for one claim (disputed at $3,200,000) and ...": what a bracket says about a part is no part
+        if (list.length > 60) return null;
+        const parts = list.filter((x) => x.kind === whole.kind && opened(text(list[0].end, x.start)) <= 0);
         // "16,000,000 shares: 14,200,000 shares and 820,000 options"
         if (thing !== null && !parts.every(same)) return null;
         if (!oneCurrency([whole, ...parts])) return null;
         if (parts.length < 2 || parts.length > 12 || parts.some((x) => x.value >= whole.value * 1.5)) return null;
         // the par value of a share is none of its parts
         const plain = thing === null ? words : words.replace(/[^,;]{0,40}\bper\s+share\b/gi, '');
-        return NOT_PARTS.test(plain) || COMPOSED.test(plain) || !LAST.test(text(parts.at(-2).end, parts.at(-1).start))
+        return noParts(plain) || COMPOSED.test(plain) || !LAST.test(text(parts.at(-2).end, parts.at(-1).start))
           ? null
           : parts;
       };
       const judge = function* (whole, parts, most) {
         const total = parts.reduce((v, x) => v + x.value, 0);
-        if (apart(total, whole.value, most)) return;
+        // "expenses of $8,420,000: (a) wages of $1,290,000 and $2,470,000 (totaling $3,760,000); (b) ...": that is
+        // their total
+        const own = q.some((y) => y !== whole && !parts.includes(y) && y.kind === whole.kind && near(y.value, total));
+        if (own || apart(total, whole.value, most)) return;
         const formula = parts.map((_, i) => letters[i]).join('+');
         const named = Object.fromEntries(parts.map((x, i) => [letters[i], x]));
         const fits = near(calculate(formula, named), whole.value);
@@ -88,7 +103,8 @@ export function* wholeAndParts(file, files, tally) {
           const made = COMPOSED.exec(gap);
           if (made && gap.length < 110 && !/[;:()]|\.\s/.test(gap.slice(0, made.index).replace(/^\s*\([^()]*\)/, ''))) {
             const parts = listOf(q.slice(i + 1), x, text(next.start, to));
-            if (parts && !PARTLY.test(gap)) yield* judge(x, parts, ALL_OF_IT.test(made[0]) ? Infinity : 2);
+            if (parts && !PARTLY.test(gap) && !goesOn(gap, text(from, to)))
+              yield* judge(x, parts, ALL_OF_IT.test(made[0]) ? Infinity : 2);
             continue;
           }
           if (OPENS.test(gap)) {
@@ -111,6 +127,7 @@ export function* wholeAndParts(file, files, tally) {
         )
           continue;
         const list = q.slice(0, i);
+        if (EXAMPLES.test(text(from, list[0].start))) continue;
         const parts = listOf(
           list,
           x,
@@ -132,7 +149,7 @@ export function* wholeAndParts(file, files, tally) {
 const OWNS =
   '(?:owns?|holds?|has|have|gets?|receives?|retains?|keeps?|(?:is|are) entitled to|(?:will|shall) (?:own|hold|receive|get|have|retain|keep))(?: (?:the remaining|another|a further))? ';
 const OWNER = "(?:(?!(?:and|while|whereas|of)\\b)[\\p{L}'\u2019.&-]+ ){1,6}";
-const FIRST_OWNER = new RegExp(`(?:^|[,;:] | that )${OWNER}${OWNS}$`, 'iu');
+const FIRST_OWNER = new RegExp(`(?:^|[,;:] ["\u201c]?| that )${OWNER}${OWNS}$`, 'iu');
 const NEXT_OWNER = new RegExp(
   `^(?: of (?<whole>(?:(?!(?:and|while|whereas)\\b)[\\p{L}'\u2019-]+ ?){1,5}?))?(?:,|;)?(?: (?:and|while|whereas))? ${OWNER}${OWNS}$`,
   'iu'

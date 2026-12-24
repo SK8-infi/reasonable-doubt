@@ -1,7 +1,7 @@
 // Arithmetic that a text writes out itself: "$1,360,000 + $940,000 = $2,300,000", "$2,300,000 ($1,360,000 + $940,000)",
 // "24 months x $5,000, for a total of $120,000". The kernel uses this file. It reports a working as wrong only when it
 // could read all of it and no harmless reading explains the difference.
-import { quantities, show, upTo } from './quantity.js';
+import { quantities, show, upTo, asides } from './quantity.js';
 
 const EQUALS =
   '=|\\u2248|(?:,\\s*)?\\b(?:which\\s+)?(?:equals|totals|totall?ing|is\\s+equal\\s+to)\\b|(?:,\\s*)?\\bfor\\s+an?\\s+(?:grand\\s+)?(?:total|aggregate)\\s+of\\b';
@@ -75,7 +75,8 @@ const isYear = (q) => q.kind === 'number' && q.value >= 1900 && q.value <= 2100 
 
 /** Figures as arithmetic uses them. A minus before a figure is read as a sign, and "5,500 x" is a number and a sign. */
 function figures(text) {
-  return quantities(text, { table: true }).filter((q) => q.kind !== 'date').map((q) => {
+  const aside = asides(text);
+  return quantities(text, { table: true }).filter((q) => q.kind !== 'date' && !aside(q.start)).map((q) => {
     const code =
       q.kind === 'money' &&
       (
