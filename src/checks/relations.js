@@ -1,8 +1,8 @@
 // Figures that a sentence explains by its other figures, and shares of an amount that the paper names elsewhere.
-import { quantities, show } from '../quantity.js';
+import { figuresOf, show } from '../quantity.js';
 import { excerpt } from '../excerpt.js';
 import { amounts } from '../amounts.js';
-import { sentences, figuresOf, near, apart, sum } from './passage.js';
+import { sentences, near, apart, sum } from './passage.js';
 import { relations } from './forms.js';
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
@@ -72,8 +72,7 @@ export function* sharesOfNamed(file, files, tally) {
           if (r.loose || apart(r.value, r.stated.value, 2)) continue;
           // a share of another amount of the paper: perhaps the name stands for that one here
           const amount = r.parts.b ? r.stated.value / r.parts.b.value : 2 * r.stated.value;
-          all ??= file.blocks.flatMap((y) =>
-            quantities(y.text, { table: !!y.cells }).filter((q) => q.kind === 'money').map((q) => q.value));
+          all ??= file.blocks.flatMap((y) => figuresOf(y).filter((q) => q.kind === 'money').map((q) => q.value));
           const back = (q) =>
             q.start > m.index
               ? { ...q, start: q.start + from + m[0].length - raw.length }

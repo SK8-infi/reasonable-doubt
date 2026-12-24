@@ -2,7 +2,7 @@
 //
 // Only in a text of a few sentences. In a long paper the same words often name two things, two loans or two licences:
 // over 1,749 sets of papers this check found sixteen such pairs, and not one was a mistake.
-import { quantities, readQuantity } from '../quantity.js';
+import { quantities, figuresOf, readQuantity } from '../quantity.js';
 import { WORDS } from '../words.js';
 import { excerpt } from '../excerpt.js';
 import { sentences } from './passage.js';
@@ -27,7 +27,7 @@ const EXPLAINED =
 /** The plain statements of a text: a name, its figure and its place. */
 function* statements(file) {
   for (const b of file.blocks) {
-    const all = quantities(b.text);
+    const all = [...figuresOf(b)];
     for (const m of b.text.matchAll(new RegExp(`\\b(?:${WORDS})(?=\\s+(day|week|month|year)s?\\b)`, 'gi'))) {
       const q = readQuantity(m[0]);
       if (q) all.push({ ...q, start: m.index, end: m.index + m[0].length, unit: m[1].toLowerCase() });

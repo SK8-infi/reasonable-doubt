@@ -186,6 +186,13 @@ export function quantities(text, { table = false } = {}) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+const read = new WeakMap();
+/** The figures of one passage of a file. Many checks ask for them, so they are read once. */
+export function figuresOf(block) {
+  if (!read.has(block)) read.set(block, quantities(block.text, { table: !!block.cells }));
+  return read.get(block);
+}
+
 /**
  * Reads one figure that is given on its own, such as "$1.2 million", "thirty" or "3 March 2024". Used by the checker.
  */

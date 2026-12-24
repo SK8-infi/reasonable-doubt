@@ -1,8 +1,9 @@
-// Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers. Shares,
-// rates and changes are read in relations.js, wholes and their parts in parts.js.
+// Arithmetic in sentences: working that is written out, rent by the year and by the month, prices times numbers.
+// Shares, rates and changes are read in relations.js, wholes and their parts in parts.js.
 import { equations } from '../equation.js';
 import { excerpt } from '../excerpt.js';
-import { sentences, figuresOf, calculate, near, sum } from './passage.js';
+import { figuresOf } from '../quantity.js';
+import { sentences, calculate, near, sum } from './passage.js';
 import { slipped } from './table/read.js';
 
 /** "$2,560,000 ($1,360,000 + $940,000)": the page's own working does not give the page's own result. */

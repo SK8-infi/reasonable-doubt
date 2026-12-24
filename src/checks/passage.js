@@ -16,13 +16,6 @@ export function sentences(t) {
   return out;
 }
 
-const read = new WeakMap();
-/** The figures of a passage. Several checks need them, so they are read once. */
-export function figuresOf(b) {
-  if (!read.has(b)) read.set(b, quantities(b.text));
-  return read.get(b);
-}
-
 export const near = (x, y) => Math.abs(x - y) <= 0.0035 * Math.abs(y);
 /** "$26,800,000" stands for $26,771,800 when the text rounds. */
 export const rounded = (x, y) => {

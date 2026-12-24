@@ -9,23 +9,39 @@ const D = DATE.source.replace(/\(\?<\w+>/g, '(?:');
 const WORD = "\\p{L}[\\p{L}\\d\\u2019'/&-]*";
 const NAME = `${WORD}(?:\\s+(?:(?:of|for)\\s+(?:the\\s+)?)?${WORD}){0,4}?`;
 const DAY = `(?:(?:${WEEKDAYS.join('|')}),?\\s+(?:the\\s+)?)?(?<date>${D})`;
+const QUOTED = /["\u201c]/;
+const YEAR = /\d{4}/;
+const ON_WEEKDAY = new RegExp(`\\son\\s+(?:${WEEKDAYS.join('|')})`);
 const PUT =
   '(?:is|was|shall\\s+be|will\\s+be|takes\\s+place|took\\s+place|will\\s+take\\s+place|occurs|occurred|falls|fell)';
 const PLANNED =
   '(?:(?:scheduled|set|planned|expected|due|fixed)\\s+(?:for|to\\s+(?:be|take\\s+place|occur)\\s+on)\\s+|on\\s+)?';
+// each with what a text must have before it is worth looking
 const GIVEN = [
   // "Closing Date" means March 31, 2026
-  `["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|${PUT}|:)\\s*(?:the\\s+date\\s+(?:of\\s+)?)?${PLANNED}${DAY}`,
+  [
+    QUOTED,
+    `["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|${PUT}|:)\\s*(?:the\\s+date\\s+(?:of\\s+)?)?${PLANNED}${DAY}`
+  ],
   // as of March 15, 2022 (the "Effective Date")
-  `(?<date>${D})\\s*,?\\s*\\((?:(?:hereinafter|herein)\\s+)?(?:(?:referred\\s+to\\s+as|called)\\s+)?(?:the\\s+|such\\s+date,?\\s+the\\s+|this\\s+)?["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)`,
+  [
+    QUOTED,
+    `(?<date>${D})\\s*,?\\s*\\((?:(?:hereinafter|herein)\\s+)?(?:(?:referred\\s+to\\s+as|called)\\s+)?(?:the\\s+|such\\s+date,?\\s+the\\s+|this\\s+)?["\\u201c](?<name>${NAME})["\\u201d]\\s*\\)`
+  ],
   // Petition Date: March 14, 2025
-  `(?:^|[|\\n.;]\\s*)[*_\\s\\u2022-]*(?<name>${NAME})[*_\\s]*[:|][*_\\s]*${DAY}(?=[*_\\s]*(?:$|[|\\n.;,(]))`,
+  [YEAR, `(?:^|[|\\n.;]\\s*)[*_\\s\\u2022-]*(?<name>${NAME})[*_\\s]*[:|][*_\\s]*${DAY}(?=[*_\\s]*(?:$|[|\\n.;,(]))`],
   // The closing is on March 31, 2026
-  `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur|[Tt]heir|[Ii]ts)\\s+)(?<name>${NAME})\\s+${PUT}\\s+${PLANNED}${DAY}`,
+  [
+    YEAR,
+    `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur|[Tt]heir|[Ii]ts)\\s+)(?<name>${NAME})\\s+${PUT}\\s+${PLANNED}${DAY}`
+  ],
   // The meeting is on Monday
-  `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur)\\s+)(?<name>${NAME})\\s+${PUT}\\s+on\\s+(?<date>${WEEKDAYS.join('|')})(?=\\s*(?:[.;!]|$|,(?!\\s*(?:the\\s+)?(?:\\d|\\p{Lu}))))`
-].map((s) => new RegExp(s, 'gu'));
-const OF_DATE = GIVEN[1];
+  [
+    ON_WEEKDAY,
+    `(?:^|[.!?;:]\\s+|\\n|\\b(?:[Tt]he|[Oo]ur)\\s+)(?<name>${NAME})\\s+${PUT}\\s+on\\s+(?<date>${WEEKDAYS.join('|')})(?=\\s*(?:[.;!]|$|,(?!\\s*(?:the\\s+)?(?:\\d|\\p{Lu}))))`
+  ]
+].map(([needs, s]) => ({ needs, re: new RegExp(s, 'gu') }));
+const OF_DATE = GIVEN[1].re;
 const DAY_NAME =
   /\b(?:date|day|time|closing|deadline|commencement|expir\w*|terminat\w*|maturity|execution|signing|anniversary|launch|start|end|completion|cod|petition|default|cut-?off|hearing|meeting|filing)\b/i;
 // words that name no event
@@ -41,7 +57,8 @@ export const nameOf = (s) =>
 /** The days that a text gives a name, as { name, date, start, end }. */
 export function namesIn(text) {
   const out = [];
-  for (const re of GIVEN)
+  for (const { needs, re } of GIVEN) {
+    if (!needs.test(text)) continue;
     for (const m of text.matchAll(re)) {
       const name = nameOf(m.groups.name);
       if (name.length < 4 || NOT_A_NAME.test(name)) continue;
@@ -55,6 +72,7 @@ export function namesIn(text) {
         end: at + m.groups.date.length
       });
     }
+  }
   return out;
 }
 

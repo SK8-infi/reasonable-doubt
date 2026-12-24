@@ -102,10 +102,10 @@ IRYS's product has become much better at this: its published run had raised 5 of
 | | A real one |
 |---|---|
 | Words against digits | "not to exceed the sum of One Hundred Twenty Dollars ($120,000,000.00)", [a bank loan, 2013](https://www.sec.gov/Archives/edgar/data/1496454/000119312513342110/d586271dex108.htm) |
-| Deadlines that were counted wrongly | "at least three business days before", from Friday to Monday |
+| Deadlines that were counted wrongly, also from a day that is named elsewhere | "at least three business days before", from Friday to Monday |
 | Dates that no calendar has, wrong weekdays | "ending on November 31, 2008", [an office lease, 2006](https://www.sec.gov/Archives/edgar/data/1100969/000119312508056539/dex101.htm) |
 | Totals, columns and table rules | Seven insurance premiums add up to $7,700,000. A declaration under penalty of perjury says "exactly $7,200,000" |
-| Sums in a sentence | "Equity $685M + Net Debt $67M = $740M" |
+| Sums, shares, payments and changes in a sentence | "Equity $685M + Net Debt $67M = $740M" |
 | Terms that do not fit their dates | five years from 1 July 2023, ending on 30 June 2027 |
 | References to sections that are not there | in 1 of 136 contracts filed with the SEC |
 | Terms defined twice, names spelled two ways, blanks, attachments that are missing | |
@@ -141,7 +141,7 @@ So expect a false alarm now and then. The [known ones](research/NOTES.md#known-f
 
 The check of a draft is strict. In 37 memos of a live product that it had not seen, it never said "raised" when the memo had not raised the error. Nine times it said "repeated" or "silent" although the memo had raised it in other words. So read "repeated" as a reason to look.
 
-The tested engine is kept in [`research/frozen-v4`](research/frozen-v4). The one in `src/` has [a few repairs](research/after-v4.md) since. Over all 1,749 tasks they change one find and add one. `npm run seal` compares the two.
+The tested engine is kept in [`research/frozen-v4`](research/frozen-v4). The one in `src/` has [a few repairs](research/after-v4.md) since, and it [reads more kinds of sentence](research/after-v4.md#sentences-in-plain-words-24-december-2026). Over all 1,749 tasks it finds 18 contradictions more, corrects one and loses none. `npm run seal` compares the two.
 
 ## Use it
 

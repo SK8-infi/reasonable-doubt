@@ -1,7 +1,8 @@
 // A whole and its parts, in words instead of signs: "$500,000, consisting of $300,000 in cash and $150,000 in shares",
 // "Ann owns 60% and Bob owns 50% of the company".
 import { excerpt } from '../excerpt.js';
-import { sentences, skeleton, figuresOf, calculate, near, apart, oneCurrency, sum } from './passage.js';
+import { figuresOf } from '../quantity.js';
+import { sentences, skeleton, calculate, near, apart, oneCurrency, sum } from './passage.js';
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
 const COMPOSED =

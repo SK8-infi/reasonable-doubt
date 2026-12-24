@@ -1,7 +1,6 @@
 // Runs every check, passes each proposed doubt through the kernel, and ranks what survives.
 import { verify } from './kernel.js';
-import { quantities } from './quantity.js';
-import { figuresOf } from './checks/passage.js';
+import { quantities, figuresOf } from './quantity.js';
 import { wordsAgainstDigits, impossibleRanges } from './checks/figures.js';
 import { tableArithmetic } from './checks/tables.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
@@ -60,7 +59,7 @@ export function examine(files, { draft } = {}) {
   const raw = [];
   for (const f of files) {
     tally.passages += f.blocks.length;
-    for (const b of f.blocks) tally.figures += (b.cells ? quantities(b.text, { table: true }) : figuresOf(b)).length;
+    for (const b of f.blocks) tally.figures += figuresOf(b).length;
     for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
   }
   raw.push(...legalForms(files), ...spellings(files));

@@ -6,7 +6,7 @@ Written on 23 December 2026. The rules of each round are in [`PROTOCOL.md`](PROT
 
 ## In short
 
-- Four engines were frozen, one after the other, and each was tested on papers nobody had opened. The last one is `frozen-v4`. The engine in `src/` is v4 with the small repairs listed in [`after-v4.md`](after-v4.md). They change one find in all 1,749 tasks.
+- Four engines were frozen, one after the other, and each was tested on papers nobody had opened. The last one is `frozen-v4`. The engine in `src/` is v4 with the repairs and the new checks listed in [`after-v4.md`](after-v4.md). They correct one find in all 1,749 tasks and add 18. No share on this page uses them.
 - In the source papers of Harvey's legal benchmark, 29 of 40 randomly drawn finds were real contradictions (72%, range 57 to 84). Of the finds marked strong, it was 25 of 29 (86%, range 69 to 95).
 - The four rounds gave **143 real contradictions in 134 tasks**. In its published results for the same tasks, IRYS's agent **raised 15 of them (10%), repeated 97 as settled fact (68%) and passed over 31 (22%)**.
 - For 22 of the 143, the benchmark's own answer key relies on the contradicted figure. That is 37 grading criteria. The agent passed all 37.
@@ -272,6 +272,7 @@ These were found while building or while looking at single tasks. They are true,
 - **The settlement with the SEC** (`corporate-governance/draft-markup-of-proposed-settlement-agreement`). Nine hospitals add up to $22,200,000, the subtotal says $24,200,000. The agent's counter-offer is built on the higher figure and comes out $1,160,000 too high. Criterion C-004 demands the $24.2 million.
 - **Three business days** (`contracts/corporate-ma/merger-agreement-playbook-escalation`). An e-mail counts three business days from Friday, 11 July 2025 to Monday, 14 July. The memo confirms it "exactly", criterion C-041 repeats the count, and the judge passes it. No way of counting gives three.
 - **A cutoff date** (`capital-markets/draft-comfort-letter-request`). "June 6, 2025 (being three business days prior to the expected pricing date)", which is Monday, 9 June. Criterion C-022 asks for it.
+- **Seventeen more**, in 14 tasks, came with [the checks of 24 December](after-v4.md#sentences-in-plain-words-24-december-2026).
 
 ## The other count: which tasks fail
 

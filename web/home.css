@@ -132,6 +132,7 @@
 .slip p { margin-top: .45rem; color: #4e5c55; font-size: 1rem; line-height: 1.5; }
 .slip .from { font-size: .92rem; }
 .slip a { color: inherit; }
+.slip .link { text-align: left; }
 .slip .row {
   display: flex;
   align-items: center;
