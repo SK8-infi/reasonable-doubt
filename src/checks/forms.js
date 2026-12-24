@@ -236,6 +236,12 @@ const UNRELATED = {
   'a longer product': ({ name, before }) =>
     /^(?:line|price-at)$/.test(name) &&
     />[^<>]{0,20}(?:[x\u00d7*/+\u00f7-]|times|by) ?$/i.test(before),
+  // "3 chairs at $120 and 2 chairs at $300 = $960"
+  'several prices and one amount': ({ name, before }) =>
+    /^(?:line|price)/.test(name) &&
+    /(?:\bat|@|x|\u00d7|\*|for) ?<\$\d+>(?: ?(?:each|apiece|ea\.?|(?:per |an |a |\/ ?)[\w-]+))?(?: [\w-]+){0,3}? ?(?:,|;|&|\band\b|\bplus\b|\+)[^<>]{0,30}$/i.test(
+      before
+    ),
   // "about 12 hours at $250: $3,200"
   'nobody counted': ({ name, before }) =>
     /^(?:line|price|price-at|rate)$/.test(name) &&
@@ -308,6 +314,9 @@ function judge(r) {
     })
   );
   const value = evaluate(formula, each(exact)).lo;
+  // "$425,000 represents 0.23% of the price" describes, and the percentage is rounded. "18% of $85,000 is $15,500"
+  // computes: in 23,000 papers no such percentage was a rounded one. The doubt names this as its premise.
+  const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
   const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);
   const others = figures.filter((q) => ![x, y, z].includes(q));
@@ -337,8 +346,12 @@ function judge(r) {
   const loose =
     LOOSE.test(words.slice(Math.max(0, at - 60), at + said.length + 40)) ||
     (up && YEARLY.test(said + after.slice(0, 40))) ||
-    ((name === 'line' || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) && apart(value, x.value, 2));
-  return { name, stated: x, formula, parts, whole, ok, loose, value };
+    // "12 x $250 $10,000": nothing says that the last figure is the amount of the others
+    (
+      ((name === 'line' && !/[:=]/.test(said)) || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) &&
+      apart(value, x.value, 2)
+    );
+  return { name, stated: x, formula, parts, whole, ok, loose, strict, value };
 }
 
 /**
@@ -375,7 +388,12 @@ export function relations(text, face = false) {
         after: words.slice(m.index + m[0].length)
       };
       if (Object.values(UNRELATED).some((reason) => reason(r))) continue;
-      out.push({ ...judge(r), premise, title: title?.(y && inDigits(y), z.raw.trim(), formula) });
+      const found = judge(r);
+      out.push({
+        ...found,
+        premise: found.strict && !/rounded/.test(premise) ? 'The percentage is exact and not rounded.' : premise,
+        title: title?.(y && inDigits(y), z.raw.trim(), formula)
+      });
     }
   return out;
 }

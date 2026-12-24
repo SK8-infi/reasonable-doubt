@@ -94,7 +94,7 @@ const CLOSING =
 const OPENING =
   /\b(?:opening|beginning|starting|initial)\b|\b(?:had|began|started)\s+(?:(?:with|at|off|only|about|exactly)\s+){0,2}[$\u20ac\u00a3\u20b9]?\d/i;
 const EQUALS = new RegExp(
-  `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing|after\\s+(?:an?|the|this|that)\\s+[^.;]{0,24}?\\b(?:discount|rebate|reduction|deduction)\\b,?(?:\\s+${W}){1,4}?\\s+(?:is|are|was|costs?|pays?))(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
+  `(?:^|[\\s,;:(\u2014\u2013-])(?:or|i\\.e\\.,?|(?:which|this|it|that)(?:\\s+(?:is|was|makes|equals|means|gives|comes\\s+to|amounts\\s+to|costs|represents)|['\u2019]s)|makes|making|giving|gives|equal(?:s|l?ing)|equal\\s+to|=|com(?:es|ing)\\s+(?:out\\s+)?to|amount(?:s|ing)\\s+to|works?\\s+out\\s+(?:to|at)|adds?\\s+up\\s+to|yields?|raising|earning|spending|costing|(?:after\\s+an?|(?:discount|rebate|reduction|deduction)\\b[^;]{0,40}?\\bafter\\s+(?:the|this|that))\\s+[^.;]{0,24}?\\b(?:discount|rebate|reduction|deduction)\\b,?(?:\\s+${W}){1,4}?\\s+(?:is|are|was|costs?|pays?))(?:\\s*,)?(?:\\s+(?:increase|raise|rise|decrease|drop|discount|deposit|payment|fee|cost|price|bonus|tip|tax))?${LINK}`,
   'iu'
 );
 const TAKES = new RegExp(

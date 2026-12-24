@@ -1,8 +1,8 @@
 // A list such as "Rent: $2,000", line by line, is a table without lines around it. This file reads such lists and hands
 // them to the checks of tables, which know when a total may differ from its lines.
 import { quantities, show } from '../quantity.js';
-import { entry } from '../entry.js';
-import { readTable, proposal, meets, plainHeading, TOTAL, COUNT, PRICE, AMOUNT } from './table/read.js';
+import { entry, heads } from '../entry.js';
+import { readTable, proposal, meets, times, plainHeading, TOTAL, COUNT, PRICE, AMOUNT } from './table/read.js';
 import { totals } from './table/totals.js';
 import { rates } from './table/rates.js';
 import { LONGEST, brief, known, near, remember } from './passage.js';
@@ -47,9 +47,8 @@ export function* listsOf(file) {
       from += line.length + 1;
       if (!line.trim()) continue;
       const is = entry(line);
-      const heads = !is && !/\d/.test(line) && line.length <= 80 && !/[.!?;,]\s*$/.test(line);
-      if (is || (heads && rows.length)) rows.push(row(block, start, line, is));
-      else if (!heads) yield* close();
+      if (is || (heads(line) && rows.length)) rows.push(row(block, start, line, is));
+      else if (!heads(line)) yield* close();
     }
   }
   yield* close();
@@ -144,15 +143,18 @@ function* product(t) {
     if (!COUNT.test(names[count]) || !PRICE.test(names[price]) || !AMOUNT.test(names[r])) continue;
     const [n, p, a] = [count, price, r].map((i) => t.grid[i][1]);
     if (n.kind !== 'number' || p.kind !== a.kind || p.kind === 'percent' || !a.value) continue;
-    const x = { lo: n.lo * p.lo, hi: n.hi * p.hi, value: n.value * p.value };
+    const x = times(n, p);
     const gap = Math.abs(x.value - a.value);
+    const share = gap / Math.abs(a.value);
     t.tally.sums++;
-    if (meets(x, a) || gap < 0.001 * a.value || gap > 0.9 * a.value) continue;
-    // a discount, a tax or a fee
+    if (meets(x, a) || share < 0.001 || share > 0.9) continue;
+    // a discount, a tax or a fee, but not "200 sites"
     const changed = (q) =>
       q.kind === 'percent'
         ? [x.value * (1 - q.value), x.value * (1 + q.value)]
-        : [x.value - q.value, x.value + q.value];
+        : q.kind === a.kind
+          ? [x.value - q.value, x.value + q.value]
+          : [];
     if (beside(t.file, t.rows).some((q) => changed(q).some((v) => near(v, a.value)))) continue;
     yield {
       r,

@@ -183,16 +183,13 @@ const RULES = {
       return fail('the figures add up once "million" is read with all of them');
     const points = Object.fromEntries(Object.entries(q).map(([n, v]) => [n, { lo: v.value, hi: v.value }]));
     const exact = evaluate(p.formula, points).lo;
+    const written = (v) => v.value < 0 && !/^[-(]/.test(v.raw) ? `(${v.raw.trim()})` : v.raw.trim();
     const words = p.formula.replace(/(?<=[^\s(])([-+*/])(?=[^\s)])/g, ' $1 ').replace(/ \* /g, ' \u00d7 ').replace(
-      /[a-z]\d*/g,
-      // "12 x" is a number with the sign of what follows
-      (n) =>
-        q[n].value < 0 && !/^[-(]/.test(q[n].raw)
-          ? `(${q[n].raw.trim()})`
-          : q[n].raw.trim().replace(/\s?[x\u00d7]$/, '')
+      /[a-z]\d*/g, // "12 x" is a number with the sign of what follows
+      (n) => written(q[n]).replace(/\s?[x\u00d7]$/, '')
     );
     const sum = /^[a-z]\d*(?:\+[a-z]\d*)*$/.test(p.formula) ? shortened(words) : words;
-    return pass(`${sum} = ${show(exact, x.kind, x.raw)}, not ${x.raw.trim()}`);
+    return pass(`${sum} = ${show(exact, x.kind, x.raw)}, not ${written(x)}`);
   },
   // Arithmetic the text writes out itself. The passage is read again here, and the equation has to be in it and has to
   // fail.

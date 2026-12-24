@@ -16,10 +16,14 @@ const AMOUNT = new RegExp(
 );
 // also "2024" and "Q3 2024", for the lines of a list of years
 const NAME = /\p{L}{2}|^(?=.)(?:(?:Q[1-4]|H[12]),?\s*)?(?:(?:19|20)\d\d)?$/iu;
-const NOTE = /[*_]*\s*\([^()]*\)$/;
+// "$300 (two trips)", while "($300)" is the amount itself
+const NOTE = /(?<=[^*_\s])[*_]*\s*\([^()]*\)$/;
 // "The rent is $2,000" and "Payment of $2,000" are no names
 const OPEN =
   /\b(?:is|are|was|were|be|been|has|have|had|will|shall|must|may|can|paid|pays?|costs?|and|or|of|to|than|by|in|on|at|for|from|with|about|approximately|the|an?|per|over|under|up|plus|minus|only|exceeds?|exceeding|equals?|totals?|totaling|least|most|another|additional)$/i;
+
+/** Whether a line may be a heading among such lines: short, without a figure, and no sentence. */
+export const heads = (line) => !!line.trim() && line.length <= 80 && !/\d|[.!?;,]\s*$/.test(line);
 
 /** The name and the amount of a line, with the mark before it and the note in brackets behind it, or null. */
 export function entry(line) {

@@ -1,5 +1,5 @@
 import { tidy } from './xml.js';
-import { entry } from '../entry.js';
+import { entry, heads } from '../entry.js';
 
 const LISTY =
   /^\s*(?:[-*•·]\s|[*_]*[([]?(?:\d{1,3}(?:\.\d{1,3})*|[a-zA-Z]|[ivxlc]{1,5})[)\].][*_]*\s|#{1,6}\s|(?:section|article|clause|schedule|exhibit)\s+[\dIVXLC]+)/i;
@@ -117,7 +117,8 @@ export function text(source) {
   };
   // "Rent: $2,000" in a row of such lines is a line of its own, and not a part of a wrapped sentence
   const amounts = lines.map((l) => /\d/.test(l) && !!entry(l));
-  const listed = (i) => amounts[i] && (amounts[i - 1] || amounts[i + 1]);
+  const between = (i) => !amounts[i] && amounts[i - 1] && amounts[i + 1] && heads(lines[i]);
+  const listed = (i) => amounts[i] ? amounts[i - 1] || amounts[i + 1] || between(i - 1) || between(i + 1) : between(i);
   lines.forEach((l, i) => {
     if (PAGE.test(l)) return;
     if (i && depth[i] !== depth[i - 1]) flush();

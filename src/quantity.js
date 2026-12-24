@@ -45,8 +45,9 @@ const LATER = new RegExp(
 const EARLIER = new RegExp(`(?<n>\\d[\\d.,]*)\\s?${WORD},?\\s+(?<link>and|or|to)\\s+$`, 'i');
 const SYMBOL = new RegExp(`${SIGN}$`, 'i');
 const FALLING = /\b(?:from|fell|fall\w*|decreas\w*|drop\w*|declin\w*|reduc\w*|cut|lower\w*|down)\b[^.;]*$/i;
-// "Power - $450" is a name and its amount, "- $450" alone is less than nothing
-const BEHIND_A_NAME = /[\p{L})*_"\u201d]\s+$/u;
+// "Power - $450" is a name and its amount, "- $450" alone and "is - $450" are less than nothing
+const BEHIND_A_NAME =
+  /(?:[)*_"\u201d]|(?<!\p{L})(?!(?:is|are|was|were|be|of|to|at|by|from|equals|than|and|or)\s)\p{L}+)\s+$/iu;
 // Figures that name a place rather than an amount: "Section 5.3", "Form 10-K", "No. 4".
 const NAMES_A_PLACE =
   /(?:sections?|§+|articles?|clauses?|paragraphs?|paras?|exhibits?|schedules?|items?|parts?|nos?\.?|numbers?|rules?|forms?|chapters?|titles?|pages?|pp?\.|annex(?:es)?|appendix|tabs?|lines?|notes?|steps?|phases?|versions?|v\.|ein|suite|floor|tel|fax|id|zip|docket|case|file|invoice|#|u\.s\.c\.?|c\.f\.r\.?|f\.\d?d?|cir\.|stat\.|reg\.|[a-z]\.\s?(?:2d|3d|4th)|asc|ifrs|ias|lot|unit|apt\.?|box)\s*[§#:.]?\s*$/i;
@@ -166,16 +167,22 @@ function readNumber(m, text, table) {
   else if (x in SCALE && !(x === 'm' && !g.cur && !/M$/.test(written))) factor = SCALE[x];
   const half = (10 ** -places * factor) / 2;
   const end = m.index + m[0].length;
-  // "($750,000)" is a loss in a table, but in a sentence it only repeats the words before it.
+  // "($750,000)" is a loss in a table and in the line "Returns: ($750,000)", but in a sentence it only repeats the
+  // words before it.
   const minus =
     (g.neg === '-' && !(/^-\s/.test(m[0]) && BEHIND_A_NAME.test(text.slice(Math.max(0, m.index - 12), m.index)))) ||
     g.neg === '\u2212' ||
     (g.neg === '\u2013' && g.cur && opensCell(text, m.index)) ||
     (
-      table &&
       g.neg === '(' &&
       text[end] === ')' &&
-      (kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end))))
+      (
+        table
+          ? kind === 'money' || /[.,]/.test(raw) || (opensCell(text, m.index) && /^\)\s*(?:\||$)/.test(text.slice(end)))
+          : g.cur &&
+              /[\p{L})%][*_"\u201d]*:\s?$/u.test(text.slice(Math.max(0, m.index - 8), m.index)) &&
+              /^\)\s*(?:\n|$)/.test(text.slice(end, end + 40))
+      )
     );
   const v = (minus ? -1 : 1) * Number(raw.replace(/,/g, '')) * factor;
   return { value: v, lo: v - half, hi: v + half, kind, ...(factor > 1 && { scale: factor }) };

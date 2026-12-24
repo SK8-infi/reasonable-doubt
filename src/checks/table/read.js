@@ -38,6 +38,11 @@ export const NOTHING = /^[\s\u2010-\u2015-]*$|^(?:n\/?a|nil|none|0)$/i;
 export const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
 export const letter = (i) => (i < 26 ? 'abcdefghijklmnopqrstuvwxyz'[i] : `a${i}`);
 export const meets = (a, b) => a.lo <= b.hi + 1e-9 * Math.abs(b.hi) && b.lo <= a.hi + 1e-9 * Math.abs(a.hi);
+/** The product of two figures, with the room that their rounding leaves. */
+export const times = (a, b) => {
+  const ends = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
+  return { value: a.value * b.value, lo: Math.min(...ends), hi: Math.max(...ends) };
+};
 export const add = (list) =>
   list.reduce((s, x) => ({ lo: s.lo + x.lo, hi: s.hi + x.hi, value: s.value + x.value }), { lo: 0, hi: 0, value: 0 });
 const unitOf = (v) => {

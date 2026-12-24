@@ -3,7 +3,7 @@
 import { quantities, show } from '../../quantity.js';
 import { range, letter, meets, add, said, proposal, TOTAL } from './read.js';
 
-const ADDED =
+export const ADDED =
   /\b(?:(?:sales|service|value[-\s]added|excise|luxury|state|city|local|provincial)\s+tax|tax|vat|gst|[csi]gst|utgst|hst|pst|qst|cess|service\s+charge|surcharge|tip|gratuity|mark-?up|contingency)\b/i;
 const TAKEN = /\b(?:discount|rebate|tds|withh\w+|retention|retainage)\b/i;
 // a rate that needs more than its amount, or that is a share of something else
@@ -71,7 +71,9 @@ export function rates(t, done, alone = false) {
       const list = above.filter((r) => r > from && !TOTAL.test(t.label(r, c)));
       // the amount right above, or all the lines above it
       const bases = [[last], ...(TOTAL.test(t.label(last, c)) || list.length < 2 ? [] : [list])];
-      const sign = (x) => (x.off ? -1 : 1);
+      // in a credit note every amount is less than nothing
+      const way = at(last).value < 0 && (short || at(end).value < 0) ? -1 : 1;
+      const sign = (x) => (x.off ? -way : way);
       const signed = lines.map((x) => ({ ...at(x.r), ...bounds(x.q, sign(x)) }));
       const everything = [...above, ...lines.map((x) => x.r)].map((r) => Math.abs(at(r).value));
 
@@ -90,10 +92,10 @@ export function rates(t, done, alone = false) {
             t.tally.sums++;
             continue;
           }
-          const gap = base.value * x.value - size;
+          const due = Math.abs(base.value * x.value);
+          const gap = due - size;
           if (Math.abs(gap) < 0.005 * size || Math.abs(gap) > 0.6 * size || done.has(`${x.r},${c}`)) continue;
           // "₹241.7M (₹238.2M)": the row gives the right amount as well
-          const due = Math.abs(base.value * x.value);
           if (figures(x.r).some((q) => Math.abs(Math.abs(q.value) - due) <= Math.max(unit, q.hi - q.lo))) continue;
           // a tax on some of the lines only, on a figure that stands elsewhere, or on a price that contains it
           const others = everything.filter((_, k) => k !== above.length + n);
@@ -111,7 +113,7 @@ export function rates(t, done, alone = false) {
       }
       // the lines are right, and the total is not
       const right = bases.find((b) => {
-        const base = add(b.map(at)).value;
+        const base = Math.abs(add(b.map(at)).value);
         return lines.every(
           (x) => Math.abs(Math.abs(x.q.value) - base * x.value) <= Math.max(0.01, (x.q.hi - x.q.lo) / 2)
         );
@@ -121,13 +123,14 @@ export function rates(t, done, alone = false) {
       const gap = sum.value - total.value;
       const is = (v) => Math.abs(Math.abs(v) - Math.abs(total.value)) <= (total.hi - total.lo) / 2 + 0.01;
       const flipped = add([...right.map(at), ...lines.map((x) => bounds(x.q, -sign(x)))]);
-      if (Math.abs(gap) < 0.001 * total.value || Math.abs(gap) > 0.6 * total.value) continue;
+      const share = Math.abs(gap / total.value);
+      if (share < 0.001 || share > 0.6) continue;
       if (is(flipped.value) || anySum(everything, is)) continue;
       const parts = [...right, ...lines.map((x) => x.r)];
       const formula = parts
         .map(
           (r, k) =>
-            k < right.length || at(r).value < 0 || !lines[k - right.length].off
+            k < right.length || at(r).value * signed[k - right.length].value > 0
               ? `+${letter(k + 1)}`
               : `-${letter(k + 1)}`
         )
@@ -135,7 +138,8 @@ export function rates(t, done, alone = false) {
         .slice(1);
       const written = formula
         .replace(/([+-])/g, ' $1 ')
-        .replace(/[a-z]\d*/g, (n) => said(at(parts[n.charCodeAt(0) - 98])));
+        .replace(/[a-z]\d*/g, (n) => said(at(parts[n.charCodeAt(0) - 98])))
+        .replace(/\+ -/g, '- ');
       done.add(`${end},${c}`);
       out.push({
         r: end,
@@ -156,8 +160,8 @@ export function rates(t, done, alone = false) {
       const names = parts.map((_, k) => letter(k + 1));
       const b = names.length > 1 ? `(${names.join('+')})` : names[0];
       const p = letter(parts.length + 1);
-      const d = proposal(t, [x.r, c], parts, `${x.q.value < 0 ? '-' : ''}${p}*${b}`, {
-        title: `${x.raw} of ${show(base.value, x.q.kind, x.q.raw)} is ${show(Math.abs(base.value * x.value), x.q.kind, x.q.raw)}, not ${said(x.q).replace(/^-/, '')}`,
+      const d = proposal(t, [x.r, c], parts, `${x.q.value * base.value < 0 ? '-' : ''}${p}*${b}`, {
+        title: `${x.raw} of ${show(Math.abs(base.value), x.q.kind, x.q.raw)} is ${show(Math.abs(base.value * x.value), x.q.kind, x.q.raw)}, not ${said(x.q).replace(/^-/, '')}`,
         premise: `The ${x.raw.replace(/\s/g, '')} is taken on the amount that this line is ${x.off ? 'taken off from' : 'added to'}.`,
         ask: 'Which figure is wrong, the rate or the amount?',
         weight: 82

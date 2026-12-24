@@ -1,7 +1,9 @@
 // "Qty | Rate | Amount": the headings themselves say that the amount is the product of the other two. So one row can be
 // checked without three others that prove the rule, which is what src/checks/table/rules.js needs.
 import { show } from '../../quantity.js';
-import { range, meets, rounded, said, slipped, proposal, plainHeading, TOTAL, COUNT, PRICE, AMOUNT } from './read.js';
+import {
+  range, meets, times, rounded, said, slipped, proposal, plainHeading, TOTAL, COUNT, PRICE, AMOUNT
+} from './read.js';
 import { rowExplained } from './innocent.js';
 
 // a line with terms of its own
@@ -33,7 +35,7 @@ export function priced(t, done, found) {
     const [n, p, a] = [count, price, amount].map((c) => t.grid[r][c]);
     if (!n?.value || !p?.value || !a?.value || TOTAL.test(t.name(r))) continue;
     if (n.kind === 'money' || [n, p, a].some((q) => ['percent', 'multiple'].includes(q.kind))) return [];
-    const x = { lo: n.lo * p.lo, hi: n.hi * p.hi, value: n.value * p.value };
+    const x = times(n, p);
     (meets(x, a) || rounded(a, x, [n, p]) ? good : bad).push({ r, x });
   }
   // the headings mean something else when most rows do not follow them

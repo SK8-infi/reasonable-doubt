@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { examine } from '../src/examine.js';
-import { read } from '../src/index.js';
+import { read, fromText, verify } from '../src/index.js';
+import { quantities } from '../src/quantity.js';
 import { entry } from '../src/entry.js';
 import { titles, quiet } from './sentences.js';
 
@@ -148,6 +149,7 @@ test('twelve hours at $250 are $3,000, however the line is written', () => {
     'We billed 12 hours at $250 per hour ($3,200).',
     '12 hours at $250 comes to $3,200.',
     'Quantity: 12\nUnit price: $250\nTotal: $3,200',
+    'The project covers 200 sites.\n\nQuantity: 12\nUnit price: $250\nTotal: $3,200',
     'Hours: 12\nRate: $250\nAmount: $3,200',
     '| Item | Qty | Rate | Amount |\n|---|---|---|---|\n| Drafting | 12 | $250 | $3,200 |'
   ]) {
@@ -186,6 +188,13 @@ test('a bill that is right, or has a reason of its own, is left alone', () => {
     ['About 12 hours at $250: $3,200', 'nobody counted the hours'],
     ['10-12 hours at $250: $2,500 to $3,000', 'a range'],
     ['3 chairs at $120 and 2 desks at $300: $960', 'two prices'],
+    ['3 chairs at $120 and 2 chairs at $300 = $960', 'two prices'],
+    ['3 chairs at $120, 2 chairs at $300: $960', 'two prices, and a comma'],
+    ['$15,500 is 18% of $85,000.', 'a share that somebody describes is rounded'],
+    [
+      "Last year's revenue was $100,000. The company cut its workforce by 20%. After the reduction, this year's revenue is $70,000.",
+      'the workforce was reduced, not the revenue'
+    ],
     ['Room 12 @ $250 $500', 'the number of a room'],
     ['45,000 units × 365 days × $0.32 = $5,256,000', 'a longer product'],
     ['The deposit is 50% of $1,000, which is $500. The total is $1,000.', 'the deposit is a part of it'],
@@ -198,6 +207,32 @@ test('a bill that is right, or has a reason of its own, is left alone', () => {
       'a base is no sum'
     ]
   ]);
+});
+
+test('a credit note is a bill with every sign turned', () => {
+  for (const sign of ['($1)', '-$1']) {
+    const turn = (s) => s.replace(/(?<=: )(\S+)$/gm, sign);
+    pairs([
+      [
+        turn('Fee: ₹85,000\nGST (18%): ₹13,500\nTotal: ₹98,500'),
+        turn('Fee: ₹85,000\nGST (18%): ₹15,300\nTotal: ₹1,00,300'),
+        '18% of ₹85,000 is ₹15,300, not ₹13,500'
+      ],
+      [
+        turn('Fee: $1,000\nTax (10%): $100\nTotal: $1,200'),
+        turn('Fee: $1,000\nTax (10%): $100\nTotal: $1,100'),
+        '-$1,000 - $100 is -$1,100, not -$1,200'
+      ]
+    ]);
+  }
+  const f = fromText('a.txt', 'Subtotal: $1,000\nDiscount: ($100)\nTotal: $950');
+  const [d] = examine([f]).doubts;
+  assert.equal(verify(d, [f]).shown, '$1,000 + ($100) = $900, not $950');
+});
+
+test('a heading between two lines of a list belongs to neither', () => {
+  const list = (total) => `Rent: $100\nUtilities\nPower: $100\nWater: $100\nTotal: $${total}`;
+  pairs([[list(350), list(300), '$100 + $100 + $100 is $300, not $350']]);
 });
 
 test('several bills in a row each have a total of their own', () => {
@@ -224,6 +259,9 @@ test('a dash between a name and an amount is no minus', () => {
     ['Rent - $2,000\nPower - $450\nTotal - $2,450', 'right'],
     ['Sales: $2,000\nReturns: -$450\nTotal: $1,550', 'a minus']
   ]);
+  const values = (s) => quantities(s).map((q) => q.value);
+  assert.deepEqual(values('Power - $450'), [450]);
+  assert.deepEqual(values('The balance is - $450'), [-450]);
 });
 
 test('a line of a list is a name and one amount, and a sentence is none', () => {
