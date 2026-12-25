@@ -4,7 +4,7 @@ import { excerpt } from '../excerpt.js';
 import { figuresOf } from '../quantity.js';
 import { bare } from '../currency.js';
 import {
-  brief, plain, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
+  brief, reads, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
 } from './passage.js';
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
@@ -165,7 +165,7 @@ export function* moreThanAll(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || figuresOf(b).filter((x) => x.kind === 'percent').length < 2) continue;
     for (const [from, to] of sentences(b.text)) {
-      const short = brief(file) || plain(b.text.slice(from, to));
+      const short = brief(file) || reads(b, from, to);
       const { words: all, figures } = skeleton(b.text.slice(from, to));
       const words = short ? all.replace(/,? (?:so|together|giving|which means)\b[^<]*$/i, '') : all;
       const q = figures.filter((x) => x.kind === 'percent');

@@ -97,6 +97,7 @@ function sides(d) {
   if (d.rule === 'same-quantity') return { stated: [readQuantity(f.a.raw), readQuantity(f.b.raw)] };
   if (d.rule === 'weekday') return { stated: [readQuantity(f.date.raw)], word: d.proof.weekday };
   if (d.rule === 'no-such-date') return { text: d.proof.date };
+  if (d.rule === 'broken-limit') return { stated: [readQuantity(f.value.raw)], right: readQuantity(f.limit.raw) };
   if (d.rule === 'over-whole') {
     const shares = Object.values(f).map((x) => readQuantity(x.raw));
     return { stated: shares, right: read(shown.slice(shown.lastIndexOf(' = ') + 3)) };

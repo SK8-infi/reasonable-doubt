@@ -9,7 +9,7 @@ import { readQuantity, show } from '../quantity.js';
 import { flat } from '../currency.js';
 import { alike, measured, working, reached, near, clock } from '../units.js';
 import {
-  ENDS, LONGEST, brief, plain, typed, paragraphs, runs, cut, calculate, apart, oneCurrency, sum, known, remember
+  ENDS, LONGEST, brief, reads, typed, paragraphs, runs, cut, calculate, apart, oneCurrency, sum, known, remember
 } from './passage.js';
 import { UNSURE } from './plain.js';
 
@@ -45,11 +45,11 @@ function* texts(file) {
   for (const blocks of together ? [lines] : lines.map((b) => [b])) {
     const whole = blocks.map((block) => ({ block, from: 0, to: block.text.length }));
     const text = blocks.map((b) => b.text).join('\n');
-    const own = blocks.flatMap((block) => [...runs(block.text, 2)].map(([from, to]) => [{ block, from, to }]));
-    const fits = (t) => t.length <= LONGEST && (short ? typed(unsourced(t)) : plain(t));
-    const all = [...(fits(text) ? [whole] : []), ...own];
+    const own = blocks.flatMap((block) => [...runs(block, 2)].map(([from, to]) => [{ block, from, to }]));
+    const fits = (t, b) => t.length <= LONGEST && (short ? typed(unsourced(t)) : reads(b ?? { text: t }));
+    const all = [...(fits(text, blocks.length === 1 && blocks[0]) ? [whole] : []), ...own];
     // the hours of a shift stand in one line
-    const single = [...whole.filter((x) => fits(x.block.text)).map((x) => [x]), ...own];
+    const single = [...whole.filter((x) => fits(x.block.text, x.block)).map((x) => [x]), ...own];
     if (single.length) yield { blocks, all, single };
   }
 }

@@ -273,6 +273,26 @@ function weekdays(p, from, to, relation, certain) {
   };
 }
 
+const SPAN =/\b(?:period|time|interval|delay|gap|days)\b[^.;]{0,60}?\bbetween\b[^.;]{0,120}$/i;
+const LASTS =
+  /\b(?:is|was|constitut\w+|equal\w*|represent\w*|amount\w*|total\w*|compris\w+|lasted|spans?)\b[^.;\d]{0,60}$/i;
+/** "The period between the notice of 18 March 2022 and the report on 12 September 2022 is a delay of 178 days." */
+function spans(text, dates) {
+  if (dates.length < 2 || !/\bbetween\b/i.test(text)) return [];
+  return [...text.matchAll(new RegExp(COUNT, 'giu'))].flatMap((m) => {
+    const [a, b] = dates.filter((d) => d.end <= m.index).slice(-2);
+    if (!b || !single(a) || !single(b)) return [];
+    if (!SPAN.test(text.slice(0, a.start)) || !/\band\b/i.test(text.slice(a.end, b.start))) return [];
+    if (STOP.test(text.slice(a.end, m.index)) || !LASTS.test(text.slice(b.end, m.index))) return [];
+    // "is 4 years, 8 months and 8 days"
+    const rest = text.slice(m.index + m[0].length);
+    if (/^\s*,?\s*(?:and\s+)?[\w-]+\s+(?:month|week|day)s?\b/i.test(rest)) return [];
+    const p = measure(text, { g: { ...m.groups, dir: '' }, start: m.index, end: m.index + m[0].length });
+    const e = p && !p.about && p.relation === 'is' && weigh(text, dates, p, a, b, 'is', true, true);
+    return e ? [e] : [];
+  });
+}
+
 /** Every date a sentence works out, as { start, end, from, to, n, unit, relation, certain, ok, shown }. */
 export function deadlines(text) {
   if (!/\b(?:day|week|month|year)s?\b|\banniversary\b/i.test(text)) return [];
@@ -353,7 +373,9 @@ export function deadlines(text) {
       (LEADS.test(between(last.end, at)) || IS.test(between(last.end, at))) &&
       !either(p, a, last)
     ) {
-      const plainly = IS.test(between(last.end, at));
+      // "31 March 2025 (being 18 months from 15 October 2024)": the bracket says nothing else
+      const alone = /\(/.test(between(last.end, at)) && /^\s*\)/.test(text.slice(a.end));
+      const plainly = alone || IS.test(between(last.end, at));
       add(p, a, last, relation, relation === 'is' || plainly, plainly);
       return true;
     }
@@ -461,6 +483,7 @@ export function deadlines(text) {
       later({ ...p, open: x.g.dir ? 'away' : 'after' }, dates) ||
         later({ ...p, open: x.g.dir ? 'away' : 'after' }, days);
   }
+  out.push(...spans(text, dates));
   return out;
 }
 
@@ -600,6 +623,8 @@ export function daysApart(text, beside = '') {
   // "due on January 31 and July 31 of each year"
   if (/^\W*(?:and|or)?\W*$/i.test(gap) && !/\bbetween\W+$/i.test(lead(a))) return [];
   if (ELSE.test(text.slice(Math.max(end, a.end), b.start)) || ANOTHER.test(gap)) return [];
+  // "a 60-day investigation, with preliminary findings due by December 20"
+  if (/\b(?:preliminary|interim|initial|draft|partial|provisional)\s+(?:[\w-]+\s+){0,4}$/i.test(lead(b))) return [];
   const e = weigh(
     text,
     days,

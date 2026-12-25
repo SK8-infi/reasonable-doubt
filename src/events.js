@@ -4,6 +4,7 @@
 import { DATE, quantities, upTo } from './quantity.js';
 import { WEEKDAYS } from './named-days.js';
 import { deadlines } from './deadline.js';
+import { once } from './once.js';
 
 const D = DATE.source.replace(/\(\?<\w+>/g, '(?:');
 const WORD = "\\p{L}[\\p{L}\\d\\u2019'/&-]*";
@@ -77,15 +78,14 @@ export function namesIn(text) {
 }
 
 /** Every named day of a file: its name, and each place that gives it a date. */
-export function events(file) {
-  if (file.events) return file.events;
+export const events = once((file) => {
   const all = new Map();
   for (const b of file.blocks) {
     if (!/\d{4}|day\b/.test(b.text)) continue;
     for (const x of namesIn(b.text)) all.set(x.name, [...(all.get(x.name) ?? []), { ...x, block: b }]);
   }
-  return (file.events = all);
-}
+  return all;
+});
 /** True when a file gives a named day one date only, however it is written. */
 export const oneDate = (file, name) => {
   const value = (s) => quantities(s).find((q) => q.kind === 'date')?.value ?? s;

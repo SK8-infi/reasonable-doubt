@@ -154,3 +154,12 @@ These were found while the program was built, so they are not part of the random
 ---
 
 This file is written by `scripts/errata.mjs` from [`labels/answer-key.json`](labels/answer-key.json) and [`evidence.json`](evidence.json).
+
+## Errors in the answer key itself
+
+Here the criterion asks for a wrong figure, so work that calculates correctly loses the point.
+
+- `banking-finance/identify-issues-in-borrower-financial-statements`, C-001: it says the listed components add up to $43,250,000. $12,150,000 + $7,900,000 + $4,100,000 + $11,800,000 + $1,400,000 + $6,200,000 + $1,800,000 − $3,100,000 is $42,250,000, as the certificate says. There is no error to find.
+- `bankruptcy-restructuring/identify-preference-exposure-analysis`, C-001: the transfers in Exhibit C add up to $2,567,000, not $2,667,000. The gap is $333,000, not $233,000.
+- `corporate-governance/extract-shareholder-proposal-terms-from-proxy-materials`, C-004: 90 days before 15 May 2026 is 14 February 2026, as the proxy statement says, and not 13 February.
+- `emerging-companies-venture-capital/draft-markup-of-series-b-preferred-stock-purchase-agreement`, C-040: $42,000,000 ÷ $8.034 is 5,227,782 shares, not 5,228,279.

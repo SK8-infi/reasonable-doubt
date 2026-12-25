@@ -6,10 +6,11 @@ Written on 23 December 2026. The rules of each round are in [`PROTOCOL.md`](PROT
 
 ## In short
 
-- Four engines were frozen, one after the other, and each was tested on papers nobody had opened. The last one is `frozen-v4`. The engine in `src/` is v4 with the repairs and the new checks listed in [`after-v4.md`](after-v4.md). They correct one find in all 1,749 tasks and add 41. No share on this page uses them.
+- Four engines were frozen, one after the other, and each was tested on papers nobody had opened. The last one is `frozen-v4`. The engine in `src/` is v4 with the repairs and the new checks listed in [`after-v4.md`](after-v4.md). They correct one find in all 1,749 tasks and add 141. No share on this page uses them, except where it says so.
 - In the source papers of Harvey's legal benchmark, 29 of 40 randomly drawn finds were real contradictions (72%, range 57 to 84). Of the finds marked strong, it was 25 of 29 (86%, range 69 to 95).
 - The four rounds gave **143 real contradictions in 134 tasks**. In its published results for the same tasks, IRYS's agent **raised 15 of them (10%), repeated 97 as settled fact (68%) and passed over 31 (22%)**.
 - For 22 of the 143, the benchmark's own answer key relies on the contradicted figure. That is 37 grading criteria. The agent passed all 37.
+- **What it misses.** The answer keys of the benchmark ask for errors, and 78 of those can be proved with a calculator in one place. In two exams on closed papers the tool found **18 of the 78 (23%, range 15 to 34)** ([more](#what-it-misses)). So its silence proves nothing.
 - 18,192 real contracts filed with the SEC were read by machine, 2.6 billion characters in about four minutes of computing. 153 of them (1 in 119) hold a proven contradiction. 134 (1 in 136) rely on a section that is not there.
 
 - **IRYS's product of today is much better at this than its published run.** Given 29 of these tasks again on 23 December 2026, it raised the known error in 19 (66%). The published run had raised 5 of the same 29. No benchmark shows this progress. In the same 29 memos the product made two slips of its own, both in a headline total.
@@ -233,9 +234,29 @@ The rule for the tasks was fixed before the first run. The published work had re
 - **The rest of the work.** The answer keys of the six tasks name 272 figures of 1,000 or more. A plain search finds 159 of them in the works without the sensor and 175 in the works with it. Task by task it goes both ways (2.29: 34 and 18, 3.32: 57 and 76), which looks like the scatter between two runs.
 - **A grading that failed.** A model (gemini-3.7-flash) was asked to grade each work against its whole answer key at once. It passed 258 of the 338 criteria for the works without the sensor and 205 for those with it. That count is worthless: 26 criteria were passed although the figure in their title does not occur in the work, 22 of them for works without the sensor. One work got all 85 criteria, and the figures of 12 of them are not in it. The grading has to be repeated with a few criteria at a time.
 - The works were read in random order, without saying which run they came from. That was only half blind, because the words of the sensor show through in some of them. So the labels were checked against a rule that a computer can apply: "raised" means that both figures stand within 300 characters of each other. It gives the same labels, for all nine.
+- **Seven more tasks** fit the same rule. Their runs were started and stopped before the sensor had spoken in any of them, so there is no result to report.
 - **What this does not show.** Six tasks, one run each, one model: a first look and no benchmark. And the errors are ones that this tool had found. So this measures whether the agent uses what stands on its board, not how many errors it finds.
 
 All twelve works, the labels with their quotes, and the scripts are in [`agent/`](agent). `run.py` is the tidied version of the script that was used.
+
+## What it misses
+
+The rounds above say how often a find is right. They do not say what stays unseen. The authors of the benchmark put errors into the papers and wrote criteria that ask for them, so the answer keys can say it. The [rules](PROTOCOL.md#the-errors-that-the-answer-key-names) were written before each exam, and the engine was sealed first.
+
+| | Engine | Found |
+|---|---|---|
+| Exam 1: criteria that speak of arithmetic | `frozen-v5` | 13 of 39 (33%, range 21 to 49) |
+| Exam 2: other criteria that speak of an error, with figures | `frozen-v6` | 5 of 39 (13%, range 6 to 27) |
+| **Both** | | **18 of 78 (23%, range 15 to 34)** |
+
+- **The easy half and the hard half.** A total under its column is found almost always. What is missed stands in sentences ("the cap of $3 million is reached at $70 million"), needs a day or an amount from another paragraph, or has a layout that no check knew.
+- **Learning helped where it was taught, and not beyond.** Before exam 1 the engine had been taught the misses of 83 other tasks, and there it went from 12 to 26 of 30. In exam 1 that brought one error more than the version before (13 against 12), and in exam 2 none (5 against 5).
+- **After the exams** the misses were read and general checks were written for them. The engine in `src/` finds 30 of 39 and 18 of 39. Those two counts are no test, because it was repaired on these errors.
+- **Corrections.** The first count of exam 1 was 11 of 30. It had two faults. The labels had been made in two minutes and lacked nine errors, eight of which the tool misses. And two versions of the engine had read the same papers in memory, where the first one left notes that the second one used. The engine no longer writes into the papers.
+- **One label is doubtful.** "4,200 units at an average selling price of $15,950" for $66,975,000 may be a rounded average. It stays in, as a miss.
+- **With a language model** that only points at figures (`--model`), a run on 30 of the errors of exam 1 was stopped after 18 for lack of time. It had found 11 of the 18. Its other finds were not read, so this says nothing about false alarms.
+
+The labels are Claude's, and no lawyer has checked them. They are in [`agent/exam.json`](agent/exam.json). `node research/agent/exam.mjs <folder> research/frozen-v6` repeats the count.
 
 ## Two more readers
 

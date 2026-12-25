@@ -2,6 +2,7 @@
 // "$1.2 million" means anywhere from 1.15 to 1.25 million, so rounding can never look like a contradiction.
 import { wordsToNumber, WORDS } from './words.js';
 import { SIGN, LARGER, DONE, styleOf } from './currency.js';
+import { once } from './once.js';
 
 const MONTHS = 'january february march april may june july august september october november december'.split(' ');
 const MONTH =
@@ -70,7 +71,9 @@ const LEAD = new RegExp(
   '^\\s*(?:[-*•·▪–>#]+\\s+|["“\'‘*_]+)*' +
     // "4.2 (a) The fee"
     `(?:(?:(?:${PLACE}|${ITEM})[*_]*\\s+(?:[-–—:]\\s+)?){1,3}` +
-    '(?=["“\'(\\[*_]*(?:\\p{Lu}|(?:the|any|if|where|when|subject|such|upon|unless|all)\\b))["“\'*_]*)?',
+    '(?=["“\'(\\[*_]*(?:\\p{Lu}|(?:the|any|if|where|when|subject|such|upon|unless|all|an?|each|every|in|on|for|at|to|by|with|its?|this|that|these|those|one|two|three)\\b))["“\'*_]*)?' +
+    // "WHEREAS, the Buyer"
+    '(?:(?:WHEREAS|Whereas)[,;:]?\\s+)?',
   'u'
 );
 /** Where the text of a paragraph begins: behind its number, its bullet or its opening quotation mark. */
@@ -304,12 +307,8 @@ export function quantities(text, { table = false } = {}) {
   return out.sort((a, b) => a.start - b.start);
 }
 
-const read = new WeakMap();
 /** The figures of one passage of a file. Many checks ask for them, so they are read once. */
-export function figuresOf(block) {
-  if (!read.has(block)) read.set(block, quantities(block.text, { table: !!block.cells }));
-  return read.get(block);
-}
+export const figuresOf = once((block) => quantities(block.text, { table: !!block.cells }));
 
 /**
  * Reads one figure that is given on its own, such as "$1.2 million", "thirty", "2/3", "3 March 2024" or "9:30 am" (in

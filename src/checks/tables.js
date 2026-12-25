@@ -5,6 +5,17 @@ import { totals } from './table/totals.js';
 import { columnRules } from './table/rules.js';
 import { rates } from './table/rates.js';
 import { priced } from './table/priced.js';
+import { lineBelow, averages } from './table/below.js';
+import { growth } from './table/growth.js';
+import { bridges } from './table/bridge.js';
+import { adjusted, shares } from './table/adjusted.js';
+import { limits } from './table/limits.js';
+import { results, ofLines, inNames, percentages } from './table/statement.js';
+import { stacked } from './table/vertical.js';
+import { across } from './table/across.js';
+import { steady } from './table/steady.js';
+import { ratios } from './table/ratio.js';
+import { days } from './table/days.js';
 
 const LONGEST = 20000; // rows of a table that is checked
 
@@ -12,13 +23,15 @@ export function* tableArithmetic(file, files, tally) {
   const tables = new Map();
   for (const b of file.blocks) if (b.cells) (tables.get(b.table) ?? tables.set(b.table, []).get(b.table)).push(b);
   let before = [];
-  for (const rows of tables.values()) {
-    if (rows.length < 2) continue;
-    if (rows.length > LONGEST) {
-      tally.unchecked.push({ file: file.name, what: `a table of ${rows.length.toLocaleString('en-US')} rows` });
+  for (const own of tables.values()) {
+    if (own.length < 2) continue;
+    if (own.length > LONGEST) {
+      tally.unchecked.push({ file: file.name, what: `a table of ${own.length.toLocaleString('en-US')} rows` });
       continue;
     }
-    const t = { ...readTable(file, rows), tally, lead: heading(file, rows), tail: notes(file, rows) };
+    const below = lineBelow(file, own);
+    const rows = below ? [...own, below] : own;
+    const t = { ...readTable(file, rows), tally, lead: heading(file, own), tail: notes(file, own) };
     const done = new Set();
     const excused = new Map();
     // A difference with a harmless explanation is no doubt. The report still says that it was seen, and why it was let
@@ -42,17 +55,35 @@ export function* tableArithmetic(file, files, tally) {
         sums.splice(same, 1);
       }
     }
+    const more = [
+      ...bridges(t, done),
+      ...adjusted(t, done),
+      ...shares(t, done),
+      ...results(t, done),
+      ...ofLines(t, done),
+      ...inNames(t, done),
+      ...percentages(t, done),
+      ...stacked(t, done),
+      ...across(t, done),
+      ...priced(t, done, rules),
+      ...steady(file, t, done, rules),
+      ...ratios(t, done),
+      ...days(t, done),
+      ...limits(t, done),
+      ...averages(file, own, t, done),
+      ...growth(file, t, done),
+      ...rates(t, done)
+    ];
     for (const d of sums) for (const key of excused.keys()) if (key.startsWith(`${d.r},`)) excused.delete(key);
     tally.excused.push(...excused.values());
-    for (const { r, c, slack, ...d } of [...sums, ...rules, ...priced(t, done, rules), ...rates(t, done)])
-      yield { ...d, gap: Math.abs(d.gap) };
-    const own = range(0, rows.length).flatMap((r) =>
+    for (const { r, c, slack, ...d } of [...sums, ...rules, ...more]) yield { ...d, gap: Math.abs(d.gap) };
+    const closing = range(0, rows.length).flatMap((r) =>
       range(0, t.width).filter((c) => t.grid[r][c] && t.isTotal(r, c)).map((c) => t.grid[r][c].value));
     // The lines of a table without a total are often counted by the total of the next one.
     before = [
       ...before.slice(-1),
-      own.length
-        ? own
+      closing.length
+        ? closing
         : range(0, t.width)
             .map((c) => t.grid.map((g) => g[c]).filter(Boolean))
             .filter((q) => q.length)

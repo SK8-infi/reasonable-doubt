@@ -84,7 +84,9 @@ const TOTAL_AFTER = new RegExp(
 );
 // "extendable to 120 days total", "an overall score of 8"
 const NO_TOTAL =
-  /\b(?:exten[ds]\w*|increas\w*|rais\w*|reduc\w*|expand\w*)\s+to\s*$|(?:score|rating|rank|grade|index)\s+(?:of|is|was)\s*$/i;
+  /\b(?:exten[ds]\w*|increas\w*|rais\w*|reduc\w*|expand\w*)\s+to\s*$|(?:score|rating|rank|grade|index)\s+(?:of|is|was)\s*$|\b(?:total|aggregate|combined|overall)\s+(?:limits?|cap|retention|deductible|coverage)\b[^.;]*$/i;
+// "with $23,166,000 total hard costs remaining"
+const LEFT_OVER = /^\s*(?:in\s+)?total\s+(?:[\w-]+\s+){0,4}?(?:remain\w*|left|unallocated|outstanding)\b/i;
 // "Revenue of $110 million, EBITDA of $22 million, and Total Debt of $137 million"
 const ONE_MORE =
   /^,?\s+and\s+(?:an?\s+|the\s+|its\s+)?(?:total|aggregate|combined|overall)\s+(?:[\p{L}-]+\s+){1,3}(?:of|at)\s*$/iu;
@@ -312,7 +314,7 @@ function cues(t, before, sentence, after, time) {
     // "shares outstanding of 12,500,000": the words before say what it counts
     named: /(?:\b(?:of|is|was|are|were|be)|[:=])\s*$/i.test(before),
     // "Total: $14,250,000 + $7,125,000 = $21,375,000" gives the total last
-    total: !OPERATOR.test(after) && !NO_TOTAL.test(before) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
+    total: !OPERATOR.test(after) && !NO_TOTAL.test(before) && !LEFT_OVER.test(after) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
     equals: EQUALS.test(before),
     so: TAKES.test(sentence),
     has: HAS.test(sentence),

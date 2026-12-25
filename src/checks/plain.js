@@ -1,15 +1,16 @@
 // The parts and the shares of a whole in plain sentences: "The board has seven members: three from A, two from B and
 // one independent." Small numbers count here, too, because such a sentence explains itself.
 import { measured, near } from '../units.js';
-import { ENDS, LONGEST, brief, plain, paragraphs, cut, calculate, apart, oneCurrency, sum, known } from './passage.js';
+import { ENDS, LONGEST, brief, reads, paragraphs, cut, calculate, apart, oneCurrency, sum, known } from './passage.js';
 import { overWhole, noParts, goesOn } from './parts.js';
 
 // words that leave room for another figure
 export const UNSURE =
-  /\b(?:e\.g|for\s+(?:example|instance)|such\s+as|about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b|\bplus\s+(?:(?:an?|any|the|some|all)\s+)?(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|another)\b)[a-z]/i;
+  /\b(?:enterprise\s+value|e\.g|for\s+(?:example|instance)|such\s+as|about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b|\bplus\s+(?:(?:an?|any|the|some|all)\s+)?(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|another)\b)[a-z]/i;
 
 // a colon may stand before the list
-const readable = (file, text) => text.length <= LONGEST && (brief(file) || plain(text.replace(/:(?=\s)/, '')));
+const readable = (file, b, from, to) =>
+  to - from <= LONGEST && (brief(file) || reads(b, from, to, (s) => s.replace(/:(?=\s)/, '')));
 // what one of the two checks below has to find in a paragraph
 const WORTH =
   /\b(?:consist|compris|compos|made\s+up|divided|split|broken\s+down|namely)|:\s[^.:]*\b(?:and|plus|&)\s|(?:%|per\s?cent)[^]*?(?:%|per\s?cent)/i;
@@ -19,7 +20,7 @@ function short(file) {
   if (!read.has(file)) {
     const worth = paragraphs(file).filter((b) => brief(file) || WORTH.test(b.text));
     const all = worth.map((b) => {
-      const own = cut(b.text, ENDS).filter(([from, to]) => readable(file, b.text.slice(from, to)));
+      const own = cut(b.text, ENDS).filter(([from, to]) => readable(file, b, from, to));
       const figures = own.length ? measured(b.text) : [];
       const inside = ([from, to]) => figures.filter((q) => q.start >= from && q.end <= to);
       return { b, sentences: own.map((s) => [...s, inside(s)]) };

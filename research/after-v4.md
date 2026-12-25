@@ -201,4 +201,16 @@ What is new:
 
 **On contracts nobody had looked at** it changes nothing. In 5,608 new contracts with 796 million characters no doubt came up and none was lost. A contract holds few bills, so the good news is only that the many lists in it are left alone. All eight draws together: 49,022 contracts, 19 new doubts, 8 of them real. The time is about the same as before.
 
+## What the answer keys taught (25 December 2026)
+
+Two exams showed how much the engine [misses](NOTES.md#what-it-misses). These checks were written for errors that it had passed over:
+
+- **Tables:** totals typed below a table or in the next one, bridges with "plus" and "less", income less expenses, "5% of" another line, percentages of a whole, ratios, averages, yearly increases, days between two dates, a working in the name of a line, and rows that say "In Compliance" and break their limit. The last one needed a new rule in the kernel.
+- **Sentences:** shares of one amount, items that each name an amount, "as follows" lists, a price of a share against the valuation, weeks of a yearly salary.
+- **Places.** 109 sentences with an error were put into the forms that contracts use. As a recital ("WHEREAS, ...;") 58 of them were still found, as a bullet 58, in the cell of a table 36. Now it is 109, 109 and 107. One semicolon had been enough to stop a check.
+
+**In the papers of all 1,749 tasks** this makes 100 doubts more, 18 of them only "worth a look". None was lost. All were read while the checks were written, and false alarms were removed along the way, so this is no test of precision. A few of those worth a look have an innocent reason.
+
+**On contracts nobody had looked at** the final version changes nothing: in 1,218 new ones with 168 million characters no doubt came up and none was lost. That is a small draw, because the server refused more. A version from an hour earlier, without the last checks, had read 7,195 others and raised one new doubt: an option table that says 11,350,528 where its lines give 11,323,046.
+
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

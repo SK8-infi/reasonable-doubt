@@ -6,6 +6,9 @@ export const TOTAL =
 /** "Total suspended solids" and "Total phosphorus" are measured, not added up. */
 const MEASURED =
   /\btotal\s+(?:\w+\s+)?(?:suspended|dissolved|organic|settleable|volatile|kjeldahl|coliforms?|recoverable|petroleum|residual|solids|hardness|alkalinity|phosphor\w*|nitrogen|ammonia|chlorine|cyanides?|fluorides?|chlorides?|sul(?:f|ph)(?:ate|ide)s?|nitrates?|nitrites?|benzene|toluene|naphthalene|copper|lead|zinc|mercury|arsenic|cadmium|chromium|iron|nickel|selenium|silver|metals|protein|bilirubin|cholesterol|xylenes?|voc|pah|pcb|pfas)s?\b/i;
+/** "TY 2021 Total Deficiency", "Phase 2 Total": a total that names its period or its part first. */
+const OF_ONE =
+  /^\W*(?:(?:(?:TY|FY|CY|PY|tax\s+year|fiscal\s+year|calendar\s+year|year)\s*)?(?:19|20)\d\d|(?:Q[1-4]|H[12])(?:\s+(?:19|20)\d\d)?|(?:phase|part|section|schedule|tranche|class|group|tier|building|unit|lot|month|week)\s+[\w.-]{1,4})\s+(?:sub-?)?totals?\b/i;
 /** Lines that repeat amounts already listed, by their own words or by convention. */
 export const MEMO =
   /^\W*(?:combined|memo|of\s+which|thereof|incl(?:uding|udes|\.)|qualified\s+dividends|tax-exempt\s+interest)|\b(?:subset\s+of|included\s+(?:above|in\s+(?:the\s+)?(?:above|line|total))|non-?add|for\s+reference)\b/i;
@@ -170,7 +173,7 @@ export function readTable(file, rows) {
   // "33 | Air Line Installation (Total)" is a line with a number of its own.
   t.isTotal = (r, c) => {
     const s = t.label(r, c);
-    return TOTAL.test(s) &&
+    return (TOTAL.test(s) || (r === rows.length - 1 && OF_ONE.test(s))) &&
       !MEASURED.test(s) &&
       !(t.counter !== undefined && grid[r][t.counter] && /\(total\)\W*$/i.test(s));
   };

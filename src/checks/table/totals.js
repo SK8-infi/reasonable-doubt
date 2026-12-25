@@ -213,7 +213,9 @@ export function totals(t, done, before = []) {
     const best = [...starts].sort(
       (a, b) => b[1].size - a[1].size || Math.abs(a[0] - natural) - Math.abs(b[0] - natural)
     )[0];
-    const start = best?.[0] ?? natural;
+    const closes = !range(r + 1, rows.length).some((y) => grid[y].some(Boolean));
+    const grand = closes && ALL.test(t.label(r, sumCols[0]));
+    const start = best?.[0] ?? (grand ? wider(columns, items, natural) : undefined) ?? natural;
     const agree = best?.[1].size ?? 0;
     const wrong = [];
     const matched = (c) => coarse.has(c) || [...starts.values()].some((set) => set.has(c));
@@ -558,6 +560,27 @@ export function totals(t, done, before = []) {
       }
     ];
   });
+}
+
+const CLOSE = 0.1; // a slip leaves a small gap
+const ALL = /\b(?:grand|overall)\b|^\W*totals?\W*$/i;
+/**
+ * "GRAND TOTAL" under several sections covers all of them, not only the last one. Where no run of lines fits it, it is
+ * read with the sections that come close, if the last one alone is far away.
+ */
+function wider(columns, items, natural) {
+  const far = (s) =>
+    Math.min(...columns.map(({ total, sums }) => (sums[s] ? Math.abs(sums[s].sum.value / total.value - 1) : Infinity)));
+  if (columns.length !== 1 || !natural || far(natural) <= CLOSE) return undefined;
+  const from = range(0, natural).filter((s) => s === 0 || items[s - 1] === null).map((s) => {
+    let k = s;
+    while (items[k] === null) k++;
+    return k;
+  }).filter((k) => columns[0].sums[k]);
+  const near = [...new Set(from)].filter((s) => far(s) <= CLOSE);
+  // a heading or an empty line at the top adds nothing
+  const sums = new Set(near.map((s) => columns[0].sums[s].sum.value));
+  return sums.size === 1 ? near.at(-1) : undefined;
 }
 
 /**

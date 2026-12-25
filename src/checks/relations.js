@@ -2,7 +2,7 @@
 import { figuresOf, show } from '../quantity.js';
 import { excerpt } from '../excerpt.js';
 import { amounts } from '../amounts.js';
-import { brief, plain, sentences, bySentence, near, apart, sum, remember } from './passage.js';
+import { brief, reads, sentences, bySentence, near, apart, sum, remember } from './passage.js';
 import { relations } from './forms.js';
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
@@ -17,7 +17,7 @@ export function* relatedFigures(file, files, tally) {
       const s = b.text.slice(from, to);
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
-      for (const r of relations(s, short || plain(s))) {
+      for (const r of relations(s, short || reads(b, from, to))) {
         const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
         if (r.ok) {
           remember(tally, file, b, at(r.stated));
@@ -95,10 +95,16 @@ export function* sharesOfNamed(file, files, tally) {
           yield {
             rule: 'formula',
             weight: 80,
-            loose: all.some((v) => near(v, amount)),
+            loose: all.some((v) => v !== x.q.value && near(v, amount)),
             title: `${r.parts.b ? `${r.parts.b.raw.trim()} of` : 'Half of'} the ${x.name} (${raw}) is ${show(r.value, 'money', r.stated.raw)}, not ${r.stated.raw.trim()}`,
             exhibits: [passage, excerpt(file, x.block, x.q.start, x.q.end, 90)],
-            proof: { stated: 'a', formula: r.formula, figures: { ...figures, c: { exhibit: 1, raw } }, whole: r.whole },
+            proof: {
+              stated: 'a',
+              formula: r.formula,
+              figures: { ...figures, c: { exhibit: 1, raw } },
+              whole: r.whole,
+              ...(r.strict && { rate: true })
+            },
             premise: `The ${x.name} is the one in the second passage.`,
             ask: `Which is wrong, the share or the ${x.name}?`
           };

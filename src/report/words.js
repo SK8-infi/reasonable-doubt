@@ -27,6 +27,7 @@ const KINDS = {
   weekday: 'Dates',
   'no-such-date': 'Dates',
   'empty-range': 'Impossible range',
+  'broken-limit': 'Limits',
   absent: 'Missing',
   'no-such-part': 'Broken reference',
   'defined-twice': 'Two definitions',

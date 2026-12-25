@@ -4,6 +4,11 @@ import { examine } from '../src/examine.js';
 import { fromText } from '../src/index.js';
 
 export const titles = (t) => examine([fromText('memo.md', t)]).doubts.map((d) => d.title);
+/** The text raises exactly these doubts, and no others. */
+export const says = (text, ...expected) => assert.deepEqual(titles(text), expected, text);
+/** A table in the way Markdown writes it, with its first row as the heading. */
+export const table = ([head, ...rows]) =>
+  [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 
 /** The sentence with the right figure in the place of the wrong one, as the doubt names them. */
 const repaired = (text, title) => {
