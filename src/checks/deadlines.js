@@ -5,7 +5,7 @@ import { deadlines, daysApart } from '../deadline.js';
 import { events, oneDate, countedFrom } from '../events.js';
 import { excerpt } from '../excerpt.js';
 import { terms } from './dates.js';
-import { LONGEST, brief, plain, paragraphs, runs, known, remember } from './passage.js';
+import { LONGEST, brief, reads, paragraphs, runs, known, remember } from './passage.js';
 
 /** Deadlines that a sentence works out itself, counted again. */
 export function* countedDays(file, files, tally) {
@@ -25,17 +25,18 @@ export function* countedDays(file, files, tally) {
 export function* plainDays(file, files, tally) {
   const short = brief(file);
   for (const b of paragraphs(file))
-    for (const e of spans(b.text, short)) {
+    for (const e of spans(b, short)) {
       if (known(tally, file, b, e.to) || known(tally, file, b, e.from) || isTerm(b, e)) continue;
       if (e.ok && !e.holiday) tally.dates++;
       else yield counted(file, b, e);
     }
 }
 /** The periods with their two days in a paragraph. A short text is read as a whole, too. */
-function* spans(t, short) {
+function* spans(b, short) {
+  const t = b.text;
   if (!/(?:day|week|month|year)/i.test(t)) return;
-  const own = [...runs(t, 1)];
-  if (t.length <= LONGEST && (short || (!own.length && plain(t)))) own.unshift([0, t.length]);
+  const own = [...runs(b, 1)];
+  if (t.length <= LONGEST && (short || (!own.length && reads(b)))) own.unshift([0, t.length]);
   const seen = new Set();
   for (const [from, to] of own)
     for (const e of daysApart(t.slice(from, to), `${t.slice(0, from)}\n${t.slice(to)}`)) {

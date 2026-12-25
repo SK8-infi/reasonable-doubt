@@ -4,8 +4,13 @@ import { quantities, figuresOf } from './quantity.js';
 import { wordsAgainstDigits, sharesInWords, impossibleRanges } from './checks/figures.js';
 import { digitsInWords } from './checks/in-words.js';
 import { tableArithmetic } from './checks/tables.js';
+import { balanced } from './checks/balance.js';
 import { listArithmetic } from './checks/lists.js';
 import { writtenOut, sentenceArithmetic } from './checks/prose.js';
+import { pricedPieces, valuedShares } from './checks/each.js';
+import { withCells } from './checks/passage.js';
+import { splitAmounts, totalOfItems } from './checks/split.js';
+import { asFollows } from './checks/as-follows.js';
 import { wholeAndParts, moreThanAll } from './checks/parts.js';
 import { relatedFigures, sharesOfNamed } from './checks/relations.js';
 import { twoFigures } from './checks/twice.js';
@@ -23,8 +28,14 @@ export const CHECKS = {
   sharesInWords,
   impossibleRanges,
   tableArithmetic,
+  balanced,
   writtenOut,
   sentenceArithmetic,
+  pricedPieces,
+  valuedShares,
+  splitAmounts,
+  totalOfItems,
+  asFollows,
   wholeAndParts,
   moreThanAll,
   relatedFigures,
@@ -45,6 +56,13 @@ export const CHECKS = {
   doubleDefinitions,
   leftovers
 };
+/** The checks that read sentences. They read those in the cells of a table as well. */
+const SENTENCES = new Set([
+  sentenceArithmetic, pricedPieces, valuedShares, splitAmounts, asFollows, wholeAndParts, moreThanAll, relatedFigures, plainResults, plainParts,
+  plainShares, plainDays
+]);
+const checked = (file, files, tally, checks = Object.values(CHECKS)) =>
+  checks.flatMap((check) => [...check(SENTENCES.has(check) ? withCells(file) : file, files, tally)]);
 const RANK = { proved: 0, if: 1, argued: 2 };
 /** Doubts about the state of the papers rather than what they say. Reports list them apart. */
 export const housekeeping = (d) =>
@@ -72,7 +90,7 @@ export function examine(files, { draft } = {}) {
   for (const f of files) {
     tally.passages += f.blocks.length;
     for (const b of f.blocks) tally.figures += figuresOf(b).length;
-    for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
+    raw.push(...checked(f, files, tally));
   }
   raw.push(...legalForms(files), ...spellings(files));
   const found = settle(raw, files);
@@ -89,11 +107,8 @@ export function examine(files, { draft } = {}) {
     const count = (d) => d.proof?.working?.replace(/(\d)\.0+(?!\d)/g, '$1');
     const told = new Set(found.doubts.map(count).filter(Boolean));
     // A memo may mention exhibits and sections of other papers, and may leave blanks to be filled in.
-    const own = Object
-      .values(CHECKS)
-      .filter((c) => ![leftovers, deadReferences, missingAttachments].includes(c))
-      .flatMap((check) => [...check(draft, files, tally)])
-      .filter((d) => !copied(d) && !told.has(count(d)));
+    const fit = Object.values(CHECKS).filter((c) => ![leftovers, deadReferences, missingAttachments].includes(c));
+    const own = checked(draft, files, tally, fit).filter((d) => !copied(d) && !told.has(count(d)));
     found.draft = settle([...alteredQuotes(draft, files, tally), ...own], [...files, draft]).doubts;
   }
   delete tally.known;
@@ -104,6 +119,7 @@ const SIDES = {
   'words-digits': { w: 0, d: 1 },
   'same-quantity': { a: 0, b: 1 },
   'empty-range': { min: 0, max: 1 },
+  'broken-limit': { limit: 0, value: 1 },
   'date-shift': { period: 0, to: 1 },
   'day-count': { n: 1 },
   weekday: { date: 1 }

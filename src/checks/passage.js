@@ -4,6 +4,7 @@ import { bare, currencyOf } from '../currency.js';
 import { WORDS } from '../words.js';
 import { evaluate } from '../kernel.js';
 import { excerpt } from '../excerpt.js';
+import { once } from '../once.js';
 
 const FEW = 12; // paragraphs
 const SHORT = 8000; // characters
@@ -14,19 +15,46 @@ export const brief = (file) =>
   file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
 // brackets, dashes, lists and marks; the colons of "7:30" and "Total: 5" are none of them
 const NOTES = /[()[\]{}*_|/=<>"\u201c\u201d\u2013\u2014\u2190-\u21ff\u2022@+~]|#(?!\d)|(?<!\btotal):(?!\d\d)/i;
+// `(the "Fee")` only gives a thing its name
+const NAMED =
+  /\s*\((?:(?:the|an?|each,?(?:\s+an?)?|collectively,?(?:\s+the)?|together,?(?:\s+the)?)\s+)?["\u201c][^"\u201c\u201d()]{1,60}["\u201d]\)/giu;
 /** A passage without its own number, the marks of sources and the "/-" of rupees: "4.2 (a) The fee is $350. [1]" */
-const own = (t) => bare(unmarked(t.slice(lead(t))));
+const own = (t) => bare(unmarked(t.slice(lead(t)))).replace(NAMED, '');
 /**
  * Whole sentences, as in a letter. A long paper is full of notes as well, such as "Cap: 5% (or $29,166)", and how the
  * figures of a note belong together is known only to its writer.
  */
-export const plain = (t) =>
-  /[.!?](?:\s*\[\d+\])?\s*$/.test(t) &&
-  /^[\p{Lu}\d$\u20ac\u00a3\u20b9\u00a5]/u.test(own(t)) &&
-  !NOTES.test(own(t));
+export const plain = (t, opens = false, ends = false) =>
+  (ends ? /[^,:\s]\s*$/ : /[.!?](?:\s*\[\d+\])?\s*$/).test(t) &&
+  (opens ? /^[\p{L}\d$\u20ac\u00a3\u20b9\u00a5]/u : /^[\p{Lu}\d$\u20ac\u00a3\u20b9\u00a5]/u).test(own(t)) &&
+  !NOTES.test(own(t).replace(/;(?:\s*(?:and|or))?\s*$/i, ''));
+/**
+ * Whether a stretch of a passage is a plain sentence. The first one of a list item needs no capital, and the last one
+ * no full stop: "(a) the fee is $500; and".
+ */
+export const reads = (block, from = 0, to = block.text.length, simpler = (s) => s) => {
+  const { text } = block;
+  const item = lead(text);
+  const last = !/[\p{L}\d]{3}/u.test(text.slice(to));
+  return plain(simpler(text.slice(from, to)), item > 0 && from <= item, last && (item > 0 || block.cell >= 0));
+};
 /** A message or a line that somebody typed: no capital and no full stop, but no brackets and no dashes either. */
 export const typed = (t) =>
   !/[()[\]{}|<>=~\u2013\u2014\u2190-\u21ff\u2022]|\s\/\s/.test(own(t).replace(/^\s*[\d.]*\s?(?:\(?\w{1,4}\))+\s/, ''));
+const WORDS_IN_A_CELL = /\p{Ll}{2,}\s+(?:\S+\s+)?\p{Ll}{2,}/u;
+const CELL = 30; // characters of a cell that may be a sentence
+/** The paper with the sentences in its tables as paragraphs of their own, each behind the row that it stands in. */
+export const withCells = once((file) => {
+  const blocks = file.blocks.flatMap((b) => {
+    if (!b.cells) return [b];
+    // "<br>" is a new line in a cell of a Markdown table
+    const said = b.cells
+      .flatMap(({ text }, c) => text.split(/<br\s*\/?>/i).map((line, i) => ({ at: b.at, text: line, cell: 100 * c + i })))
+      .filter(({ text }) => text.length >= CELL && /\d/.test(text) && WORDS_IN_A_CELL.test(text) && b.text.includes(text));
+    return [b, ...said];
+  });
+  return blocks.length > file.blocks.length ? { ...file, paper: file, blocks } : file;
+});
 /** The paragraphs of a paper that can be read like such a text. */
 export const paragraphs = (file) => file.blocks.filter((b) => !b.cells && b.text.length <= SHORT && b.text.trim());
 
@@ -59,10 +87,10 @@ const NUMBER =
 export const ENDS =
   /(?<=[\p{L}\d)\]"\u201d%]{2}|\/-)(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
 /** The runs of up to three plain sentences in a paragraph of several, as [from, to], if they hold enough figures. */
-export function* runs(t, least) {
-  const all = cut(t, ENDS).map(([from, to]) => {
-    const s = t.slice(from, to);
-    return { from, to, figures: plain(s) ? (s.match(NUMBER) ?? []).length : Number.NaN };
+export function* runs(block, least) {
+  const all = cut(block.text, ENDS).map(([from, to]) => {
+    const s = block.text.slice(from, to);
+    return { from, to, figures: reads(block, from, to) ? (s.match(NUMBER) ?? []).length : Number.NaN };
   });
   if (all.length < 2) return;
   for (let size = 1; size <= RUN; size++)
@@ -107,14 +135,15 @@ export const oneCurrency = (list) =>
 export const calculate = (formula, parts) =>
   evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
 
-const place = (b, q) => `${b.at}|${q.start}`;
+const place = (b, q) => `${b.at}|${b.cell ?? ''}|${q.start}`;
 /** Remembers that a check has worked out a figure or a date, so that the checks of short texts leave it alone. */
 export const remember = (tally, file, b, q) => {
   tally.known ??= new Map();
-  if (!tally.known.has(file)) tally.known.set(file, new Set());
-  tally.known.get(file).add(place(b, q));
+  const of = file.paper ?? file;
+  if (!tally.known.has(of)) tally.known.set(of, new Set());
+  tally.known.get(of).add(place(b, q));
 };
-export const known = (tally, file, b, q) => !!tally.known?.get(file)?.has(place(b, q));
+export const known = (tally, file, b, q) => !!tally.known?.get(file.paper ?? file)?.has(place(b, q));
 
 /** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
 export const inDigits = (q) =>
@@ -151,7 +180,7 @@ export function sum(file, b, stated, formula, parts, whole, premise, rate = fals
   const room = evaluate(formula, parts);
   const counted = () =>
     all.every((q) => q.kind === 'percent' ? rate : Number.isInteger(q.value) && !q.scale && !/\.\d/.test(q.raw)) &&
-    blocks.every((x) => plain(x.text));
+    blocks.every((x) => reads(x));
   const exact = room.lo <= stated.hi && stated.lo <= room.hi && (brief(file) || counted());
   const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
   return {
@@ -159,7 +188,7 @@ export function sum(file, b, stated, formula, parts, whole, premise, rate = fals
     weight: 82,
     title: `${working} is ${show(value, stated.kind, stated.raw)}, not ${stated.raw.trim()}`,
     exhibits,
-    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }), ...(exact && rate && { rate }) },
+    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }), ...(rate && { rate }) },
     premise: rounded ? `${premise.replace(/\.$/, '')}, and none of them is rounded.` : premise,
     ask: 'Which of these figures is wrong?'
   };

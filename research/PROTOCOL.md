@@ -220,3 +220,46 @@ Added on 23 December 2026, 18:55 IST, before any of these was asked: **the 49 me
 What is reported: how often each reader agrees with Claude, Cohen's kappa, and what the main shares would be if that reader alone had decided. Every case in which a reader disagrees is read once more against the papers. A label changes only if the text shows that it was wrong. Every change is listed, whichever way it goes.
 
 What this cannot show: three AI readers can share a blind spot, and none of them is a lawyer. The passages for part 2 are picked by code, so an error raised in quite different words can be missed by all three.
+
+---
+
+# The errors that the answer key names
+
+Written on 25 December 2026, before the engine that it is about was frozen. The split was made at 03:04 IST, before any of the misses was read.
+
+## The question
+
+The rounds above say how often a find is right. They cannot say what the tool misses. The answer key of the benchmark can: its authors put errors into the papers and wrote criteria that ask for them. How many of the errors that a calculator can prove does the tool find?
+
+## The set
+
+Every criterion whose title speaks of arithmetic, of a calculation error, of a summation or of footing: 236 criteria in 170 of the 1,749 tasks. The pattern is in [`agent/exam.mjs`](agent/exam.mjs).
+
+## Two halves
+
+The tasks are split by the first digit of the SHA-1 of their name. 116 criteria in 83 tasks are for learning: they were read, and new checks were written for what was missed. The other 120 criteria in 87 tasks are the exam. Neither they nor their papers are read before the new engine is frozen. Two things were known: IRYS's published pass or fail for each criterion, and that the engine from before matched the figures of 12 of the 120.
+
+## How it is judged
+
+First, without looking at what the tool says, each criterion of the exam is sorted by its own words and by the papers:
+
+- **In one place:** the paper contradicts itself, and a calculator proves it from the figures of one table or one passage, with room for rounding. This is what the tool is made for, and the share is counted over these.
+- **Across places:** the figures stand in different papers or far apart, and one has to know that they belong together.
+- **No such error:** the criterion asks for the agent's own calculation, for a rule of law or of finance, or for a difference that rounding can explain.
+- **The key is wrong:** the figures do add up.
+
+Then the engine reads the papers. An error is **found** if a doubt names its wrong figure at that place, whether it is marked strong or only worth a look. Several criteria about one error count once. The engine from before is counted in the same way.
+
+## A second exam
+
+Written on 25 December 2026, 04:43 IST, after `frozen-v6` was sealed (04:42) and before the criteria were read. Only twelve titles had been seen, in the print of the count.
+
+Exam 1 is used up: its misses were read, and new checks were written for them. So the engine after it needs other errors.
+
+**The set.** Every criterion outside the 191 tasks with a criterion of exam 1 or of its learning half, if its title speaks of an error (discrepancy, inconsistency, incorrect, overstated, mismatch, contradiction and the like) and its text has at least two figures and a word or a sign of calculation: 457 criteria in 296 tasks. All of them are sorted, not a sample.
+
+**The labels.** The same four groups as above. The labels of exam 1 were made in two minutes and had to be completed later. This time the papers are opened for every criterion that could be an error in one place, and all labels are written down before the engine is run on these tasks. Neighbouring paragraphs under one heading count as one passage. Errors that a paper points out itself count as well. So does a day or an amount that the same paper gives a name and uses by that name, as in exam 1.
+
+The labels were fixed at 04:48 IST: 39 errors, 44 criteria. The engine was run after that.
+
+**What was known.** The finds of the engine were read for all tasks while its false alarms were removed. So its precision on these tasks is no test. Its misses were not read, and no check was written for them.

@@ -17,11 +17,27 @@ function named(t) {
   const heads = range(0, t.width).map((c) => plainHeading(t.textAt(first - 1, c)));
   const of = (re) => range(0, t.width).filter((c) => re.test(heads[c]));
   const [counts, amounts] = [of(COUNT), of(AMOUNT)];
-  if (counts.length !== 1) return null;
+  if (counts.length !== 1) return perPiece(heads, first);
   const [count] = counts;
   const amount = amounts.at(-1);
   const prices = of(PRICE).filter((c) => c !== amount && c < amount);
   return prices.length === 1 && count < amount ? { first, count, price: prices[0], amount } : null;
+}
+
+const PER = /^(?:(?:rate|price|cost|fee|fine|penalty|amount|charge|payment)s?\s+)?per[\s-](?<piece>[a-z]+)(?:\s+(?:rate|price|cost|fee|fine|penalty|amount|charge|payment))?$/i;
+const RESULT = /^(?:sub-?\s?totals?|(?:total|aggregate|extended|gross)(?:\s+[a-z]+)?|amount|penalty|penalties|fine|cost|fee|value|proceeds)$/i;
+/** "Violations | Per-Violation Rate | Subtotal": the price names what the other column counts. */
+function perPiece(heads, first) {
+  const prices = range(0, heads.length).filter((c) => PER.test(heads[c]));
+  if (prices.length !== 1) return null;
+  const [price] = prices;
+  const { piece } = PER.exec(heads[price]).groups;
+  const counted = new RegExp(`^(?:(?:no\\.?|number|count)\\s+of\\s+)?${piece.replace(/y$/i, '(?:y|ie)')}s$`, 'i');
+  const counts = range(0, heads.length).filter((c) => counted.test(heads[c]));
+  const amounts = range(price + 1, heads.length).filter((c) => RESULT.test(heads[c]));
+  return counts.length === 1 && amounts.length === 1 && counts[0] < amounts[0]
+    ? { first, count: counts[0], price, amount: amounts[0] }
+    : null;
 }
 
 /** The rows of a table with such headings whose amount is not the number times the price. */

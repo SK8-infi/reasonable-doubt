@@ -13,6 +13,7 @@ import { equations, unwrap } from './equation.js';
 import { deadlines, daysApart } from './deadline.js';
 import { namesIn, countedFrom, oneDate } from './events.js';
 import { shift } from './calendar.js';
+import { once } from './once.js';
 
 const fail = (why) => ({ ok: false, why });
 const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -23,6 +24,15 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 export const BLANK =
   /\[\s*(?:[●•_*\u2022\u25cf-]+|tbd|tbc|insert(?!ed\b|ion\b|\s*:)[^\]]*|to be (?:completed|confirmed|determined)[^\]]*|x{2,}|date|name|amount)\s*\]|(?<![_\w])_{4,}(?!_)/i;
 const LONG = 40; // figures of a sum that is shown in full, and passages that are looked up one by one
+// what stands before a limit: "\u2264 4.25x", "not more than 5%", "Minimum Coverage Ratio | 1.25x"
+export const BOUND =
+  /(?:(?<most>\u2264|<=?)|(?<least>\u2265|>=?))\s*$|\b(?:(?<upper>max(?:imum)?|not\s+(?:to\s+exceed|more\s+than|greater\s+than)|no\s+(?:more|greater)\s+than|at\s+most)|(?<lower>min(?:imum)?|(?:not|no)\s+less\s+than|at\s+least))\b[^\d|]{0,60}(?:\|\s*)?$/iu;
+export const KEPT =
+  /^\W*(?:yes|in\s+compliance|compl(?:iant|ies|ied)|pass(?:ed|es)?|met|satisfied|within\s+(?:the\s+)?(?:limits?|covenant|range))\b/iu;
+export const BROKEN =
+  /^\W*(?:no|not\s+(?:in\s+)?(?:complian\w+|met|satisfied|within)|non-?\s?complian\w+|fail(?:s|ed|ure)?|breach(?:ed)?|violat\w+|exceed(?:s|ed)?)\b/iu;
+/** "Maximum Leverage Ratio (\u00a77.11(a)) | 4.25x" without the remarks in brackets, which may hold numbers. */
+export const unbracketed = (s) => s.replace(/\((?:[^()]|\([^()]*\))*\)/g, ' ');
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%$€£₹.]+/gu, ' ').trim();
 
 /** Formulas use exhibit figures by name (a, b, c...) with + - * / and brackets, plus plain constants such as 12. */
@@ -156,11 +166,11 @@ const RULES = {
   formula: (p, q) => {
     const size = (v) => (v.hi < 0 ? { ...v, lo: -v.hi, hi: -v.lo } : v);
     const sizes = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, size(v)]));
-    // 24 payments are exactly 24. "$2 million" is exactly that only if the proof says so, and then the doubt says it
-    // too.
+    // 24 payments are exactly 24, and so is a rate that a contract sets. "$2 million" is exactly that only if the proof
+    // says so, and then the doubt says it too.
     for (const n of p.exact ? Object.keys(q) : p.whole ?? [])
       if (
-        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value))) &&
+        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value)) || (p.rate && q[n]?.kind === 'percent')) &&
         (p.rate || q[n]?.kind !== 'percent') &&
         !q[n].rough
       )
@@ -280,6 +290,23 @@ const RULES = {
     return add('lo') > 1 + 1e-9
       ? pass(`${all.map((x) => x.raw.trim()).join(' + ')} = ${show(add('value'), 'percent')}`)
       : fail('the shares fit into the whole');
+  },
+  // "\u2264 4.25x | 4.39x | In Compliance": a limit, a figure beyond it, and a verdict that denies it. Or the other way
+  // round. The limit itself is exact.
+  'broken-limit': (p, q, ex) => {
+    const { value: x, limit } = q;
+    const { quote } = ex[0];
+    const way = limit.start >= 0 && BOUND.exec(unbracketed(quote.slice(0, limit.start)))?.groups;
+    const [kept, broken] = [KEPT, BROKEN].map((re) => re.test(p.verdict ?? ''));
+    if (ex.length > 1 || !way || x.start === limit.start || kept === broken || !quote.includes(p.verdict))
+      return fail('not a limit, a figure and a verdict in one passage');
+    if (x.kind !== limit.kind || x.unit !== limit.unit) return fail('the two figures are of different kinds');
+    const most = !!(way.most || way.upper);
+    const beyond = most ? x.lo > limit.value : x.hi < limit.value;
+    const inside = most ? x.hi <= limit.value : x.lo >= limit.value;
+    if (!(kept ? beyond : inside)) return fail('the verdict fits the figures once rounding is allowed for');
+    const side = x.value > limit.value ? 'more than' : x.value < limit.value ? 'less than' : 'exactly';
+    return pass(`${x.raw.trim()} is ${side} ${limit.raw.trim()}, the ${most ? 'most' : 'least'} that is allowed`);
   },
   // Something that is not in the files. The terms searched for are part of the proof, and the search is run again here.
   absent: (p, q, ex, files) => {
@@ -433,6 +460,7 @@ export const GRADE = {
   'no-such-date': 'proved',
   'empty-range': 'proved',
   'over-whole': 'if',
+  'broken-limit': 'if',
   'no-such-part': 'proved',
   formula: 'if',
   'same-quantity': 'if',
@@ -444,24 +472,30 @@ export const GRADE = {
   said: 'argued'
 };
 
+/** The words of a passage, and once more with the parts of "co-operate" written as one. */
+const squashed = once(({ text }) => {
+  const joined = /-/.test(text) ? `${squash(text.replace(/(?<=\p{L})-(?=\p{L})/gu, ''))} ` : '';
+  return ` ${squash(text)} ${joined}`;
+});
 /**
  * Whole words, any case, with or without hyphens. The last word may go on, so "indemnify" also finds "indemnifying".
  */
 function found(block, term) {
   const t = squash(term);
   const tail = /\p{L}{5,}$/u.test(t) ? '' : ' ';
-  block.flat ??= ` ${squash(block.text)} ${/-/.test(block.text) ? `${squash(block.text.replace(/(?<=\p{L})-(?=\p{L})/gu, ''))} ` : ''}`;
-  return !!t && block.flat.includes(` ${t}${tail}`);
+  return !!t && squashed(block).includes(` ${t}${tail}`);
 }
 /** Every block that mentions one of the terms. */
 export const mentions = (files, terms) =>
   files.flatMap((f) => f.blocks.filter((b) => terms.some((t) => found(b, t))).map((b) => ({ file: f, block: b })));
 
+// by file, and then by kind
+const numbered = once(() => ({}));
+const unpadded = once(() => ({}));
 /** The numbered parts a document really has, such as its sections or exhibits. */
 export function partsOf(file, kind) {
-  file.parts ??= {};
   return (
-    file.parts[kind] ??= new Set(
+    numbered(file)[kind] ??= new Set(
       file.blocks.flatMap((b) => [...partLabels(b, kind), ...(kind === 'section' ? within(b.text) : [])])
     )
   );
@@ -471,7 +505,7 @@ export const samePart = (file, kind, part) => {
   const plain = (x) => x.split('.').map((n, i) => (i ? n.replace(/^0+(?=\d)/, '') : n)).join('.');
   const all = partsOf(file, kind);
   return all.has(part) ||
-    (file.plainParts ??= {}, (file.plainParts[kind] ??= new Set([...all].map(plain))).has(plain(part)));
+    (unpadded(file)[kind] ??= new Set([...all].map(plain))).has(plain(part));
 };
 /**
  * Section headings that stand inside a paragraph, as in "...of the invoice. 4.2 Invoicing. Unless agreed otherwise,
@@ -640,7 +674,8 @@ export function verify(doubt, files) {
       'date-shift': ['from', 'to', 'period'],
       'day-count': ['from', 'to', 'n'],
       weekday: ['date'],
-      'empty-range': ['min', 'max']
+      'empty-range': ['min', 'max'],
+      'broken-limit': ['value', 'limit']
     }[doubt.rule] ??
     [];
   if (need.some((n) => !q[n])) return fail(`the proof needs ${need.join(' and ')}`);

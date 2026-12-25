@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UeAwnrfyqLw9vMS+r9fz3bHyiqB4kjuUE0IuRtMvxx8='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dtTQk6IVhCe6lx/DG4uAOc43iPT8+uazTi3gLi4yJsA='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -1594,11 +1594,24 @@ function styleOf(like) {
 
 return { SPELT, LARGER, DONE, bare, SIGN, flat, currencyOf, styleOf };
 });
+$define("src/once.js", () => {
+/** Works something out once for every file or passage, and keeps it without writing into what it was given. */
+const once = (work) => {
+  const known = new WeakMap();
+  return (x) => {
+    if (!known.has(x)) known.set(x, work(x));
+    return known.get(x);
+  };
+};
+
+return { once };
+});
 $define("src/quantity.js", () => {
 // Finds figures and dates in text. Each one gets an interval that says what the page really tells us:
 // "$1.2 million" means anywhere from 1.15 to 1.25 million, so rounding can never look like a contradiction.
 const { wordsToNumber, WORDS } = $use("src/words.js");
 const { SIGN, LARGER, DONE, styleOf } = $use("src/currency.js");
+const { once } = $use("src/once.js");
 
 const MONTHS = 'january february march april may june july august september october november december'.split(' ');
 const MONTH =
@@ -1667,7 +1680,9 @@ const LEAD = new RegExp(
   '^\\s*(?:[-*•·▪–>#]+\\s+|["“\'‘*_]+)*' +
     // "4.2 (a) The fee"
     `(?:(?:(?:${PLACE}|${ITEM})[*_]*\\s+(?:[-–—:]\\s+)?){1,3}` +
-    '(?=["“\'(\\[*_]*(?:\\p{Lu}|(?:the|any|if|where|when|subject|such|upon|unless|all)\\b))["“\'*_]*)?',
+    '(?=["“\'(\\[*_]*(?:\\p{Lu}|(?:the|any|if|where|when|subject|such|upon|unless|all|an?|each|every|in|on|for|at|to|by|with|its?|this|that|these|those|one|two|three)\\b))["“\'*_]*)?' +
+    // "WHEREAS, the Buyer"
+    '(?:(?:WHEREAS|Whereas)[,;:]?\\s+)?',
   'u'
 );
 /** Where the text of a paragraph begins: behind its number, its bullet or its opening quotation mark. */
@@ -1901,12 +1916,8 @@ function quantities(text, { table = false } = {}) {
   return out.sort((a, b) => a.start - b.start);
 }
 
-const read = new WeakMap();
 /** The figures of one passage of a file. Many checks ask for them, so they are read once. */
-function figuresOf(block) {
-  if (!read.has(block)) read.set(block, quantities(block.text, { table: !!block.cells }));
-  return read.get(block);
-}
+const figuresOf = once((block) => quantities(block.text, { table: !!block.cells }));
 
 /**
  * Reads one figure that is given on its own, such as "$1.2 million", "thirty", "2/3", "3 March 2024" or "9:30 am" (in
@@ -2170,10 +2181,17 @@ const unitOf = (v) => {
 const unwrap = (s) =>
   s.replace(/\\text\{([^{}]*)\}/g, (all, x) => x + ' '.repeat(all.length - x.length)).replace(/\\(?=%)/g, ' ');
 
+// "8.00% per annum (SOFR of 4.80% plus 3.20%) \u00d7 46 days": a remark between a figure and the sign that follows it
+const REMARK = /(?<=\d\s?%?(?:\s\p{L}+){0,3}\s?)\((?=[^()]*\p{L}{3})[^()=\u00d7\u00f7*]{4,100}\)(?=\s*[\u00d7\u00f7]\s*[$\u20ac\u00a3\u20b9(\d]|\s\*\s[$\u20ac\u00a3\u20b9\d])/gu;
+/** The text without such remarks. Every place stays where it was. */
+const unremarked = (s) => s.replace(REMARK, (all) => ' '.repeat(all.length));
+// "46 days / 365"
+const OF_A_YEAR = /^\s*(?:calendar\s+)?(?:days?|months?)\s*$/i;
+
 /** Every working the text writes out, as { start, end, stated, parts, ok, shown }. */
 function equations(source) {
   const clean = unwrap(source);
-  const text = flat(clean);
+  const text = unremarked(flat(clean));
   if (
     !/[=+*\u00d7\u00f7\u2248]|\s[xX/\u2212\u2013-]\s|\b(?:plus|times|minus|less|multiplied|divided|equals|totall?ing|(?:total|aggregate) of)\b/.test(
       text
@@ -2198,7 +2216,7 @@ function equations(source) {
   return out;
 
   function link(i) {
-    const t = text.slice(q[i].end, q[i + 1].start);
+    const t = text.slice(q[i].end, q[i + 1].start).replace(/ {2,}/g, ' ');
     const next = q[i + 1];
     if (/^\s*of\s+(?:the\s+)?$/i.test(t) && q[i].kind === 'percent')
       return (next.kind === 'money' || next.value >= 1000) && !isYear(next)
@@ -2232,7 +2250,8 @@ function equations(source) {
     const op = m.groups.eq ? '=' : SIGN[said] ?? said;
     const words = /\p{L}/u.test((a + b).replace(/\\[a-z]+/g, ''));
     // "5 PM - Sun 5 PM", "520 hourly / 370 salaried"
-    if (((op === '-' && !/^[a-z]/.test(said)) || said === '/') && words) return null;
+    const share = said === '/' && OF_A_YEAR.test(a) && !/\p{L}/u.test(b) && [12, 30, 360, 365, 366].includes(next.value);
+    if (((op === '-' && !/^[a-z]/.test(said)) || said === '/') && words && !share) return null;
     return {
       op,
       said,
@@ -2997,6 +3016,26 @@ function weekdays(p, from, to, relation, certain) {
   };
 }
 
+const SPAN =/\b(?:period|time|interval|delay|gap|days)\b[^.;]{0,60}?\bbetween\b[^.;]{0,120}$/i;
+const LASTS =
+  /\b(?:is|was|constitut\w+|equal\w*|represent\w*|amount\w*|total\w*|compris\w+|lasted|spans?)\b[^.;\d]{0,60}$/i;
+/** "The period between the notice of 18 March 2022 and the report on 12 September 2022 is a delay of 178 days." */
+function spans(text, dates) {
+  if (dates.length < 2 || !/\bbetween\b/i.test(text)) return [];
+  return [...text.matchAll(new RegExp(COUNT, 'giu'))].flatMap((m) => {
+    const [a, b] = dates.filter((d) => d.end <= m.index).slice(-2);
+    if (!b || !single(a) || !single(b)) return [];
+    if (!SPAN.test(text.slice(0, a.start)) || !/\band\b/i.test(text.slice(a.end, b.start))) return [];
+    if (STOP.test(text.slice(a.end, m.index)) || !LASTS.test(text.slice(b.end, m.index))) return [];
+    // "is 4 years, 8 months and 8 days"
+    const rest = text.slice(m.index + m[0].length);
+    if (/^\s*,?\s*(?:and\s+)?[\w-]+\s+(?:month|week|day)s?\b/i.test(rest)) return [];
+    const p = measure(text, { g: { ...m.groups, dir: '' }, start: m.index, end: m.index + m[0].length });
+    const e = p && !p.about && p.relation === 'is' && weigh(text, dates, p, a, b, 'is', true, true);
+    return e ? [e] : [];
+  });
+}
+
 /** Every date a sentence works out, as { start, end, from, to, n, unit, relation, certain, ok, shown }. */
 function deadlines(text) {
   if (!/\b(?:day|week|month|year)s?\b|\banniversary\b/i.test(text)) return [];
@@ -3077,7 +3116,9 @@ function deadlines(text) {
       (LEADS.test(between(last.end, at)) || IS.test(between(last.end, at))) &&
       !either(p, a, last)
     ) {
-      const plainly = IS.test(between(last.end, at));
+      // "31 March 2025 (being 18 months from 15 October 2024)": the bracket says nothing else
+      const alone = /\(/.test(between(last.end, at)) && /^\s*\)/.test(text.slice(a.end));
+      const plainly = alone || IS.test(between(last.end, at));
       add(p, a, last, relation, relation === 'is' || plainly, plainly);
       return true;
     }
@@ -3185,6 +3226,7 @@ function deadlines(text) {
       later({ ...p, open: x.g.dir ? 'away' : 'after' }, dates) ||
         later({ ...p, open: x.g.dir ? 'away' : 'after' }, days);
   }
+  out.push(...spans(text, dates));
   return out;
 }
 
@@ -3324,6 +3366,8 @@ function daysApart(text, beside = '') {
   // "due on January 31 and July 31 of each year"
   if (/^\W*(?:and|or)?\W*$/i.test(gap) && !/\bbetween\W+$/i.test(lead(a))) return [];
   if (ELSE.test(text.slice(Math.max(end, a.end), b.start)) || ANOTHER.test(gap)) return [];
+  // "a 60-day investigation, with preliminary findings due by December 20"
+  if (/\b(?:preliminary|interim|initial|draft|partial|provisional)\s+(?:[\w-]+\s+){0,4}$/i.test(lead(b))) return [];
   const e = weigh(
     text,
     days,
@@ -3354,6 +3398,7 @@ $define("src/events.js", () => {
 const { DATE, quantities, upTo } = $use("src/quantity.js");
 const { WEEKDAYS } = $use("src/named-days.js");
 const { deadlines } = $use("src/deadline.js");
+const { once } = $use("src/once.js");
 
 const D = DATE.source.replace(/\(\?<\w+>/g, '(?:');
 const WORD = "\\p{L}[\\p{L}\\d\\u2019'/&-]*";
@@ -3427,15 +3472,14 @@ function namesIn(text) {
 }
 
 /** Every named day of a file: its name, and each place that gives it a date. */
-function events(file) {
-  if (file.events) return file.events;
+const events = once((file) => {
   const all = new Map();
   for (const b of file.blocks) {
     if (!/\d{4}|day\b/.test(b.text)) continue;
     for (const x of namesIn(b.text)) all.set(x.name, [...(all.get(x.name) ?? []), { ...x, block: b }]);
   }
-  return (file.events = all);
-}
+  return all;
+});
 /** True when a file gives a named day one date only, however it is written. */
 const oneDate = (file, name) => {
   const value = (s) => quantities(s).find((q) => q.kind === 'date')?.value ?? s;
@@ -3499,6 +3543,7 @@ const { equations, unwrap } = $use("src/equation.js");
 const { deadlines, daysApart } = $use("src/deadline.js");
 const { namesIn, countedFrom, oneDate } = $use("src/events.js");
 const { shift } = $use("src/calendar.js");
+const { once } = $use("src/once.js");
 
 const fail = (why) => ({ ok: false, why });
 const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -3509,6 +3554,15 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const BLANK =
   /\[\s*(?:[●•_*\u2022\u25cf-]+|tbd|tbc|insert(?!ed\b|ion\b|\s*:)[^\]]*|to be (?:completed|confirmed|determined)[^\]]*|x{2,}|date|name|amount)\s*\]|(?<![_\w])_{4,}(?!_)/i;
 const LONG = 40; // figures of a sum that is shown in full, and passages that are looked up one by one
+// what stands before a limit: "\u2264 4.25x", "not more than 5%", "Minimum Coverage Ratio | 1.25x"
+const BOUND =
+  /(?:(?<most>\u2264|<=?)|(?<least>\u2265|>=?))\s*$|\b(?:(?<upper>max(?:imum)?|not\s+(?:to\s+exceed|more\s+than|greater\s+than)|no\s+(?:more|greater)\s+than|at\s+most)|(?<lower>min(?:imum)?|(?:not|no)\s+less\s+than|at\s+least))\b[^\d|]{0,60}(?:\|\s*)?$/iu;
+const KEPT =
+  /^\W*(?:yes|in\s+compliance|compl(?:iant|ies|ied)|pass(?:ed|es)?|met|satisfied|within\s+(?:the\s+)?(?:limits?|covenant|range))\b/iu;
+const BROKEN =
+  /^\W*(?:no|not\s+(?:in\s+)?(?:complian\w+|met|satisfied|within)|non-?\s?complian\w+|fail(?:s|ed|ure)?|breach(?:ed)?|violat\w+|exceed(?:s|ed)?)\b/iu;
+/** "Maximum Leverage Ratio (\u00a77.11(a)) | 4.25x" without the remarks in brackets, which may hold numbers. */
+const unbracketed = (s) => s.replace(/\((?:[^()]|\([^()]*\))*\)/g, ' ');
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%$€£₹.]+/gu, ' ').trim();
 
 /** Formulas use exhibit figures by name (a, b, c...) with + - * / and brackets, plus plain constants such as 12. */
@@ -3642,11 +3696,11 @@ const RULES = {
   formula: (p, q) => {
     const size = (v) => (v.hi < 0 ? { ...v, lo: -v.hi, hi: -v.lo } : v);
     const sizes = Object.fromEntries(Object.entries(q).map(([k, v]) => [k, size(v)]));
-    // 24 payments are exactly 24. "$2 million" is exactly that only if the proof says so, and then the doubt says it
-    // too.
+    // 24 payments are exactly 24, and so is a rate that a contract sets. "$2 million" is exactly that only if the proof
+    // says so, and then the doubt says it too.
     for (const n of p.exact ? Object.keys(q) : p.whole ?? [])
       if (
-        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value))) &&
+        (p.exact || (q[n]?.kind === 'number' && Number.isInteger(q[n].value)) || (p.rate && q[n]?.kind === 'percent')) &&
         (p.rate || q[n]?.kind !== 'percent') &&
         !q[n].rough
       )
@@ -3766,6 +3820,23 @@ const RULES = {
     return add('lo') > 1 + 1e-9
       ? pass(`${all.map((x) => x.raw.trim()).join(' + ')} = ${show(add('value'), 'percent')}`)
       : fail('the shares fit into the whole');
+  },
+  // "\u2264 4.25x | 4.39x | In Compliance": a limit, a figure beyond it, and a verdict that denies it. Or the other way
+  // round. The limit itself is exact.
+  'broken-limit': (p, q, ex) => {
+    const { value: x, limit } = q;
+    const { quote } = ex[0];
+    const way = limit.start >= 0 && BOUND.exec(unbracketed(quote.slice(0, limit.start)))?.groups;
+    const [kept, broken] = [KEPT, BROKEN].map((re) => re.test(p.verdict ?? ''));
+    if (ex.length > 1 || !way || x.start === limit.start || kept === broken || !quote.includes(p.verdict))
+      return fail('not a limit, a figure and a verdict in one passage');
+    if (x.kind !== limit.kind || x.unit !== limit.unit) return fail('the two figures are of different kinds');
+    const most = !!(way.most || way.upper);
+    const beyond = most ? x.lo > limit.value : x.hi < limit.value;
+    const inside = most ? x.hi <= limit.value : x.lo >= limit.value;
+    if (!(kept ? beyond : inside)) return fail('the verdict fits the figures once rounding is allowed for');
+    const side = x.value > limit.value ? 'more than' : x.value < limit.value ? 'less than' : 'exactly';
+    return pass(`${x.raw.trim()} is ${side} ${limit.raw.trim()}, the ${most ? 'most' : 'least'} that is allowed`);
   },
   // Something that is not in the files. The terms searched for are part of the proof, and the search is run again here.
   absent: (p, q, ex, files) => {
@@ -3919,6 +3990,7 @@ const GRADE = {
   'no-such-date': 'proved',
   'empty-range': 'proved',
   'over-whole': 'if',
+  'broken-limit': 'if',
   'no-such-part': 'proved',
   formula: 'if',
   'same-quantity': 'if',
@@ -3930,24 +4002,30 @@ const GRADE = {
   said: 'argued'
 };
 
+/** The words of a passage, and once more with the parts of "co-operate" written as one. */
+const squashed = once(({ text }) => {
+  const joined = /-/.test(text) ? `${squash(text.replace(/(?<=\p{L})-(?=\p{L})/gu, ''))} ` : '';
+  return ` ${squash(text)} ${joined}`;
+});
 /**
  * Whole words, any case, with or without hyphens. The last word may go on, so "indemnify" also finds "indemnifying".
  */
 function found(block, term) {
   const t = squash(term);
   const tail = /\p{L}{5,}$/u.test(t) ? '' : ' ';
-  block.flat ??= ` ${squash(block.text)} ${/-/.test(block.text) ? `${squash(block.text.replace(/(?<=\p{L})-(?=\p{L})/gu, ''))} ` : ''}`;
-  return !!t && block.flat.includes(` ${t}${tail}`);
+  return !!t && squashed(block).includes(` ${t}${tail}`);
 }
 /** Every block that mentions one of the terms. */
 const mentions = (files, terms) =>
   files.flatMap((f) => f.blocks.filter((b) => terms.some((t) => found(b, t))).map((b) => ({ file: f, block: b })));
 
+// by file, and then by kind
+const numbered = once(() => ({}));
+const unpadded = once(() => ({}));
 /** The numbered parts a document really has, such as its sections or exhibits. */
 function partsOf(file, kind) {
-  file.parts ??= {};
   return (
-    file.parts[kind] ??= new Set(
+    numbered(file)[kind] ??= new Set(
       file.blocks.flatMap((b) => [...partLabels(b, kind), ...(kind === 'section' ? within(b.text) : [])])
     )
   );
@@ -3957,7 +4035,7 @@ const samePart = (file, kind, part) => {
   const plain = (x) => x.split('.').map((n, i) => (i ? n.replace(/^0+(?=\d)/, '') : n)).join('.');
   const all = partsOf(file, kind);
   return all.has(part) ||
-    (file.plainParts ??= {}, (file.plainParts[kind] ??= new Set([...all].map(plain))).has(plain(part)));
+    (unpadded(file)[kind] ??= new Set([...all].map(plain))).has(plain(part));
 };
 /**
  * Section headings that stand inside a paragraph, as in "...of the invoice. 4.2 Invoicing. Unless agreed otherwise,
@@ -4126,7 +4204,8 @@ function verify(doubt, files) {
       'date-shift': ['from', 'to', 'period'],
       'day-count': ['from', 'to', 'n'],
       weekday: ['date'],
-      'empty-range': ['min', 'max']
+      'empty-range': ['min', 'max'],
+      'broken-limit': ['value', 'limit']
     }[doubt.rule] ??
     [];
   if (need.some((n) => !q[n])) return fail(`the proof needs ${need.join(' and ')}`);
@@ -4139,7 +4218,7 @@ function verify(doubt, files) {
   return r.ok ? { ...r, grade: GRADE[doubt.rule] } : r;
 }
 
-return { BLANK, evaluate, GRADE, mentions, partsOf, samePart, standsAlone, locate, verify };
+return { BLANK, BOUND, KEPT, BROKEN, unbracketed, evaluate, GRADE, mentions, partsOf, samePart, standsAlone, locate, verify };
 });
 $define("src/excerpt.js", () => {
 // Cuts a readable, letter-for-letter excerpt around a finding.
@@ -4517,6 +4596,9 @@ const TOTAL =
 /** "Total suspended solids" and "Total phosphorus" are measured, not added up. */
 const MEASURED =
   /\btotal\s+(?:\w+\s+)?(?:suspended|dissolved|organic|settleable|volatile|kjeldahl|coliforms?|recoverable|petroleum|residual|solids|hardness|alkalinity|phosphor\w*|nitrogen|ammonia|chlorine|cyanides?|fluorides?|chlorides?|sul(?:f|ph)(?:ate|ide)s?|nitrates?|nitrites?|benzene|toluene|naphthalene|copper|lead|zinc|mercury|arsenic|cadmium|chromium|iron|nickel|selenium|silver|metals|protein|bilirubin|cholesterol|xylenes?|voc|pah|pcb|pfas)s?\b/i;
+/** "TY 2021 Total Deficiency", "Phase 2 Total": a total that names its period or its part first. */
+const OF_ONE =
+  /^\W*(?:(?:(?:TY|FY|CY|PY|tax\s+year|fiscal\s+year|calendar\s+year|year)\s*)?(?:19|20)\d\d|(?:Q[1-4]|H[12])(?:\s+(?:19|20)\d\d)?|(?:phase|part|section|schedule|tranche|class|group|tier|building|unit|lot|month|week)\s+[\w.-]{1,4})\s+(?:sub-?)?totals?\b/i;
 /** Lines that repeat amounts already listed, by their own words or by convention. */
 const MEMO =
   /^\W*(?:combined|memo|of\s+which|thereof|incl(?:uding|udes|\.)|qualified\s+dividends|tax-exempt\s+interest)|\b(?:subset\s+of|included\s+(?:above|in\s+(?:the\s+)?(?:above|line|total))|non-?add|for\s+reference)\b/i;
@@ -4681,7 +4763,7 @@ function readTable(file, rows) {
   // "33 | Air Line Installation (Total)" is a line with a number of its own.
   t.isTotal = (r, c) => {
     const s = t.label(r, c);
-    return TOTAL.test(s) &&
+    return (TOTAL.test(s) || (r === rows.length - 1 && OF_ONE.test(s))) &&
       !MEASURED.test(s) &&
       !(t.counter !== undefined && grid[r][t.counter] && /\(total\)\W*$/i.test(s));
   };
@@ -5681,7 +5763,9 @@ function totals(t, done, before = []) {
     const best = [...starts].sort(
       (a, b) => b[1].size - a[1].size || Math.abs(a[0] - natural) - Math.abs(b[0] - natural)
     )[0];
-    const start = best?.[0] ?? natural;
+    const closes = !range(r + 1, rows.length).some((y) => grid[y].some(Boolean));
+    const grand = closes && ALL.test(t.label(r, sumCols[0]));
+    const start = best?.[0] ?? (grand ? wider(columns, items, natural) : undefined) ?? natural;
     const agree = best?.[1].size ?? 0;
     const wrong = [];
     const matched = (c) => coarse.has(c) || [...starts.values()].some((set) => set.has(c));
@@ -6028,6 +6112,27 @@ function totals(t, done, before = []) {
   });
 }
 
+const CLOSE = 0.1; // a slip leaves a small gap
+const ALL = /\b(?:grand|overall)\b|^\W*totals?\W*$/i;
+/**
+ * "GRAND TOTAL" under several sections covers all of them, not only the last one. Where no run of lines fits it, it is
+ * read with the sections that come close, if the last one alone is far away.
+ */
+function wider(columns, items, natural) {
+  const far = (s) =>
+    Math.min(...columns.map(({ total, sums }) => (sums[s] ? Math.abs(sums[s].sum.value / total.value - 1) : Infinity)));
+  if (columns.length !== 1 || !natural || far(natural) <= CLOSE) return undefined;
+  const from = range(0, natural).filter((s) => s === 0 || items[s - 1] === null).map((s) => {
+    let k = s;
+    while (items[k] === null) k++;
+    return k;
+  }).filter((k) => columns[0].sums[k]);
+  const near = [...new Set(from)].filter((s) => far(s) <= CLOSE);
+  // a heading or an empty line at the top adds nothing
+  const sums = new Set(near.map((s) => columns[0].sums[s].sum.value));
+  return sums.size === 1 ? near.at(-1) : undefined;
+}
+
 /**
  * A total may fit only because one amount is in it twice: "Total Funded Debt" often includes the current portion of a
  * loan that "Total Current Liabilities" has counted already. Returns the row of that amount.
@@ -6328,11 +6433,27 @@ function named(t) {
   const heads = range(0, t.width).map((c) => plainHeading(t.textAt(first - 1, c)));
   const of = (re) => range(0, t.width).filter((c) => re.test(heads[c]));
   const [counts, amounts] = [of(COUNT), of(AMOUNT)];
-  if (counts.length !== 1) return null;
+  if (counts.length !== 1) return perPiece(heads, first);
   const [count] = counts;
   const amount = amounts.at(-1);
   const prices = of(PRICE).filter((c) => c !== amount && c < amount);
   return prices.length === 1 && count < amount ? { first, count, price: prices[0], amount } : null;
+}
+
+const PER = /^(?:(?:rate|price|cost|fee|fine|penalty|amount|charge|payment)s?\s+)?per[\s-](?<piece>[a-z]+)(?:\s+(?:rate|price|cost|fee|fine|penalty|amount|charge|payment))?$/i;
+const RESULT = /^(?:sub-?\s?totals?|(?:total|aggregate|extended|gross)(?:\s+[a-z]+)?|amount|penalty|penalties|fine|cost|fee|value|proceeds)$/i;
+/** "Violations | Per-Violation Rate | Subtotal": the price names what the other column counts. */
+function perPiece(heads, first) {
+  const prices = range(0, heads.length).filter((c) => PER.test(heads[c]));
+  if (prices.length !== 1) return null;
+  const [price] = prices;
+  const { piece } = PER.exec(heads[price]).groups;
+  const counted = new RegExp(`^(?:(?:no\\.?|number|count)\\s+of\\s+)?${piece.replace(/y$/i, '(?:y|ie)')}s$`, 'i');
+  const counts = range(0, heads.length).filter((c) => counted.test(heads[c]));
+  const amounts = range(price + 1, heads.length).filter((c) => RESULT.test(heads[c]));
+  return counts.length === 1 && amounts.length === 1 && counts[0] < amounts[0]
+    ? { first, count: counts[0], price, amount: amounts[0] }
+    : null;
 }
 
 /** The rows of a table with such headings whose amount is not the number times the price. */
@@ -6398,6 +6519,1307 @@ function explains(q, product, stated) {
 
 return { priced };
 });
+$define("src/checks/table/below.js", () => {
+// "Total Vehicles and Boats (Net Equity): $141,700", typed as a line of its own right below the table that it adds up,
+// or "Subtotal: | $9,340.00", the first line of a small table of totals. Such a line is read as the last row of the
+// table above it. Everything else is left to the checks for totals.
+const { quantities, show } = $use("src/quantity.js");
+const { range, letter, plainHeading, readTable, said, slipped, proposal, AMOUNT } = $use("src/checks/table/read.js");
+
+const NAME = /\b(?:sub-?\s?)?totals?\b/i;
+// "Total number of claims" and "Total term" count something else than the amounts of the table
+const OTHER =
+  /\b(?:number|count|term|average|avg|mean|rate|ratio|percent\w*|maximum|minimum|cap|limit|budget\w*|estimat\w*|approx\w*|per|exceed\w*|remaining|outstanding|available|after|before|net\s+of|excl\w*|less|plus)\b/i;
+// a small table that begins with nothing but this belongs to the one above it
+const PLAIN = /^\W*(?:sub-?\s?totals?|totals?(?:\s+(?:due|amounts?|fees?|charges?|price|cost|payable))?)\W*$/i;
+// "Total lost revenue across the three vessels is therefore assessed at USD 29.8 million."
+const SENTENCE =
+  /^(?:\d{1,3}[.)]\s+)?(?:The\s+)?(?<name>[Tt]otal(?:\s+[\w'\u2019-]+){1,12}?)\s+(?:is|are|was|were|comes?\s+to|amounts?\s+to|equals?)\s+(?:therefore\s+|thus\s+|accordingly\s+)?(?:(?:assessed|calculated|computed|valued|quantified)\s+)?(?:at|as|to\s+be|of)?\s*(?:US|USD|EUR|GBP)?\s*$/;
+const LONGEST = 140;
+const BARE = /^\W*\d[\d,. ]*\W*$/; // "Row 8" is no number of things
+const CLOSE = 0.1; // a slip leaves a small gap
+const words = (s) =>
+  new Set(
+    (s.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter(
+      (w) => !/^(?:totals?|subtotals?|amounts?|values?|average|this|that|with|from|under|above|below|table)$/.test(w)
+    )
+  );
+
+/**
+ * The column that the line adds up: the only one with amounts, the one it names, the one headed "Amount", or the only
+ * one that comes close.
+ */
+function columnOf(t, label, { kind, value }) {
+  const cols = range(1, t.width).filter(
+    (c) =>
+      c !== t.counter &&
+      !t.statistic[c] &&
+      t.grid.filter((g, r) => g[c]?.value && g[c].kind === kind && (kind === 'money' || BARE.test(t.textAt(r, c))))
+        .length > 1
+  );
+  if (cols.length < 2) return cols[0];
+  const mine = words(label);
+  const shared = cols.map((c) => [...words(t.textAt(0, c))].filter((w) => mine.has(w)).length);
+  const most = Math.max(...shared);
+  const named = most ? cols.filter((_, i) => shared[i] === most) : [];
+  if (named.length === 1) return named[0];
+  const amounts = cols.filter((c) => AMOUNT.test(plainHeading(t.textAt(0, c))));
+  if (amounts.length === 1) return amounts[0];
+  const near = cols.filter((c) => {
+    const sum = t.grid.reduce((s, g) => s + (g[c]?.kind === kind ? g[c].value : 0), 0);
+    return Math.abs(sum - value) <= CLOSE * Math.abs(value);
+  });
+  return near.length === 1 ? near[0] : undefined;
+}
+
+/** The name and the one figure of a line, or null. */
+function lineOf(b) {
+  if (!b) return null;
+  if (b.cells) {
+    const all = quantities(b.text, { table: true });
+    const label = b.cells.find((x) => /\p{L}/u.test(x.text))?.text ?? '';
+    return b.cells.length < 4 && all.length === 1 && PLAIN.test(label) ? { label: label.trim(), q: all[0] } : null;
+  }
+  // the first sentence of a paragraph about the table, without the number of the paragraph
+  const start = /^\d{1,3}[.)]\s+/.exec(b.text)?.[0].length ?? 0;
+  const first = /^(?:\d{1,3}[.)]\s+)?[^.;]*(?:\.\d[^.;]*)*[.;](?=\s)/.exec(b.text)?.[0] ?? b.text;
+  if (first.length > 2 * LONGEST) return null;
+  const all = quantities(first, { table: true }).filter((q) => q.start >= start);
+  if (all.length !== 1) return null;
+  const [q] = all;
+  const before = b.text.slice(0, q.start);
+  const said = SENTENCE.exec(before);
+  const ends = /^\W*(?:$|[.,;](?:\s|$))/.test(b.text.slice(q.end));
+  if (said && ends) return { label: said.groups.name, q, sentence: true };
+  if (b.text.length > LONGEST || /[\p{L}\d]/u.test(b.text.slice(q.end))) return null;
+  // any other sentence is not the last line of a table
+  const label = before.replace(/[\s*_:=\u2010-\u2015-]+$/, '').trim();
+  return /[:=\u2010-\u2015-]\W*$/.test(before) || /\btotals?\W*$/i.test(label) ? { label, q } : null;
+}
+
+/** The line below a table that gives its total, as one more row, or nothing. */
+function lineBelow(file, rows) {
+  const b = file.blocks[file.blocks.indexOf(rows.at(-1)) + 1];
+  const line = lineOf(b);
+  if (!line) return null;
+  const { label, q } = line;
+  if (!['money', 'number'].includes(q.kind) || (q.rough && !line.sentence) || !q.value) return null;
+  if (!NAME.test(label) || OTHER.test(label) || /[.;?!]\s/.test(label)) return null;
+  const t = readTable(file, rows);
+  const c = columnOf(t, label, q);
+  if (!c || range(rows.length - 2, rows.length).some((r) => r > 0 && t.grid[r][c] && t.isTotal(r, c))) return null;
+  const cells = range(0, t.width).map((k) => ({ text: k === 0 ? label : k === c ? q.raw.trim() : '' }));
+  return { ...b, cells, table: rows[0].table, row: (rows.at(-1).row ?? rows.length) + 1 };
+}
+
+const AVERAGE = /^\W*(?:the\s+)?(?:\d-year\s+)?(?:simple\s+)?(?:average|mean)\b/i;
+// "75th Percentile", "Median": the rows of a survey, and no lines that an average is made of
+const SURVEY = /\b(?:percentiles?|pctl|quartiles?|median|min(?:imum)?|max(?:imum)?|high|low|range|std|deviation)\b/i;
+const WEIGHED =
+  /\b(?:weight\w*|median|geometric|annualized|compound\w*|rolling|moving|life|age|rate|excl\w*|adjusted|approx\w*)\b/i;
+const TO = '\\s*(?:[\\u2010-\\u2015-]|to|through)\\s*';
+const FROM_TO = new RegExp(`\\b((?:19|20)\\d\\d)${TO}((?:19|20)\\d\\d)\\b`); // "2020-2022"
+const FIRST_LAST = new RegExp(`\\b(?:years?|yrs?)\\s*(\\d{1,2})${TO}(\\d{1,2})\\b`, 'i'); // "Years 1-5"
+// "the prior 3 tax years"
+const SO_MANY = /(?<![\d,.$])(\d{1,2})(?=[\s-](?:[a-z]+\s)?(?:years?|months?|quarters?|periods?|weeks?)\b)/i;
+/** Whether some of the figures, and not all of them, have this average. */
+const ofSome = (list, mean, room) =>
+  range(1, 1 << Math.min(list.length, 12)).some((bits) => {
+    const some = list.filter((_, i) => bits & (1 << i));
+    if (some.length < 2 || some.length === list.length) return false;
+    return Math.abs(some.reduce((s, q) => s + q.value, 0) / some.length - mean) <= room;
+  });
+
+/** "Average QREs (FY 2020-2022): $27,400,000" below the three years, or as the last row of their table. */
+function averages(file, own, t, done) {
+  const last = t.rows.length - 1;
+  const inside = range(Math.max(3, last - 2), last + 1).find((r) => AVERAGE.test(t.name(r)));
+  let rows = own;
+  let r = inside;
+  if (r === undefined) {
+    const b = file.blocks[file.blocks.indexOf(own.at(-1)) + 1];
+    if (!b || b.cells || b.text.length > LONGEST || !AVERAGE.test(b.text)) return [];
+    const all = quantities(b.text, { table: true });
+    if (all.length !== 1 || /[\p{L}\d]/u.test(b.text.slice(all[0].end))) return [];
+    const label = b.text.slice(0, all[0].start).replace(/[\s*_:=-]+$/, '').trim();
+    const c = columnOf(readTable(file, own), label, all[0]);
+    if (!c) return [];
+    const cells = range(0, t.width).map((k) => ({ text: k === 0 ? label : k === c ? all[0].raw.trim() : '' }));
+    rows = [...own, { ...b, cells, table: own[0].table, row: (own.at(-1).row ?? own.length) + 1 }];
+    r = own.length;
+  }
+  const x = r === inside ? t : { ...t, ...readTable(file, rows) };
+  if (WEIGHED.test(x.name(r))) return [];
+  const out = [];
+  for (const c of range(1, x.width)) {
+    const stated = x.grid[r][c];
+    if (!stated?.value || !['money', 'number'].includes(stated.kind) || done.has(`${r},${c}`)) continue;
+    const all = range(0, r).filter((y) => x.grid[y][c]).map((y) => [y, c]);
+    // "Average for the prior 3 tax years (2020-2022)" leaves out the line of the current year
+    const [, first, final] = FROM_TO.exec(x.name(r)) ?? [];
+    const year = (y) => Number(/\b(?:19|20)\d\d\b/.exec(x.name(y))?.[0]);
+    const dated = first ? all.filter(([y]) => year(y) >= +first && year(y) <= +final) : [];
+    const lines = dated.length ? dated : all;
+    const parts = lines.filter(([y]) => !SURVEY.test(x.name(y)));
+    if (parts.length < lines.length && parts.length < 5) continue; // only the percentiles are shown
+    const [, one, end] = FIRST_LAST.exec(x.name(r)) ?? [];
+    const count = one ? end - one + 1 : Number(SO_MANY.exec(x.name(r))?.[1] ?? parts.length);
+    if (count !== parts.length) continue;
+    if (parts.length < 3 || parts.length > 24) continue;
+    // totals and other rows of results among the lines
+    const other = ([y]) => x.isTotal(y, c) || AVERAGE.test(x.name(y)) || x.grid[y][c].kind !== stated.kind;
+    if (parts.some(other)) continue;
+    const list = parts.map(([y]) => x.grid[y][c]);
+    const mean = list.reduce((s, q) => s + q.value, 0) / list.length;
+    const room = list.reduce((s, q) => s + (q.hi - q.lo) / 2, 0) / list.length + (stated.hi - stated.lo) / 2;
+    x.tally.sums++;
+    const gap = mean - stated.value;
+    const share = Math.abs(gap / stated.value);
+    if (Math.abs(gap) <= room || share < 0.002 || share > 0.15) continue;
+    if (ofSome(list, stated.value, room)) continue;
+    done.add(`${r},${c}`);
+    out.push({
+      r,
+      c,
+      gap,
+      ...proposal(x, [r, c], parts, `(${parts.map((_, i) => letter(i + 1)).join('+')})/${parts.length}`, {
+        title:
+          `The average of the ${parts.length} lines is ${show(mean, stated.kind, stated.raw)}, ` +
+          `but "${x.name(r)}" says ${said(stated)}`,
+        premise: 'It is the plain average of all the lines above it.',
+        ask: 'Which figure is wrong, or is the average worked out in another way?',
+        weight: 80,
+        // an average may be weighted, unless it says of what it is made
+        loose: !(first || one || /\d/.test(x.name(r))) && !slipped(stated, mean)
+      })
+    });
+  }
+  return out;
+}
+
+return { lineBelow, averages };
+});
+$define("src/checks/table/growth.js", () => {
+// "Base Rent shall escalate at three percent (3%) per annum, as follows:" and a table with the rent of every year. The
+// rate stands above the table, and most of its lines follow it.
+const { quantities, show } = $use("src/quantity.js");
+const { excerpt } = $use("src/excerpt.js");
+const { range, said, proposal } = $use("src/checks/table/read.js");
+
+const RISES = /\b(?:escalat\w*|increas\w*|ris(?:e|es|ing)|bumps?|step\s?-?ups?|grow\w*)\b/i;
+const YEARLY = /\b(?:annual(?:ly)?|per\s+(?:annum|year)|each\s+(?:lease\s+|calendar\s+)?year|every\s+year|yearly|compound\w*)\b/i;
+const OWN = /\b(?:reset|step\s?-?up|renewal|option|market|abate\w*|free|holdover)\b/i; // a line with a rent of its own
+// the rate starts anew in each period, or the rent is set again
+const ANEW = /\b(?:within\s+each|reset|fair\s+market|cpi|greater\s+of|lesser\s+of)\b/i;
+const BACK = 5; // passages above the table
+const FEW = 3; // lines that have to follow the rate
+const SAME = 0.0008; // rates that differ by less may be one rate, rounded
+const NEAR = 0.04; // a line further away has a rent of its own
+
+function growth(file, t, done) {
+  const { rows, grid, width } = t;
+  if (rows.length < 5) return [];
+  const at = file.blocks.indexOf(rows[0]);
+  const above = file.blocks.slice(Math.max(0, at - BACK), at);
+  const lead = above
+    .slice(above.findLastIndex((b) => b.cells) + 1)
+    .findLast((b) => RISES.test(b.text) && YEARLY.test(b.text));
+  if (!lead || ANEW.test(lead.text)) return [];
+  const rates = quantities(lead.text).filter((q) => q.kind === 'percent' && q.value > 0 && q.value < 0.2);
+  if (new Set(rates.map((q) => q.value)).size !== 1) return [];
+  const [rate] = rates;
+  const out = [];
+  const found = new Set(); // the rates by which the columns rise
+  for (const c of range(1, width)) {
+    const lines = range(0, rows.length).filter(
+      (r) => grid[r][c]?.kind === 'money' && grid[r][c].value > 0 && !t.isTotal(r, c)
+    );
+    if (lines.length < FEW + 2) continue;
+    const step = (k) => {
+      const [p, q] = [grid[lines[k - 1]][c], grid[lines[k]][c]];
+      const first = grid[lines[0]][c];
+      const want = p.value * (1 + rate.value);
+      // worked out from the line before, or from the first one without rounding in between
+      const whole = first.value * (1 + rate.value) ** k;
+      // "3% of the first rent, every year"
+      const simple = first.value * (1 + rate.value * k);
+      const room = (q.hi - q.lo) / 2 + ((p.hi - p.lo) / 2) * (1 + rate.value) + 1e-9 * want;
+      const far = ((first.hi - first.lo) / 2) * (1 + rate.value) ** k + (q.hi - q.lo) / 2 + 1e-9 * want;
+      const ways = [[want, room], [whole, far], [simple, far]];
+      const [next, ...others] = ways.map(([v, spare]) => Math.abs(v - q.value) <= spare);
+      return { k, want, next, fits: next || others.some(Boolean) };
+    };
+    const rises = (k) => grid[lines[k]][c].value !== grid[lines[k - 1]][c].value;
+    /** The one rate by which all these lines rise, if it is another one than the text names. */
+    const steady = (list) => {
+      if (list.length < FEW + 1) return null;
+      const by = list.map(({ k }) => grid[lines[k]][c].value / grid[lines[k - 1]][c].value - 1).sort((x, y) => x - y);
+      const mid = by[by.length >> 1];
+      return by.every((x) => Math.abs(x - mid) < SAME) && Math.abs(mid - rate.value) > 3 * SAME ? mid : null;
+    };
+    const steps = range(1, lines.length).map(step);
+    const good = steps.filter((s) => s.fits);
+    const bad = steps.filter((s) => !s.fits);
+    const up = steps.filter(({ k }) => rises(k));
+    const other = !up.some((s) => s.next) && steady(up);
+    // a column that never rises says nothing
+    if (up.length > FEW) found.add(other ? Math.round(other * 400) : 'as the text says');
+    if (other) bad.splice(0, bad.length, up[0]);
+    else if (!bad.length || good.length < FEW || bad.length > good.length / 2) continue;
+    for (const { k, want } of bad) {
+      const [r, before] = [lines[k], lines[k - 1]];
+      const q = grid[r][c];
+      const share = Math.abs(want / q.value - 1);
+      // the first years are often without an increase
+      if (q.value === grid[before][c].value || OWN.test(rows[r].text)) continue;
+      if (share > NEAR || share < 0.0005 || done.has(`${r},${c}`)) continue;
+      // the line after a wrong one is off as well, and says nothing new
+      if (bad.some((b) => b.k === k - 1) || out.some((d) => d.r === r)) continue;
+      done.add(`${r},${c}`);
+      const d = proposal(t, [r, c], [[before, c]], 'b*(1+c)', {
+        title: `${said(grid[before][c])} plus ${rate.raw.trim()} is ${show(want, q.kind, q.raw)}, not ${said(q)}`,
+        premise: other
+          ? `The text says that every line is ${rate.raw.trim()} higher than the one before it.`
+          : `Every line is ${rate.raw.trim()} higher than the one before it, as ${good.length} other lines are.`,
+        ...(other && { hint: `All the lines of the table rise by ${show(other, 'percent', '1.0%')}.` }),
+        ask: 'Is this line wrong, or does the increase differ here?',
+        weight: 82
+      });
+      const e = excerpt(file, lead, rate.start, rate.end, 110);
+      d.exhibits.push(e);
+      const same = quantities(e.quote).filter((x) => x.raw.trim() === rate.raw.trim());
+      const nth = same.findIndex((x) => x.start === e.mark[0][0]);
+      d.proof.figures.c = { exhibit: d.exhibits.length - 1, raw: rate.raw.trim(), ...(nth > 0 && { nth }) };
+      d.proof.whole = ['c'];
+      d.proof.rate = true;
+      out.push({ r, c, gap: want - q.value, ...d, other });
+    }
+  }
+  // two columns with two rates compare two offers
+  return out.some((d) => d.other) && found.size > 1 ? out.filter((d) => !d.other) : out;
+}
+
+return { growth };
+});
+$define("src/checks/table/bridge.js", () => {
+// "Net income $12,150,000 | Plus: interest $7,900,000 | Less: gain ($3,100,000) | EBITDA $42,250,000": the words before
+// the lines say how the last one comes about, although it is not called a total.
+const { quantities, show } = $use("src/quantity.js");
+const { range, letter, meets, add, rounded, said, slipped, proposal, NOTHING } = $use("src/checks/table/read.js");
+const { totalExplained, dashed } = $use("src/checks/table/innocent.js");
+
+const PLUS = /^[\s*_\u2022-]*(?:[([]\s*\+\s*[)\]]|\+(?=\s*\p{L})|plus\b|add(?:s|ed|ing)?(?:[\s-]*backs?)?\b)/iu;
+const MINUS =
+  /^[\s*_\u2022]*(?:[([]\s*[\u2212\u2010-\u2015-]\s*[)\]]|less\b(?!\s+than)|minus\b|deduct(?:s|ed|ions?)?\b|subtract(?:s|ed)?\b)/i;
+// the line says that not all of it counts, or that it only repeats something
+const PARTLY = /\b(?:lesser|greater|if\s+any|memo|of\s+which|thereof|incl(?:uded|uding|\.))\b/i;
+const CAPPED = /\b(?:cap(?:ped|s)?|limit(?:ed)?|up\s+to|not\s+to\s+exceed|maximum)\b/i;
+// what the last line is called when there is only one line to add or to take off
+const RESULT = /\b(?:net|adjusted|total|balance|remaining|equals?|ending|closing|final|due|payable|proceeds|ebitda|subtotal)\b|=/i;
+
+const BACK = 12; // lines above the first one that the result may start from
+const FEW = 12; // lines whose every combination is tried
+
+/** The runs "line, signed lines, result" of a column, as { from, lines, to }. */
+function* runsOf(t, c, sign) {
+  let from;
+  let lines = [];
+  for (const r of range(0, t.rows.length)) {
+    const q = t.grid[r][c];
+    if (!q) {
+      // a heading or an empty line inside the run says nothing; a figure that cannot be read ends it
+      if (/\d/.test(t.textAt(r, c)) || (sign(r) && !NOTHING.test(t.textAt(r, c).trim()))) from = undefined;
+      continue;
+    }
+    // "\u2014 Renton facility $331,500" only breaks down the line above it
+    if (!sign(r) && lines.length && dashed(t, r)) continue;
+    if (sign(r)) {
+      if (from !== undefined) lines.push([r, sign(r)]);
+      continue;
+    }
+    if (from !== undefined && lines.length && (lines.length > 1 || RESULT.test(t.label(r, c))))
+      yield { from, lines, to: r };
+    from = r;
+    lines = [];
+  }
+}
+
+/** "Transaction costs (capped at $2,000,000) $2,600,000": less than the line may count. */
+function aboveCap(t, r, c) {
+  const { text } = t.rows[r];
+  if (!CAPPED.test(text)) return false;
+  const own = Math.abs(t.grid[r][c].value);
+  const caps = quantities(text, { table: true }).filter((q) => q.kind === 'money' && Math.abs(q.value) !== own);
+  return !own ? false : !caps.length || caps.some((q) => Math.abs(q.value) < own);
+}
+
+const minus = (q) => ({ value: -q.value, lo: -q.hi, hi: -q.lo });
+/** Whether some of the figures, at least two and not all, add up to `gap`, and hardly by chance. */
+function several(figures, gap, slack) {
+  const list = figures.slice(0, FEW);
+  const size = list.reduce((s, q) => s + Math.abs(q.value), 0);
+  if ((2 ** list.length * 2 * slack) / size > 0.05) return false;
+  for (let bits = 3; bits < (1 << list.length) - 1; bits++) {
+    const some = list.filter((_, i) => bits & (1 << i));
+    if (some.length > 1 && Math.abs(some.reduce((s, q) => s + q.value, 0) - gap) <= slack) return true;
+  }
+  return false;
+}
+
+/** Another way to work out the result that fits: from an earlier line, from several lines, or without the first one. */
+function otherwise(t, c, { from, lines, to }, signed, total, sign) {
+  const rest = signed.slice(1);
+  const fits = (list) => meets(add(list), total);
+  if (rest.length > 1 && fits(rest)) return true;
+  // "Shortfall (6,835) | Less: collar (500) | (6,335)": what is taken off a negative amount brings it closer to zero
+  if (signed[0].value < 0 && fits([signed[0], ...rest.map(minus)])) return true;
+  // "$422,700 | actual with escalation ~$431,349": a note names the figure that was used
+  const parts = [from, ...lines.map(([r]) => r)];
+  for (const [i, r] of parts.entries()) {
+    const notes = t.rows[r].cells.filter((x, k) => k > c && !t.grid[r][k]).map((x) => x.text).join(' | ');
+    for (const q of quantities(notes, { table: true })) {
+      if (q.kind !== total.kind || !q.value) continue;
+      const other = signed[i].value < 0 && q.value > 0 ? minus(q) : q;
+      if (fits(signed.map((x, k) => (k === i ? other : x)))) return true;
+    }
+  }
+  const above = range(Math.max(0, from - BACK), from)
+    .reverse()
+    .filter((r) => t.grid[r][c]?.kind === total.kind && !sign(r));
+  let run = [signed[0]];
+  for (const r of above) {
+    if (fits([t.grid[r][c], ...rest])) return true;
+    run = [...run, t.grid[r][c]];
+    if (fits([...run, ...rest])) return true;
+  }
+  return false;
+}
+
+function bridges(t, done) {
+  const out = [];
+  const tested = new Map(); // by run: how many columns fit, and those that do not
+  const names = range(0, t.rows.length).map((r) => t.name(r));
+  // "+ Taxes", "- Adjustments": a dash is a minus where other lines begin with a plus
+  const dashes = names.some((s) => /^\s*\+\s*\p{L}/u.test(s));
+  const by = names.map((s) =>
+    PLUS.test(s) ? 1 : MINUS.test(s) || (dashes && /^\s*[\u2212\u2010-\u2015-]\s*\p{L}/u.test(s)) ? -1 : 0);
+  const sign = (r) => by[r];
+  for (const c of range(1, t.width)) {
+    if (t.statistic[c]) continue;
+    for (const run of runsOf(t, c, sign)) {
+      const { from, lines, to } = run;
+      const total = t.grid[to][c];
+      const parts = [[from, 1], ...lines];
+      const figures = parts.map(([r]) => t.grid[r][c]);
+      if (!total.value || figures.some((q) => q.kind !== total.kind) || ['percent', 'multiple'].includes(total.kind))
+        continue;
+      // the numbers of the notes, in a column of their own
+      if (total.kind === 'number' && [total, ...figures].every((q) => Math.abs(q.value) < 100 && Number.isInteger(q.value)))
+        continue;
+      // "Less: discount (500)" and "Less: discount 500" both take 500 off. But where a line has amounts with a minus in
+      // other columns, the one without it is added.
+      const signed = figures.map((q, i) => {
+        const [r, s] = parts[i];
+        return s < 0 && q.value > 0 && !t.grid[r].some((x) => x?.kind === q.kind && x.value < 0) ? minus(q) : q;
+      });
+      const sum = add(signed);
+      const key = `${from}-${to}`;
+      const state = tested.get(key) ?? tested.set(key, { fits: 0, off: [] }).get(key);
+      if (meets(sum, total) || rounded(total, sum, figures)) {
+        state.fits++;
+        t.tally.sums++;
+      } else if (!otherwise(t, c, run, signed, total, sign)) state.off.push({ c, parts, sum, total, signed });
+    }
+  }
+  for (const [key, { fits, off }] of tested) {
+    const [from, to] = key.split('-').map(Number);
+    // columns that all miss it say that the lines mean something else
+    if (off.length > Math.max(1, fits)) continue;
+    for (const { c, parts, sum, total, signed } of off) {
+      const gap = sum.value - total.value;
+      const share = Math.abs(gap / total.value);
+      if (done.has(`${to},${c}`) || share < 0.0005 || (share > 0.25 && !slipped(total, sum.value))) continue;
+      if (parts.some(([r]) => PARTLY.test(t.label(r, c)) || aboveCap(t, r, c)) || PARTLY.test(t.label(to, c))) continue;
+      // Another line right above the first one may belong to it. Then only a column that fits shows how to read the lines.
+      if (!fits && from > 0 && t.grid[from - 1][c]?.kind === total.kind && !t.isTotal(from, c)) continue;
+      const slack = (total.hi - total.lo + sum.hi - sum.lo) / 2 + 1e-9 * Math.abs(total.value);
+      const near = (x) => Math.abs(x - gap) <= slack;
+      const left = parts.findIndex((_, i) => i && near(signed[i].value));
+      const turned = parts.findIndex((_, i) => i && near(2 * signed[i].value));
+      const right = quantities(t.rows[to].text, { table: true }).some((q) => q.kind === total.kind && meets(q, sum));
+      const why = (right ? 'its row gives the right amount as well' : null) ??
+        totalExplained(t, to, c, { parts: parts.map(([r]) => [r, c]), sum }) ??
+        (left < 1 && several(signed.slice(1), gap, slack) ? 'it leaves out some of the lines' : null) ??
+        (left > 0 && /\b(?:gross|before|excl\w*|without)\b/i.test(t.label(to, c)) ? 'its name says what it leaves out' : null);
+      if (why) {
+        t.excuse(to, c, sum.value, why);
+        continue;
+      }
+      const formula = parts
+        .map(([r], i) => `${signed[i].value === t.grid[r][c].value ? '+' : '-'}${letter(i + 1)}`)
+        .join('')
+        .slice(1);
+      done.add(`${to},${c}`);
+      const name = (i) => `"${t.name(parts[i][0])}" (${said(t.grid[parts[i][0]][c])})`;
+      const hint = left > 0
+        ? `The result is right if ${name(left)} is left out.`
+        : turned > 0
+          ? `The result is right if ${name(turned)} counts the other way round.`
+          : null;
+      out.push({
+        r: to,
+        c,
+        gap,
+        ...proposal(t, [to, c], parts.map(([r]) => [r, c]), formula, {
+          title: `The lines add up to ${show(sum.value, total.kind, total.raw)}, but "${t.label(to, c)}" says ${said(total)}`,
+          premise: 'The line below them is the result of what is added and taken off.',
+          ask: 'Which figure is wrong, the result or one of the lines?',
+          weight: 84,
+          loose: left > 0 || (!fits && share > 0.15 && !slipped(total, sum.value)),
+          ...(hint && { hint })
+        })
+      });
+    }
+  }
+  return out;
+}
+
+return { bridges };
+});
+$define("src/checks/table/adjusted.js", () => {
+// "Reported EBITDA 12,100 | ... | Total Adjustments 4,700 | Adjusted EBITDA 17,100": the last line is the first one with
+// the total of the changes in between. And "Purchase Price as % of NAV" is the one line divided by the other.
+const { show } = $use("src/quantity.js");
+const { range, meets, rounded, said, slipped, proposal } = $use("src/checks/table/read.js");
+
+const CHANGES =
+  /^\W*(?:sub-?\s?)?(?:total|net|aggregate)\s+(?:[\w-]+\s+){0,3}?(?:adjustments?|add-?\s?backs?|normali[sz]ations?)\W*$/i;
+const AFTER =
+  /^\W*(?:(?:pro\s?-?forma|management|diligence|seller|company)\s+)?(?:adjusted|normali[sz]ed)\s+(?<thing>\p{L}[^():]*)/iu;
+const BACK = 16; // lines between the two results
+const FAR = 0.35;
+/** The words of a name without its notes: "EBITDA (as reported)" is "ebitda". */
+const bare = (s) =>
+  s.toLowerCase().replace(/\([^()]*\)?/g, ' ').replace(/[^\p{L}\p{N}%&/ ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+
+/** The result before the changes, their total and the result after them. */
+function adjusted(t, done) {
+  const out = [];
+  for (const c of range(1, t.width)) {
+    if (t.statistic[c]) continue;
+    const rows = range(0, t.rows.length).filter((r) => t.grid[r][c]);
+    for (const [i, r] of rows.entries()) {
+      const thing = bare(AFTER.exec(t.name(r))?.groups.thing ?? '');
+      const by = rows[i - 1];
+      if (!thing || i < 2 || !CHANGES.test(t.name(by)) || done.has(`${r},${c}`)) continue;
+      const from = rows
+        .slice(Math.max(0, i - BACK), i - 1)
+        .findLast((y) => bare(t.name(y)).endsWith(thing) && !AFTER.test(t.name(y)));
+      if (from === undefined) continue;
+      const [a, b, x] = [from, by, r].map((y) => t.grid[y][c]);
+      if ([a, b].some((q) => q.kind !== x.kind) || !x.value || ['percent', 'multiple'].includes(x.kind)) continue;
+      const sum = { value: a.value + b.value, lo: a.lo + b.lo, hi: a.hi + b.hi };
+      const less = { value: a.value - b.value, lo: a.lo - b.hi, hi: a.hi - b.lo };
+      t.tally.sums++;
+      if (meets(sum, x) || meets(less, x) || rounded(x, sum, [a, b])) continue;
+      const gap = sum.value - x.value;
+      const share = Math.abs(gap / x.value);
+      if (share < 0.0005 || (share > FAR && !slipped(x, sum.value))) continue;
+      done.add(`${r},${c}`);
+      out.push({
+        r,
+        c,
+        gap,
+        ...proposal(t, [r, c], [[from, c], [by, c]], 'b+c', {
+          title: `${said(a)} + ${said(b)} is ${show(sum.value, x.kind, x.raw)}, not ${said(x)}`,
+          premise: `"${t.name(r)}" is "${t.name(from)}" with the total of the adjustments.`,
+          ask: 'Which of the three figures is wrong?',
+          weight: 84
+        })
+      });
+    }
+  }
+  return out;
+}
+
+const SHARE = /^\W*(?<a>\p{L}.{2,60}?)\s+as\s+(?:an?\s+)?(?:%|percent(?:age)?|share|multiple)\s+of\s+(?<b>\p{L}.{2,60}?)\W*$/iu;
+/** "Purchase Price as % of NAV: 133%", where the table has a line for the price and one for the value. */
+function shares(t, done) {
+  const out = [];
+  const names = range(0, t.rows.length).map((r) => bare(t.name(r)));
+  for (const c of range(1, t.width))
+    for (const r of range(0, t.rows.length)) {
+      const q = t.grid[r][c];
+      const { a, b } = SHARE.exec(t.name(r).trim())?.groups ?? {};
+      if (!a || !['percent', 'multiple'].includes(q?.kind) || !q.value || done.has(`${r},${c}`)) continue;
+      const [of, by] = [a, b].map((s) => {
+        const all = range(0, names.length).filter((y) => y !== r && names[y] === bare(s) && t.grid[y][c]);
+        return all.length === 1 ? all[0] : undefined;
+      });
+      if (of === undefined || by === undefined) continue;
+      const [x, y] = [t.grid[of][c], t.grid[by][c]];
+      if (x.kind !== y.kind || x.value <= 0 || y.value <= 0) continue;
+      const right = { value: x.value / y.value, lo: x.lo / y.hi, hi: x.hi / y.lo };
+      t.tally.sums++;
+      if (meets(right, q) || Math.abs(right.value - q.value) < 0.002 * q.value) continue;
+      done.add(`${r},${c}`);
+      out.push({
+        r,
+        c,
+        gap: right.value - q.value,
+        ...proposal(t, [r, c], [[of, c], [by, c]], 'b/c', {
+          title: `${said(x)} is ${show(right.value, q.kind, q.raw)} of ${said(y)}, not ${said(q)}`,
+          premise: `The line says that it is "${t.name(of)}" divided by "${t.name(by)}".`,
+          ask: 'Which of the three figures is wrong?',
+          weight: 86
+        })
+      });
+    }
+  return out;
+}
+
+return { adjusted, shares };
+});
+$define("src/checks/table/limits.js", () => {
+// "Maximum Total Leverage Ratio | <= 4.25x | 4.39x | In Compliance": a row that holds a limit, a figure beyond it and a
+// verdict that says the limit is kept. Lenders get such rows every quarter, in the certificate of the borrower.
+const { BOUND, KEPT, BROKEN, unbracketed } = $use("src/kernel.js");
+const { range, said } = $use("src/checks/table/read.js");
+
+// a column that says how far away the limit is, or what the figure was before
+const ASIDE =
+  /\b(?:headroom|cushion|margin|variance|excess|shortfall|difference|gap|prior|previous|last|proposed|fallback|walk-?\s?away|target|weight\w*)\b/i;
+// "Breach? | No" says that all is well
+const TURNED = /\b(?:breach\w*|violat\w*|default\w*|exceed\w*|exceptions?|trigger\w*|issues?|gap|deviat\w*|required|applicable|applies|waiv\w*)\b/i;
+const ASKS = /\b(?:compl(?:y|ies|iant|iance)|status|results?|pass(?:ed)?|met|satisf\w+|within|ok|test|outcome|verdict|conclusion)\b|^\W*$/i;
+// "Minimum FICO score of the pool | 582" is a result, unless its column is headed "Required"
+const HEADED = /\b(?:requir\w+|covenants?|limits?|thresholds?|permitted|allowed|levels?|standards?|criteri\w+|max(?:imum)?|min(?:imum)?|cap|floor)\b/i;
+const SIGN = /[<>\u2264\u2265]/;
+const FAR = 25; // times: figures so far apart are in other units
+
+function limits(t, done) {
+  const out = [];
+  for (const r of range(1, t.rows.length)) {
+    const { cells, text, at } = t.rows[r];
+    const heading = (c) => {
+      for (let y = r - 1; y >= 0; y--) if (!t.grid[y][c] && /\p{L}{2}/u.test(t.textAt(y, c)) && !verdictAt(y, c)) return t.textAt(y, c);
+      return '';
+    };
+    const verdictAt = (y, c) => [KEPT, BROKEN].some((re) => re.test(t.textAt(y, c))) && t.textAt(y, c).length < 40;
+    const verdicts = range(1, cells.length).filter((c) => !t.grid[r][c] && verdictAt(r, c));
+    if (verdicts.length !== 1) continue;
+    const [v] = verdicts;
+    if (TURNED.test(heading(v)) || !ASKS.test(heading(v))) continue;
+    // the place of a cell in the text of its row
+    const start = (c) => cells.slice(0, c).reduce((n, x) => n + x.text.length + 3, 0);
+    const way = (c) => {
+      const lead = start(c) + Math.max(0, cells[c].text.indexOf(t.grid[r][c].raw.trim()));
+      return BOUND.exec(unbracketed(text.slice(0, lead)))?.groups;
+    };
+    const figures = range(1, cells.length).filter((c) => t.grid[r][c] && !ASIDE.test(heading(c)));
+    const bounds = figures.filter((c) => {
+      const { most, least } = way(c) ?? {};
+      return most || least || (way(c) && !SIGN.test(text) && HEADED.test(heading(c)));
+    });
+    if (bounds.length !== 1) continue;
+    const [c] = bounds;
+    const limit = t.grid[r][c];
+    const others = figures.filter((k) => k !== c && t.grid[r][k].kind === limit.kind && t.grid[r][k].unit === limit.unit);
+    if (others.length !== 1 || done.has(`${r},${others[0]}`)) continue;
+    const x = t.grid[r][others[0]];
+    t.tally.sums++;
+    const most = !!(way(c).most || way(c).upper);
+    const beyond = most ? x.lo > limit.value : x.hi < limit.value;
+    const inside = most ? x.hi <= limit.value : x.lo >= limit.value;
+    const verdict = cells[v].text.trim();
+    const kept = KEPT.test(verdict);
+    const times = Math.abs(x.value / limit.value);
+    if (!(kept ? beyond : inside) || !(times < FAR && times > 1 / FAR) || x.scale !== limit.scale) continue;
+    done.add(`${r},${others[0]}`);
+    const figure = (k) => {
+      const raw = t.grid[r][k].raw.trim();
+      const nth = figures.filter((y) => y < k && t.grid[r][y].raw.trim() === raw).length;
+      return { exhibit: 0, raw, ...(nth && { nth }) };
+    };
+    out.push({
+      r,
+      c: others[0],
+      gap: x.value - limit.value,
+      rule: 'broken-limit',
+      exhibits: [{ file: t.file.name, at, quote: text, mark: [] }],
+      proof: { figures: { value: figure(others[0]), limit: figure(c) }, verdict },
+      title: kept
+        ? `${said(x)} is ${most ? 'above the maximum' : 'below the minimum'} of ${said(limit)}, but the row says "${verdict}"`
+        : `${said(x)} keeps to the ${most ? 'maximum' : 'minimum'} of ${said(limit)}, but the row says "${verdict}"`,
+      premise: `"${t.name(r)}" is measured by ${said(x)}, and ${said(limit)} is its limit.`,
+      ask: kept ? 'Is the limit broken, or is one of the two figures wrong?' : 'Is the limit kept, or is one of the two figures wrong?',
+      weight: 88
+    });
+  }
+  return out;
+}
+
+return { limits };
+});
+$define("src/checks/table/statement.js", () => {
+// What the names of the lines say about their figures: income less expenses is the net income, "Contingency (5% of Direct
+// Costs)" is 5% of that line, and "Shares ($42,000,000 / $8.034)" is what the working in the name gives.
+const { quantities, show } = $use("src/quantity.js");
+const { range, meets, rounded, said, slipped, proposal, TOTAL } = $use("src/checks/table/read.js");
+
+const INCOME =
+  /^\W*(?:(?:total|gross|net|effective|aggregate|operating)\s+){0,3}(?:revenues?|income|receipts|sales|inflows?)(?:\s+(?:collected|received|earned))?\W*$/i;
+const EXPENSES =
+  /^\W*(?:less:?\s+)?(?:total|aggregate)\s+(?:(?:operating|cash|project|property|other|annual|monthly)\s+){0,2}(?:expenses?|expenditures?|costs?|disbursements|outflows?|deductions)\W*$/i;
+const NET =
+  /^\W*(?:net\s+(?:operating\s+|cash\s+)?(?:income|profit|loss|earnings|flow|surplus)|noi|surplus|operating\s+(?:income|profit)|(?:excess|deficiency)\s+of\s+(?:revenues?|receipts)\s+over\s+(?:expenses?|expenditures?|disbursements))(?:\s*\/?\s*\((?:noi|loss|deficit|shortfall)\))?\W*$/i;
+const GROSS = /^\W*(?:gross\s+(?:profit|margin|income)|net\s+(?:revenue|sales))\b/i;
+const COST = /\b(?:costs?\s+of|cogs|depreciation|amortization|interest|tax(?:es)?|debt\s+service)\b/i;
+const CHANGE = /\b(?:varian\w*|change|diff\w*|vs\.?|versus|delta)\b|%/i;
+const FAR = 0.35;
+/** The words of a name without its notes: "Direct Construction Costs (Hard Costs)" is "direct construction costs". */
+const bare = (s) => s.toLowerCase().replace(/\([^()]*\)?/g, ' ').replace(/[^\p{L}\p{N}&/ ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+const plain = (s) => s.replace(/\((?:noi|loss|deficit|shortfall)\)/gi, '').trim();
+
+/** "Total revenue $12,984,000 | Total expenses $6,592,000 | Net operating income $6,384,000" */
+function results(t, done) {
+  const out = [];
+  const names = range(0, t.rows.length).map((r) => t.name(r));
+  for (const c of range(1, t.width)) {
+    if (t.statistic[c]) continue;
+    const rows = range(0, t.rows.length).filter((r) => t.grid[r][c]);
+    for (const [i, r] of rows.entries()) {
+      if (i < 2 || !NET.test(plain(names[r])) || !EXPENSES.test(names[rows[i - 1]]) || done.has(`${r},${c}`)) continue;
+      const by = rows[i - 1];
+      // the last income above the expenses that is a total, or the only one
+      const above = rows.slice(0, i - 1).filter((y) => INCOME.test(names[y]));
+      const from = above.findLast((y) => /\b(?:total|gross|effective|net)\b/i.test(names[y])) ?? above.at(-1);
+      if (from === undefined || CHANGE.test(t.textAt(0, c))) continue;
+      // "Total Revenue | Cost of Goods | Gross Profit | Total Operating Expenses | Operating Income"
+      const between = rows.slice(0, i - 1).filter((y) => y > from);
+      const gross = between.findLast((y) => GROSS.test(names[y]));
+      if (gross !== undefined ? between.at(-1) >= gross && between.some((y) => y > gross && COST.test(names[y])) : between.some((y) => COST.test(names[y])))
+        continue;
+      const first = gross ?? from;
+      const [a, b, x] = [first, by, r].map((y) => t.grid[y][c]);
+      if ([a, b].some((q) => q.kind !== x.kind) || !x.value || ['percent', 'multiple'].includes(x.kind)) continue;
+      if (a.value <= 0) continue; // the changes of a year
+      const cost = Math.abs(b.value);
+      const half = (b.hi - b.lo) / 2;
+      const right = { value: a.value - cost, lo: a.lo - cost - half, hi: a.hi - cost + half };
+      t.tally.sums++;
+      if (meets(right, x) || meets(right, { lo: -x.hi, hi: -x.lo }) || rounded(x, right, [a, b])) continue;
+      const gap = right.value - x.value;
+      const share = Math.abs(gap / x.value);
+      if (share < 0.0005 || (share > FAR && !slipped(x, right.value))) continue;
+      done.add(`${r},${c}`);
+      const sign = b.value < 0 ? '+' : '-';
+      out.push({
+        r,
+        c,
+        gap,
+        ...proposal(t, [r, c], [[first, c], [by, c]], `b${sign}c`, {
+          title: `${said(a)} less ${said(b).replace(/^-/, '')} is ${show(right.value, x.kind, x.raw)}, not ${said(x)}`,
+          premise: `"${t.name(r)}" is "${t.name(first)}" less "${t.name(by)}".`,
+          ask: 'Which of the three figures is wrong, or is something else added or taken off?',
+          weight: 84
+        })
+      });
+    }
+  }
+  // when no column comes out, the lines mean something else
+  const columns = range(1, t.width).filter((c) => rowsOf(t, c).length > 2).length;
+  return out.length > 1 && out.length >= columns ? [] : out;
+}
+const rowsOf = (t, c) => range(0, t.rows.length).filter((r) => t.grid[r][c]);
+
+const OF_LINE = /(?<p>\d{1,2}(?:\.\d{1,3})?\s?%)\s+of\s+(?:the\s+|total\s+)?(?<b>\p{L}[^()|%$]{3,60}?)\s*\)?\W*$/iu;
+/** "Contractor Contingency (5% of Direct Construction Costs)", where the table has a line with that name. */
+function ofLines(t, done) {
+  const out = [];
+  const names = range(0, t.rows.length).map((r) => bare(t.name(r)));
+  for (const r of range(1, t.rows.length)) {
+    const { p, b } = OF_LINE.exec(t.name(r))?.groups ?? {};
+    if (!p || /\b(?:up\s+to|max\w*|min\w*|approx\w*|about|estimated)\b|~/i.test(t.name(r))) continue;
+    const lines = range(0, names.length).filter((y) => y !== r && [bare(b), `total ${bare(b)}`].includes(names[y]));
+    if (lines.length !== 1) continue;
+    const rate = quantities(p)[0];
+    for (const c of range(1, t.width)) {
+      const [x, base] = [t.grid[r][c], t.grid[lines[0]][c]];
+      if (!x?.value || !base?.value || x.kind !== base.kind || x.kind === 'percent' || done.has(`${r},${c}`)) continue;
+      const right = { value: base.value * rate.value, lo: base.lo * rate.value, hi: base.hi * rate.value };
+      t.tally.sums++;
+      if (meets(right, x) || rounded(x, right, [base]) || Math.abs(right.value - Math.abs(x.value)) < 1) continue;
+      const gap = right.value - x.value;
+      const share = Math.abs(gap / x.value);
+      if (share < 0.001 || (share > FAR && !slipped(x, right.value))) continue;
+      done.add(`${r},${c}`);
+      const d = proposal(t, [r, c], [[lines[0], c]], 'c*b', {
+        title: `${p.trim()} of ${said(base)} is ${show(right.value, x.kind, x.raw)}, not ${said(x)}`,
+        premise: `The line says that it is ${p.replace(/\s/g, '')} of "${t.name(lines[0])}".`,
+        ask: 'Which figure is wrong, the share or the amount?',
+        weight: 84
+      });
+      d.proof.figures.c = { exhibit: 0, raw: p.trim() };
+      d.proof.whole = ['c'];
+      d.proof.rate = true;
+      const at = d.exhibits[0].quote.indexOf(p.trim());
+      d.exhibits[0].mark.push([at, at + p.trim().length]);
+      out.push({ r, c, gap, ...d });
+    }
+  }
+  return out;
+}
+
+const SIGN = { '\u00f7': '/', '/': '/', '\u00d7': '*', x: '*', '*': '*', '+': '+' };
+/** "Aggregate Series B Shares ($42,000,000 / $8.034): 5,228,279": the name writes out how the figure comes about. */
+function inNames(t, done) {
+  const out = [];
+  for (const r of range(0, t.rows.length)) {
+    const stated = range(1, t.width).filter((c) => t.grid[r][c]);
+    if (stated.length !== 1 || TOTAL.test(t.name(r))) continue;
+    const [c] = stated;
+    const label = t.rows[r].cells.slice(0, c).map((x) => x.text).join(' | ');
+    const x = t.grid[r][c];
+    const all = quantities(label, { table: true });
+    if (all.length !== 2 || label.includes('=') || done.has(`${r},${c}`)) continue;
+    const [a, b] = all;
+    const op = SIGN[/^\s*(\u00f7|\/|\u00d7|x|\*|\+)\s*$/i.exec(label.slice(a.end, b.start))?.[1].toLowerCase()];
+    if (!op || /[\p{L}\d]/u.test(label.slice(b.end)) || a.kind === 'date' || b.kind === 'date' || !b.value) continue;
+    // "$183,500 + 3%"
+    const onTop = op === '+' && b.kind === 'percent' && a.kind !== 'percent';
+    const f = onTop ? (u, v) => u * (1 + v) : { '/': (u, v) => u / v, '*': (u, v) => u * v, '+': (u, v) => u + v }[op];
+    const ends = [f(a.lo, b.lo), f(a.lo, b.hi), f(a.hi, b.lo), f(a.hi, b.hi)];
+    const right = { value: f(a.value, b.value), lo: Math.min(...ends), hi: Math.max(...ends) };
+    t.tally.sums++;
+    if (meets(right, x) || rounded(x, right, [a, b])) continue;
+    const gap = right.value - x.value;
+    const share = Math.abs(gap / x.value);
+    // "2.70x" for 2.705 is cut off, and not wrong
+    if (share < 0.00005 || share > FAR || Math.abs(gap) <= 1.5 * (x.hi - x.lo)) continue;
+    done.add(`${r},${c}`);
+    const { text, at } = t.rows[r];
+    const mark = (q) => [text.indexOf(q.raw.trim()), text.indexOf(q.raw.trim()) + q.raw.trim().length];
+    out.push({
+      r,
+      c,
+      gap,
+      rule: 'formula',
+      exhibits: [{ file: t.file.name, at, quote: text, mark: [mark(x), mark(a), mark(b)] }],
+      proof: {
+        stated: 'a',
+        formula: onTop ? 'b*(1+c)' : `b${op}c`,
+        figures: Object.fromEntries(Object.entries({ a: x, b: a, c: b }).map(([n, q]) => [n, { exhibit: 0, raw: q.raw.trim() }]))
+      },
+      title: `${said(a)} ${op === '*' ? '\u00d7' : op === '/' ? '\u00f7' : op} ${said(b)} is ${show(right.value, x.kind, x.raw)}, not ${said(x)}`,
+      premise: 'The figure is what the working in the name of its line gives.',
+      ask: 'Which of the three figures is wrong?',
+      weight: 86
+    });
+  }
+  return out;
+}
+
+const signOf = (q) => /[$\u20ac\u00a3\u20b9\u00a5]/.exec(q.raw)?.[0];
+const FEW = 4; // lines that have to agree on the whole
+const EXACT = 0.03; // and how closely they have to name it
+/** "400,000 shares | 3.9%": the other lines of the column show how much 100% is. */
+function percentages(t, done) {
+  const best = new Map(); // by column of percentages
+  for (const p of range(1, t.width))
+    for (const v of range(1, t.width)) {
+      const lines = range(0, t.rows.length).flatMap((r) => {
+        const [x, y] = [t.grid[r][v], t.grid[r][p]];
+        if (!r || y?.kind !== 'percent' || !['number', 'money'].includes(x?.kind) || !(x.value > 0) || !(y.lo > 0)) return [];
+        if (y.value > 1.0001) return [];
+        return [{ r, x, y, lo: x.lo / y.hi, hi: x.hi / y.lo }];
+      });
+      if (lines.length < FEW + 1 || new Set(lines.map((l) => l.x.kind)).size > 1) continue;
+      let fit = [];
+      for (const { x, y } of lines) {
+        const whole = x.value / y.value;
+        const same = lines.filter((l) => l.lo <= whole && whole <= l.hi);
+        if (same.length > fit.length) fit = same;
+      }
+      const [lo, hi] = [Math.max(...fit.map((l) => l.lo)), Math.min(...fit.map((l) => l.hi))];
+      const odd = lines.filter((l) => !fit.includes(l) && !(l.lo <= hi && lo <= l.hi));
+      if (fit.length < FEW || !(hi >= lo) || (hi - lo) / lo > EXACT) continue;
+      if (new Set(fit.map((l) => l.x.value)).size < FEW || odd.length > Math.max(1, fit.length / 5)) continue;
+      // figures that all lie close together fit any whole, and so does one percentage for all
+      const sizes = fit.map((l) => l.x.value);
+      if (Math.max(...sizes) < 2 * Math.min(...sizes) || new Set(fit.map((l) => l.y.value)).size < FEW - 1) continue;
+      if (fit.length < FEW + 2 && !lines.some((l) => l.y.value === 1 && l.x.value >= lo && l.x.value <= hi)) continue;
+      const was = best.get(p);
+      if (!was || fit.length > was.fit.length) best.set(p, { p, v, fit, odd, lo, hi });
+    }
+  return [...best.values()].flatMap(({ p, v, fit, odd, lo, hi }) =>
+    odd.flatMap(({ r, x, y }) => {
+      t.tally.sums++;
+      const total = range(0, t.rows.length).find((k) => t.grid[k][v] && t.grid[k][v].value >= lo && t.grid[k][v].value <= hi);
+      const ref = fit.reduce((a, b) => ((b.hi - b.lo) / b.lo < (a.hi - a.lo) / a.lo ? b : a));
+      const right = (2 * x.value) / (lo + hi);
+      const share = Math.abs(right / y.value - 1);
+      // a total that is wrong is the business of the sums
+      if (t.isTotal(r, v) || done.has(`${r},${v}`) || done.has(`${r},${p}`)) return [];
+      if (share < 0.01 || (share > 0.5 && !slipped(y, right * 100))) return [];
+      const spare = (y.hi - y.lo) / 2;
+      // rounded another way, a total of its own, or a rough figure
+      if (Math.abs(right - y.value) <= 3 * spare || y.value === 1 || ((x.rough || y.rough) && share < 0.2)) return [];
+      // "31 (of 46 agreements) | 68%": the percentage is a share of another figure of its line
+      const own = quantities(t.rows[r].text, { table: true }).filter((q) => q.kind !== 'percent' && Math.abs(q.value) > x.value);
+      if (own.some((q) => Math.abs(x.value / Math.abs(q.value) - y.value) <= 1.5 * spare)) return [];
+      // "5.9% (of assets)", "0.70% (cap reached)", and a sum in another currency
+      if (/\bof\b/i.test(t.textAt(r, p)) || /\bcap(?:ped)?\b/i.test(t.rows[r].text)) return [];
+      if (signOf(x) !== signOf(ref.x)) return [];
+      // the line has a second share, of another whole
+      if (t.grid[r].some((q, c) => c !== p && q?.kind === 'percent' && Math.abs(q.value - right) <= (q.hi - q.lo) / 2 + 1e-9)) return [];
+      done.add(`${r},${p}`);
+      const [parts, formula] = total === undefined ? [[[r, v], [ref.r, p], [ref.r, v]], 'b*c/d'] : [[[r, v], [total, v]], 'b/c'];
+      return [
+        {
+          r,
+          c: p,
+          gap: right - y.value,
+          ...proposal(t, [r, p], parts, formula, {
+            title: `${said(x)} is ${show(right, 'percent', y.raw)} of the whole, not ${said(y)}`,
+            premise: `The percentages of ${fit.length} other lines are shares of the same whole.`,
+            ask: 'Which figure is wrong, the percentage or the amount?',
+            weight: 80,
+            loose: /\b(?:other|adjust\w*|rounding)\b/i.test(t.name(r))
+          })
+        }
+      ];
+    })
+  );
+}
+
+return { results, ofLines, inNames, percentages };
+});
+$define("src/checks/table/vertical.js", () => {
+// "Billing Rate: $625/hour | Hours Billed: 618 | Total Fees Billed: $387,500", one below the other: a price for each piece,
+// the number of pieces, and what they come to.
+const { quantities, show } = $use("src/quantity.js");
+const { range, times, meets, rounded, said } = $use("src/checks/table/read.js");
+
+const EACH = /^\s*(?:\/|per\s+|an?\s+|each\s+)\s*(?<piece>hour|hr|day|week|month|share|unit|acre|seat|user|licen[cs]e|ton|barrel|page|visit|session|square\s+foot|sf|sq\.?\s?ft)\b/i;
+const NEAR = 4; // rows between the first and the last of the three
+const AMOUNT = /\b(?:total|amount|fees?|cost|price|value|charges?|billed|proceeds|consideration|payable|due)\b/i;
+// a figure that something else goes into
+const OTHER =
+  /\b(?:remaining|balance|budget\w*|estimat\w*|approx\w*|cap|max\w*|min\w*|net|less|plus|incl\w*|excl\w*|paid|retainer|deposit|discount\w*|annual|per)\b/i;
+const FAR = 0.35;
+const many = (piece) =>
+  new RegExp(`\\b${{ hr: 'hours?|hrs?', hour: 'hours?|hrs?', sf: 'sf|square\\s+f(?:oo|ee)t' }[piece] ?? `${piece.replace(/\s+/g, '\\s+')}s?`}\\b`, 'i');
+
+function stacked(t, done) {
+  if (t.width < 2) return [];
+  const rows = t.rows.map((row, r) => {
+    const { text } = row;
+    const name = row.cells[0]?.text ?? '';
+    const all = quantities(text, { table: true }).filter((q) => q.kind !== 'date' && q.start >= name.length);
+    return { r, name, text, q: all.length === 1 ? all[0] : null };
+  });
+  const out = [];
+  for (const price of rows) {
+    const piece = price.q?.kind === 'money' && EACH.exec(price.text.slice(price.q.end))?.groups.piece.toLowerCase();
+    if (!piece || price.q.rough) continue;
+    const near = rows.filter((x) => x !== price && x.q && Math.abs(x.r - price.r) <= NEAR);
+    const counts = near.filter((x) => x.q.kind === 'number' && !x.q.rough && many(piece).test(x.name) && !/\bper\b/i.test(x.name));
+    if (counts.length !== 1) continue;
+    const [count] = counts;
+    const after = Math.max(price.r, count.r);
+    const sums = near.filter((x) => x.r > after && x.q.kind === 'money' && AMOUNT.test(x.name) && !EACH.test(x.text.slice(x.q.end)));
+    if (sums.length !== 1 || OTHER.test(sums[0].name) || range(Math.min(price.r, count.r), sums[0].r).length > NEAR) continue;
+    const [sum] = sums;
+    const x = times(count.q, price.q);
+    const gap = x.value - sum.q.value;
+    const share = Math.abs(gap / sum.q.value);
+    t.tally.sums++;
+    if (meets(x, sum.q) || rounded(sum.q, x, [count.q, price.q]) || share < 0.0005 || share > FAR || done.has(`v${sum.r}`)) continue;
+    done.add(`v${sum.r}`);
+    const three = { a: sum, b: count, c: price };
+    const exhibits = Object.values(three).map(({ r, text, q }) => ({
+      file: t.file.name,
+      at: t.rows[r].at,
+      quote: text,
+      mark: [[q.start, q.end]]
+    }));
+    out.push({
+      r: sum.r,
+      c: 1,
+      gap,
+      rule: 'formula',
+      exhibits,
+      proof: {
+        stated: 'a',
+        formula: 'b*c',
+        figures: Object.fromEntries(Object.entries(three).map(([n, { q }], i) => [n, { exhibit: i, raw: q.raw.trim() }])),
+        whole: ['b']
+      },
+      title: `${said(count.q)} \u00d7 ${said(price.q)} is ${show(x.value, 'money', sum.q.raw)}, not ${said(sum.q)}`,
+      premise: `"${sum.name.replace(/\W+$/, '')}" is the price times the number.`,
+      ask: 'Which of the three figures is wrong?',
+      weight: 82
+    });
+  }
+  return out;
+}
+
+return { stacked };
+});
+$define("src/checks/table/across.js", () => {
+// "EBITDA" is the operating income plus the depreciation in four years of a table, and in the fifth it is not. This is
+// src/checks/table/rules.js turned on its side: a rule between lines that holds in the other columns.
+const { show } = $use("src/quantity.js");
+const { range, letter, meets, add, said, slipped, proposal } = $use("src/checks/table/read.js");
+
+const NEAR = 9; // lines between the parts of one rule
+const LONGEST = 90; // lines of a table that is read this way
+const FIT = 3; // columns that have to follow a rule
+// Lines depend on each other in accounts, whose columns are years or months. In a list of countries or of people, two
+// lines may add up to a third one by luck.
+const PERIOD =
+  /\b(?:[FC]Y\s?'?\d{2,4}\w?|Q[1-4]|H[12]|(?:19|20)\d\d\w?|(?:year|yr|month|week|quarter|period)\s*\d+|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*'?\d{2,4})\b/i;
+const ALL = /^\W*(?:grand\s+)?totals?\W*$|\btotals?\W*$/i;
+// a column that is not made like the others
+const OWN = /\b(?:pro\s?-?forma|pf|adjust\w*|adj|ltm|ttm|at\s+closing|varian\w*|change|growth|delta|cagr|average|avg|note|plan|budget)\b|%/i;
+const RESULT =
+  /\b(?:income|profit|loss|ebitda?|ebit|ebitdar|noi|net|total|subtotal|balance|ending|closing|margin|cash|flow|equity|proceeds|surplus|deficit|available|outstanding|gross|earnings|excess)\b/i;
+const minus = (q) => ({ value: -q.value, lo: -q.hi, hi: -q.lo });
+
+function across(t, done) {
+  const { grid, rows, width } = t;
+  if (rows.length > LONGEST || width < FIT + 2) return [];
+  const usable = (q) => q && q.kind !== 'percent' && q.kind !== 'multiple';
+  const first = Math.max(1, grid.findIndex((g) => g.some(usable)));
+  const head = (c) => range(0, Math.min(first, 4)).map((r) => t.textAt(r, c)).join(' ').trim();
+  const cols = range(1, width).filter(
+    (c) =>
+      !t.statistic[c] &&
+      grid.filter((g) => usable(g[c])).length > 2 &&
+      !OWN.test(head(c)) &&
+      (PERIOD.test(head(c)) || ALL.test(head(c)))
+  );
+  const lines = range(1, rows.length).filter((r) => cols.filter((c) => usable(grid[r][c])).length > FIT);
+  if (cols.length <= FIT || lines.length < 3) return [];
+  const spread = (r) => {
+    const v = cols.map((c) => grid[r][c]).filter(usable).map((q) => q.value);
+    return Math.max(...v) - Math.min(...v);
+  };
+  const kinds = (r) => grid[r].find(usable).kind;
+  const broken = new Map(); // by column and by the lines involved: the rule that most columns follow
+  const tried = lines.length * NEAR * NEAR;
+  for (const k of lines)
+    for (const i of lines)
+      for (const j of lines) {
+        // every rule once, as "the largest line is the sum of the other two"
+        if (i >= j || i === k || j === k || Math.max(i, j, k) - Math.min(i, j, k) > NEAR) continue;
+        if (kinds(i) !== kinds(k) || kinds(j) !== kinds(k)) continue;
+        const good = [];
+        const bad = [];
+        for (const c of cols) {
+          const [x, a, b] = [grid[k][c], grid[i][c], grid[j][c]];
+          if (!usable(x) || !usable(a) || !usable(b) || !x.value || !a.value || !b.value) continue;
+          // "Less: tax (120)" and "Less: tax 120"
+          const ways = [[a, b], [a, minus(b)], [minus(a), b]];
+          const way = ways.findIndex((w) => meets(add(w), x));
+          (way >= 0 ? good : bad).push({ c, way });
+          if (bad.length > 1) break;
+        }
+        const way = good[0]?.way;
+        if (bad.length !== 1 || good.length < FIT || good.some((g) => g.way !== way)) continue;
+        const luck = good.reduce((s, { c }) => {
+          const room = grid[k][c].hi - grid[k][c].lo + grid[i][c].hi - grid[i][c].lo + grid[j][c].hi - grid[j][c].lo;
+          return s + Math.log10(Math.min(1, room / Math.max(spread(k), 1e-9)));
+        }, Math.log10(tried));
+        if (luck > -4) continue;
+        const [{ c }] = bad;
+        // a total over the years counts only if the three lines have figures in the same years
+        const filled = (r) => cols.map((x) => (usable(grid[r][x]) && grid[r][x].value ? 1 : 0)).join('');
+        if (!PERIOD.test(head(c)) && new Set([k, i, j].map(filled)).size > 1) continue;
+        const [last, first, second] = [k, i, j].sort((p, q) => q - p);
+        const old = broken.get(c) ?? [];
+        old.push({ k, i, j, way, good: good.length, last, lines: [last, first, second] });
+        broken.set(c, old);
+      }
+  const out = [];
+  for (const [c, rules] of broken) {
+    // several rules fail in one column when one figure is wrong: the line that most of them share
+    const count = new Map();
+    for (const r of rules) for (const y of r.lines) count.set(y, (count.get(y) ?? 0) + 1);
+    const best = rules.sort((a, b) => b.good - a.good || a.last - b.last)[0];
+    const { k, i, j, way, good } = best;
+    const parts = way === 1 ? [[i, 1], [j, -1]] : way === 2 ? [[j, 1], [i, -1]] : [[i, 1], [j, 1]];
+    // people expect the result below its parts: "gross profit = revenue - costs"
+    let stated = k;
+    let terms = parts;
+    if (k < Math.max(i, j)) {
+      stated = Math.max(i, j);
+      const other = stated === i ? j : i;
+      const [own] = parts.filter(([r]) => r === stated);
+      const [rest] = parts.filter(([r]) => r === other);
+      terms = own[1] > 0 ? [[k, 1], [other, -rest[1]]] : [[other, 1], [k, -1]];
+    }
+    if (!RESULT.test(t.name(stated))) continue;
+    const sum = add(terms.map(([r, s]) => (s < 0 ? minus(grid[r][c]) : grid[r][c])));
+    const total = grid[stated][c];
+    const gap = sum.value - total.value;
+    const share = Math.abs(gap / total.value);
+    if ([stated, ...terms.map(([r]) => r)].some((r) => done.has(`${r},${c}`)) || share < 0.001 || share > 0.35) continue;
+    // a line that has an entry only here, or that makes up for the difference
+    const room = (sum.hi - sum.lo + total.hi - total.lo) / 2;
+    if (
+      range(1, rows.length).some(
+        (r) =>
+          usable(grid[r][c]) &&
+          grid[r][c].value &&
+          ![k, i, j].includes(r) &&
+          Math.abs(Math.abs(grid[r][c].value) - Math.abs(gap)) <= room
+      )
+    )
+      continue;
+    done.add(`${stated},${c}`);
+    const formula = terms.map(([, s], n) => `${s < 0 ? '-' : '+'}${letter(n + 1)}`).join('').replace(/^\+/, '');
+    const when = head(c);
+    out.push({
+      r: stated,
+      c,
+      gap,
+      ...proposal(t, [stated, c], terms.map(([r]) => [r, c]), formula, {
+        title: `"${t.name(stated)}"${when && when.length < 30 ? ` in ${when}` : ''} breaks the rule of the other columns: it says ${said(total)}, the lines above give ${show(sum.value, total.kind, total.raw)}`,
+        premise: `The rule holds in ${good} other columns of the same table.`,
+        ask: 'Which of these figures is wrong?',
+        weight: 82,
+        loose: !slipped(total, sum.value) && share > 0.1
+      })
+    });
+  }
+  return out;
+}
+
+return { across };
+});
+$define("src/checks/table/steady.js", () => {
+// "The Per-Share Price is $22.175", and a table of shares and proceeds below it. Two rows follow this price to the
+// dollar and a third one does not. The price stands outside the table, so src/checks/table/rules.js cannot know it.
+const { quantities, show } = $use("src/quantity.js");
+const { excerpt } = $use("src/excerpt.js");
+const { range, said, slipped, proposal } = $use("src/checks/table/read.js");
+
+const THING = '(?:shares?|units?|ads|warrants?|options?|hours?|square\\s+f(?:oo|ee)t|acres?|tons?|barrels?|bushels?|mwh|kwh|members?|employees?|seats?|licen[cs]es?)';
+const EACH = [
+  new RegExp(`^\\s*(?:[a-z]+\\s+){0,2}?(?:/|per|an?|each|for\\s+each)\\s*(?:[\\w-]+\\s+){0,2}?${THING}\\b`, 'i'),
+  new RegExp(`\\b(?:per[\\s-]${THING}|${THING.replace('?:', '?:unit|')})\\s+(?:[\\w-]+\\s+){0,2}?(?:price|consideration|value|rate|cost)s?\\b[^.;$]{0,40}$`, 'i')
+];
+const COUNT = new RegExp(`\\b${THING}\\b|\\bquantity\\b|\\bqty\\b|\\bnumber\\s+of\\b`, 'i');
+const NEAR = 2; // passages above and below the table that may name the price
+
+/** The prices for one piece that the passages around a table and its headings name, as { q, block }. */
+function prices(file, rows) {
+  const [first, last] = [file.blocks.indexOf(rows[0]), file.blocks.indexOf(rows.at(-1))];
+  const around = [
+    ...file.blocks.slice(Math.max(0, first - NEAR), first),
+    ...file.blocks.slice(last + 1, last + 1 + NEAR)
+  ].filter((b) => !b.cells);
+  const out = [];
+  for (const block of [...around, rows[0]])
+    for (const q of quantities(block.text)) {
+      if (q.kind !== 'money' || q.rough || q.value <= 0) continue;
+      const before = block.text.slice(Math.max(0, q.start - 90), q.start);
+      const after = block.text.slice(q.end, q.end + 50);
+      const each = EACH[0].test(after) || EACH[1].test(before);
+      if (each && !out.some((p) => p.q.value === q.value)) out.push({ q, block });
+    }
+  return out;
+}
+
+function steady(file, t, done, found) {
+  const { rows, grid, width } = t;
+  const heads = range(0, width).map((c) => t.textAt(0, c));
+  const counts = range(1, width).filter((c) => COUNT.test(heads[c]) && !/%|percent|price|value|proceeds/i.test(heads[c]));
+  if (!counts.length || rows.length < 4) return [];
+  const all = prices(file, rows);
+  // two prices around one table: each may belong to some of the rows
+  if (all.length !== 1) return [];
+  const [{ q: price, block }] = all;
+  const out = [];
+  for (const n of counts)
+    for (const k of range(n + 1, width)) {
+      const good = [];
+      const bad = [];
+      for (const r of range(1, rows.length)) {
+        const [x, y] = [grid[r][n], grid[r][k]];
+        if (!x?.value || !y?.value || x.kind !== 'number' || y.kind !== 'money' || /\btotals?\b/i.test(t.name(r))) continue;
+        const exact = x.value * price.value;
+        (Math.abs(exact - y.value) <= Math.max(1, (y.hi - y.lo) / 2) ? good : bad).push({ r, exact });
+      }
+      // rows that differ widely are sold at another price
+      if (good.length < 2 || !bad.length || bad.length > good.length / 2 + 0.5) continue;
+      for (const { r, exact } of bad) {
+        const stated = grid[r][k];
+        const gap = exact - stated.value;
+        const share = Math.abs(gap / stated.value);
+        if (done.has(`${r},${k}`) || found.some((d) => d.r === r) || share < 0.0005 || (share > 0.1 && !slipped(stated, exact)))
+          continue;
+        done.add(`${r},${k}`);
+        const d = proposal(t, [r, k], [[r, n]], 'b*c', {
+          title: `${said(grid[r][n])} × ${price.raw.trim()} is ${show(exact, stated.kind, stated.raw)}, not ${said(stated)}`,
+          premise: `Every line has the same price, as ${good.length} other lines do.`,
+          ask: 'Which of these figures is wrong?',
+          weight: 86
+        });
+        const e = excerpt(file, block, price.start, price.end, 90);
+        d.exhibits.push(e);
+        const nth = quantities(e.quote).filter((q) => q.raw.trim() === price.raw.trim())
+          .findIndex((q) => q.start === e.mark[0][0]);
+        d.proof.figures.c = { exhibit: d.exhibits.length - 1, raw: price.raw.trim(), ...(nth > 0 && { nth }) };
+        out.push({ r, c: k, gap, ...d });
+      }
+    }
+  return out;
+}
+
+return { steady };
+});
+$define("src/checks/table/ratio.js", () => {
+// "Total Net Debt $251,200,000 | Consolidated EBITDA $68,300,000 | Leverage Ratio 3.72x": the ratio stands right below
+// the two amounts it is made of.
+const { range, meets, said, proposal } = $use("src/checks/table/read.js");
+const { show } = $use("src/quantity.js");
+
+const NAME = /\b(?:ratio|coverage|leverage|multiple)\b/i;
+const LIMIT = /\b(?:maximum|minimum|required|covenant|permitted|threshold|limit|level|test|headroom|cushion|target|prior|previous)\b|[<>\u2264\u2265]/i;
+const NEAR = 0.12; // a ratio further away is made of other figures
+const LEAST = 0.002; // and a last digit that is off by one says nothing
+/** What a ratio of this name is made of: the amount above the line, and the one below it. */
+const MADE_OF = [
+  [/leverage|\bdebt\b/i, /\b(?:debt|indebtedness|borrowings?|loans?|liabilities)\b/i, /\b(?:ebitda|earnings|cash\s+flow|income|net\s+worth|equity|assets)\b/i],
+  [/coverage/i, /\b(?:ebitda|earnings|cash\s+flow|income|noi|available)\b/i, /\b(?:interest|charges?|debt\s+service|payments?|expense)\b/i],
+  [/current\s+ratio/i, /current\s+assets/i, /current\s+liabilities/i],
+  [/revenue/i, /\b(?:enterprise\s+value|ev)\b/i, /revenue|sales/i],
+  [/ebitda|multiple/i, /\b(?:enterprise\s+value|ev)\b/i, /ebitda/i]
+];
+// "$110,000,000 / $61,500,000" next to the ratio says what it is made of
+const WORKED = /\d[^|]{0,12}\s?[/\u00f7]\s?[^|]{0,6}\d/;
+
+function ratios(t, done) {
+  const out = [];
+  for (const c of range(1, t.width))
+    for (const r of range(2, t.rows.length)) {
+      const q = t.grid[r][c];
+      if (q?.kind !== 'multiple' || !NAME.test(t.label(r, c)) || LIMIT.test(t.rows[r].text.slice(0, 160))) continue;
+      const above = range(0, r).filter((y) => t.grid[y][c]).slice(-2);
+      if (above.length < 2 || above[0] < r - 4) continue;
+      const [a, b] = above.map((y) => t.grid[y][c]);
+      if (a.kind !== 'money' || b.kind !== 'money' || a.value <= 0 || b.value <= 0) continue;
+      const names = above.map((y) => t.name(y));
+      const named = /\bnumerator\b/i.test(names[0]) && /\bdenominator\b/i.test(names[1]);
+      if (WORKED.test(t.rows[r].text)) continue;
+      if (!named && !MADE_OF.some(([of, x, y]) => of.test(t.label(r, c)) && x.test(names[0]) && y.test(names[1]))) continue;
+      const x = { value: a.value / b.value, lo: a.lo / b.hi, hi: a.hi / b.lo };
+      t.tally.sums++;
+      const gap = x.value - q.value;
+      if (meets(x, q) || Math.abs(gap) > NEAR * q.value || Math.abs(gap) < LEAST * q.value || done.has(`${r},${c}`))
+        continue;
+      done.add(`${r},${c}`);
+      out.push({
+        r,
+        c,
+        gap,
+        ...proposal(t, [r, c], above.map((y) => [y, c]), 'b/c', {
+          title: `${said(a)} ÷ ${said(b)} is ${show(x.value, 'multiple', q.raw)}, not ${said(q)}`,
+          premise: named
+            ? 'The two amounts are named as the numerator and the denominator.'
+            : `"${t.label(r, c)}" is the first amount above it divided by the second.`,
+          ask: 'Which of the three figures is wrong?',
+          weight: 84,
+          loose: !named && Math.abs(gap) > 0.05 * q.value
+        })
+      });
+    }
+  return out;
+}
+
+return { ratios };
+});
+$define("src/checks/table/days.js", () => {
+// "December 15, 2024 | January 31, 2025 | 46": a table with two dates and the days between them. Other rows of the same
+// table show how it counts.
+const { quantities, showDate } = $use("src/quantity.js");
+const { range } = $use("src/checks/table/read.js");
+
+const DAYS = /\b(?:days?|day\s+count)\b/i;
+const OTHER = /\b(?:business|working|trading|court|banking|notice|grace|cure|max\w*|min\w*|limit|allowed|permitted|past\s+due|overdue|late|remaining|target)\b/i;
+const FAR = 0.1; // a count further off means other dates
+const FEW = 5; // days a count may be off in any case
+
+function days(t, done) {
+  const { rows, width } = t;
+  // the heading may stand below a title or two
+  const first = Math.max(1, t.grid.findIndex((g) => g.filter(Boolean).length > 1));
+  const heads = range(0, width).map((c) =>
+    range(Math.max(0, first - 3), first).map((r) => t.textAt(r, c)).filter((s) => s.length < 60).join(' '));
+  const counts = range(1, width).filter(
+    (c) => DAYS.test(heads[c]) && !OTHER.test(heads[c]) && t.grid.filter((g) => g[c]?.kind === 'number').length > 1
+  );
+  if (counts.length !== 1 || rows.length < 3) return [];
+  const [n] = counts;
+  const date = (r, c) => {
+    const q = quantities(t.textAt(r, c), { table: true });
+    return q.length === 1 && q[0].kind === 'date' && q[0].lo === q[0].hi ? q[0] : null;
+  };
+  const dated = range(0, width).filter((c) => c !== n && range(1, rows.length).filter((r) => date(r, c)).length > 1);
+  if (dated.length < 2) return [];
+  const pairs = dated.flatMap((a, i) => dated.slice(i + 1).map((b) => [a, b])).map(([a, b]) => {
+    const good = [];
+    const bad = [];
+    for (const r of range(1, rows.length)) {
+      const [from, to, q] = [date(r, a), date(r, b), t.grid[r][n]];
+      if (!from || !to || q?.kind !== 'number' || !Number.isInteger(q.value) || q.rough) continue;
+      const real = to.value - from.value;
+      (real > 0 && (q.value === real || q.value === real + 1) ? good : bad).push({ r, from, to, q, real });
+    }
+    return { a, b, good, bad };
+  });
+  // the pair of dates that the count belongs to: the one that most rows follow, and of several the nearest
+  const [best] = pairs.sort((x, y) => y.good.length - x.good.length || Math.abs(n - y.b) - Math.abs(n - x.b) ||
+    Math.abs(x.b - x.a) - Math.abs(y.b - y.a));
+  if (!best.good.length || !best.bad.length) return [];
+  t.tally.dates += best.good.length;
+  const groups = new Map();
+  for (const x of best.bad) {
+    const off = Math.abs(x.q.value - x.real);
+    if (x.real <= 0 || off > Math.max(FEW, FAR * x.real) || done.has(`${x.r},${n}`)) continue;
+    done.add(`${x.r},${n}`);
+    const key = `${x.from.value}|${x.to.value}|${x.q.value}`;
+    (groups.get(key) ?? groups.set(key, []).get(key)).push(x);
+  }
+  return [...groups.values()].map(([x, ...same]) => {
+    const { text, at } = rows[x.r];
+    const figure = (q) => {
+      const all = quantities(text, { table: true }).filter((y) => y.raw.trim() === q.raw.trim());
+      // the same date may stand in the row twice, and either one will do; the count is the last such number
+      const nth = q === x.q ? all.length - 1 : 0;
+      return { exhibit: 0, raw: q.raw.trim(), ...(nth > 0 && { nth }) };
+    };
+    return {
+      r: x.r,
+      c: n,
+      gap: x.real - x.q.value,
+      rule: 'day-count',
+      weight: 84,
+      title: `From ${showDate(x.from.value)} to ${showDate(x.to.value)} is ${x.real} days, not ${x.q.raw.trim()}`,
+      exhibits: [{ file: t.file.name, at, quote: text, mark: [] }],
+      proof: { figures: { from: figure(x.from), to: figure(x.to), n: figure(x.q) } },
+      premise: `The table counts the days between the two dates, as ${best.good.length} other row${best.good.length > 1 ? 's do' : ' does'}.`,
+      ask: 'Is a date wrong, or the number of days?',
+      ...(same.length && { note: `The same count stands in ${same.length} other row${same.length > 1 ? 's' : ''}.` })
+    };
+  });
+}
+
+return { days };
+});
 $define("src/checks/tables.js", () => {
 // Checks the arithmetic of every table: totals against their lines, and rows against the rule their table follows.
 const { show } = $use("src/quantity.js");
@@ -6406,6 +7828,17 @@ const { totals } = $use("src/checks/table/totals.js");
 const { columnRules } = $use("src/checks/table/rules.js");
 const { rates } = $use("src/checks/table/rates.js");
 const { priced } = $use("src/checks/table/priced.js");
+const { lineBelow, averages } = $use("src/checks/table/below.js");
+const { growth } = $use("src/checks/table/growth.js");
+const { bridges } = $use("src/checks/table/bridge.js");
+const { adjusted, shares } = $use("src/checks/table/adjusted.js");
+const { limits } = $use("src/checks/table/limits.js");
+const { results, ofLines, inNames, percentages } = $use("src/checks/table/statement.js");
+const { stacked } = $use("src/checks/table/vertical.js");
+const { across } = $use("src/checks/table/across.js");
+const { steady } = $use("src/checks/table/steady.js");
+const { ratios } = $use("src/checks/table/ratio.js");
+const { days } = $use("src/checks/table/days.js");
 
 const LONGEST = 20000; // rows of a table that is checked
 
@@ -6413,13 +7846,15 @@ function* tableArithmetic(file, files, tally) {
   const tables = new Map();
   for (const b of file.blocks) if (b.cells) (tables.get(b.table) ?? tables.set(b.table, []).get(b.table)).push(b);
   let before = [];
-  for (const rows of tables.values()) {
-    if (rows.length < 2) continue;
-    if (rows.length > LONGEST) {
-      tally.unchecked.push({ file: file.name, what: `a table of ${rows.length.toLocaleString('en-US')} rows` });
+  for (const own of tables.values()) {
+    if (own.length < 2) continue;
+    if (own.length > LONGEST) {
+      tally.unchecked.push({ file: file.name, what: `a table of ${own.length.toLocaleString('en-US')} rows` });
       continue;
     }
-    const t = { ...readTable(file, rows), tally, lead: heading(file, rows), tail: notes(file, rows) };
+    const below = lineBelow(file, own);
+    const rows = below ? [...own, below] : own;
+    const t = { ...readTable(file, rows), tally, lead: heading(file, own), tail: notes(file, own) };
     const done = new Set();
     const excused = new Map();
     // A difference with a harmless explanation is no doubt. The report still says that it was seen, and why it was let
@@ -6443,17 +7878,35 @@ function* tableArithmetic(file, files, tally) {
         sums.splice(same, 1);
       }
     }
+    const more = [
+      ...bridges(t, done),
+      ...adjusted(t, done),
+      ...shares(t, done),
+      ...results(t, done),
+      ...ofLines(t, done),
+      ...inNames(t, done),
+      ...percentages(t, done),
+      ...stacked(t, done),
+      ...across(t, done),
+      ...priced(t, done, rules),
+      ...steady(file, t, done, rules),
+      ...ratios(t, done),
+      ...days(t, done),
+      ...limits(t, done),
+      ...averages(file, own, t, done),
+      ...growth(file, t, done),
+      ...rates(t, done)
+    ];
     for (const d of sums) for (const key of excused.keys()) if (key.startsWith(`${d.r},`)) excused.delete(key);
     tally.excused.push(...excused.values());
-    for (const { r, c, slack, ...d } of [...sums, ...rules, ...priced(t, done, rules), ...rates(t, done)])
-      yield { ...d, gap: Math.abs(d.gap) };
-    const own = range(0, rows.length).flatMap((r) =>
+    for (const { r, c, slack, ...d } of [...sums, ...rules, ...more]) yield { ...d, gap: Math.abs(d.gap) };
+    const closing = range(0, rows.length).flatMap((r) =>
       range(0, t.width).filter((c) => t.grid[r][c] && t.isTotal(r, c)).map((c) => t.grid[r][c].value));
     // The lines of a table without a total are often counted by the total of the next one.
     before = [
       ...before.slice(-1),
-      own.length
-        ? own
+      closing.length
+        ? closing
         : range(0, t.width)
             .map((c) => t.grid.map((g) => g[c]).filter(Boolean))
             .filter((q) => q.length)
@@ -6480,6 +7933,82 @@ function heading(file, rows) {
 }
 
 return { tableArithmetic };
+});
+$define("src/checks/balance.js", () => {
+// "Total Sources $543.0" and "Total Uses $585.0": two totals that are the same amount by what they are.
+const { quantities } = $use("src/quantity.js");
+const { range, single, meets, said } = $use("src/checks/table/read.js");
+
+const PAIRS = [
+  {
+    a: /^\W*totals?\s+(?:sources?|cash\s+sources|sources\s+of\s+(?:funds|cash|capital))\W*$/i,
+    b: /^\W*totals?\s+(?:uses?|cash\s+uses|uses\s+of\s+(?:funds|cash|capital))\W*$/i,
+    premise: 'Sources and uses are two sides of the same money.'
+  },
+  {
+    a: /^\W*totals?\s+assets\W*$/i,
+    b: /^\W*totals?\s+liabilities\s*(?:and|&|\+|plus)\s*(?:(?:share|stock)holders['\u2019]?\s+|members['\u2019]?\s+|partners['\u2019]?\s+|owners?['\u2019]?s?\s+|net\s+)?(?:equity|deficit|capital|assets)(?:\s+\(deficit\))?\W*$/i,
+    premise: 'Both sides of a balance sheet are equal.'
+  }
+];
+// the paper knows about the difference
+const KNOWN = /\b(?:shortfall|deficit|gap|surplus|excess|unfunded|out\s+of\s+balance|difference|variance|to\s+be\s+funded)\b/i;
+const NEAR = 40; // rows between the two totals
+
+/** Two totals that have to be equal and are not. */
+function* balanced(file, files, tally) {
+  const rows = file.blocks.filter((b) => b.cells);
+  const nameOf = (b) => (b.cells.find((x) => /\p{L}{2}/u.test(x.text))?.text ?? '').replace(/\([^)]*\)/g, ' ').trim();
+  for (const { a, b, premise } of PAIRS) {
+    const [as, bs] = [a, b].map((re) => rows.filter((x) => re.test(nameOf(x))));
+    // several balance sheets in one file: each side belongs to the next one
+    for (const x of as) {
+      const at = file.blocks.indexOf(x);
+      const y = bs.find((z) => file.blocks.indexOf(z) > at && file.blocks.indexOf(z) - at <= NEAR) ??
+        bs.find((z) => at > file.blocks.indexOf(z) && at - file.blocks.indexOf(z) <= NEAR);
+      if (!y || as.some((z) => z !== x && between(file, z, x, y))) continue;
+      if (x.cells.length !== y.cells.length) continue;
+      const amount = (r, i) => {
+        const v = single(r.cells[i]);
+        return v && ['money', 'number'].includes(v.kind) && v.value ? v : null;
+      };
+      const pairs = range(1, x.cells.length).map((i) => [amount(x, i), amount(y, i), i]).filter(([u, v]) => u && v);
+      if (!pairs.length) continue;
+      const near = file.blocks.slice(Math.min(at, file.blocks.indexOf(y)), Math.max(at, file.blocks.indexOf(y)) + 4);
+      for (const [u, v, i] of pairs) {
+        tally.sums++;
+        if (meets(u, v)) continue;
+        const share = Math.abs(u.value - v.value) / Math.max(Math.abs(u.value), Math.abs(v.value));
+        if (share > 0.2 || share < 0.0005 || near.some((z) => KNOWN.test(z.text))) continue;
+        const nth = (r, q) =>
+          quantities(r.cells.slice(0, i).map((k) => k.text).join(' | '), { table: true })
+            .filter((w) => w.raw.trim() === q.raw.trim()).length;
+        const [m, n] = [nth(x, u), nth(y, v)];
+        yield {
+          rule: 'same-quantity',
+          weight: 86,
+          title: `"${nameOf(x)}" says ${said(u)}, but "${nameOf(y)}" says ${said(v)}`,
+          exhibits: [x, y].map((z) => ({ file: file.name, at: z.at, quote: z.text, mark: [] })),
+          proof: {
+            figures: {
+              a: { exhibit: 0, raw: u.raw.trim(), ...(m && { nth: m }) },
+              b: { exhibit: 1, raw: v.raw.trim(), ...(n && { nth: n }) }
+            }
+          },
+          premise,
+          ask: 'What is missing on one side?'
+        };
+        break;
+      }
+    }
+  }
+}
+const between = (file, z, x, y) => {
+  const [i, j, k] = [z, x, y].map((b) => file.blocks.indexOf(b));
+  return i > Math.min(j, k) && i < Math.max(j, k);
+};
+
+return { balanced };
 });
 $define("src/entry.js", () => {
 // One line of a list: a name and its amount, as in "Rent: $2,000", "- Parking - $300" or "**Total** ..... $2,300".
@@ -6541,6 +8070,7 @@ const { bare, currencyOf } = $use("src/currency.js");
 const { WORDS } = $use("src/words.js");
 const { evaluate } = $use("src/kernel.js");
 const { excerpt } = $use("src/excerpt.js");
+const { once } = $use("src/once.js");
 
 const FEW = 12; // paragraphs
 const SHORT = 8000; // characters
@@ -6551,19 +8081,46 @@ const brief = (file) =>
   file.blocks.reduce((n, b) => n + b.text.length, 0) <= SHORT;
 // brackets, dashes, lists and marks; the colons of "7:30" and "Total: 5" are none of them
 const NOTES = /[()[\]{}*_|/=<>"\u201c\u201d\u2013\u2014\u2190-\u21ff\u2022@+~]|#(?!\d)|(?<!\btotal):(?!\d\d)/i;
+// `(the "Fee")` only gives a thing its name
+const NAMED =
+  /\s*\((?:(?:the|an?|each,?(?:\s+an?)?|collectively,?(?:\s+the)?|together,?(?:\s+the)?)\s+)?["\u201c][^"\u201c\u201d()]{1,60}["\u201d]\)/giu;
 /** A passage without its own number, the marks of sources and the "/-" of rupees: "4.2 (a) The fee is $350. [1]" */
-const own = (t) => bare(unmarked(t.slice(lead(t))));
+const own = (t) => bare(unmarked(t.slice(lead(t)))).replace(NAMED, '');
 /**
  * Whole sentences, as in a letter. A long paper is full of notes as well, such as "Cap: 5% (or $29,166)", and how the
  * figures of a note belong together is known only to its writer.
  */
-const plain = (t) =>
-  /[.!?](?:\s*\[\d+\])?\s*$/.test(t) &&
-  /^[\p{Lu}\d$\u20ac\u00a3\u20b9\u00a5]/u.test(own(t)) &&
-  !NOTES.test(own(t));
+const plain = (t, opens = false, ends = false) =>
+  (ends ? /[^,:\s]\s*$/ : /[.!?](?:\s*\[\d+\])?\s*$/).test(t) &&
+  (opens ? /^[\p{L}\d$\u20ac\u00a3\u20b9\u00a5]/u : /^[\p{Lu}\d$\u20ac\u00a3\u20b9\u00a5]/u).test(own(t)) &&
+  !NOTES.test(own(t).replace(/;(?:\s*(?:and|or))?\s*$/i, ''));
+/**
+ * Whether a stretch of a passage is a plain sentence. The first one of a list item needs no capital, and the last one
+ * no full stop: "(a) the fee is $500; and".
+ */
+const reads = (block, from = 0, to = block.text.length, simpler = (s) => s) => {
+  const { text } = block;
+  const item = lead(text);
+  const last = !/[\p{L}\d]{3}/u.test(text.slice(to));
+  return plain(simpler(text.slice(from, to)), item > 0 && from <= item, last && (item > 0 || block.cell >= 0));
+};
 /** A message or a line that somebody typed: no capital and no full stop, but no brackets and no dashes either. */
 const typed = (t) =>
   !/[()[\]{}|<>=~\u2013\u2014\u2190-\u21ff\u2022]|\s\/\s/.test(own(t).replace(/^\s*[\d.]*\s?(?:\(?\w{1,4}\))+\s/, ''));
+const WORDS_IN_A_CELL = /\p{Ll}{2,}\s+(?:\S+\s+)?\p{Ll}{2,}/u;
+const CELL = 30; // characters of a cell that may be a sentence
+/** The paper with the sentences in its tables as paragraphs of their own, each behind the row that it stands in. */
+const withCells = once((file) => {
+  const blocks = file.blocks.flatMap((b) => {
+    if (!b.cells) return [b];
+    // "<br>" is a new line in a cell of a Markdown table
+    const said = b.cells
+      .flatMap(({ text }, c) => text.split(/<br\s*\/?>/i).map((line, i) => ({ at: b.at, text: line, cell: 100 * c + i })))
+      .filter(({ text }) => text.length >= CELL && /\d/.test(text) && WORDS_IN_A_CELL.test(text) && b.text.includes(text));
+    return [b, ...said];
+  });
+  return blocks.length > file.blocks.length ? { ...file, paper: file, blocks } : file;
+});
 /** The paragraphs of a paper that can be read like such a text. */
 const paragraphs = (file) => file.blocks.filter((b) => !b.cells && b.text.length <= SHORT && b.text.trim());
 
@@ -6596,10 +8153,10 @@ const NUMBER =
 const ENDS =
   /(?<=[\p{L}\d)\]"\u201d%]{2}|\/-)(?<!\b(?:No|Mr|Mrs|Ms|Dr|Inc|Ltd|Co|Corp|St|vs|U\.S))[.;!?](?=[*_]*\s+["\u201c(*_]*[\p{Lu}(])/gu;
 /** The runs of up to three plain sentences in a paragraph of several, as [from, to], if they hold enough figures. */
-function* runs(t, least) {
-  const all = cut(t, ENDS).map(([from, to]) => {
-    const s = t.slice(from, to);
-    return { from, to, figures: plain(s) ? (s.match(NUMBER) ?? []).length : Number.NaN };
+function* runs(block, least) {
+  const all = cut(block.text, ENDS).map(([from, to]) => {
+    const s = block.text.slice(from, to);
+    return { from, to, figures: reads(block, from, to) ? (s.match(NUMBER) ?? []).length : Number.NaN };
   });
   if (all.length < 2) return;
   for (let size = 1; size <= RUN; size++)
@@ -6644,14 +8201,15 @@ const oneCurrency = (list) =>
 const calculate = (formula, parts) =>
   evaluate(formula, Object.fromEntries(Object.entries(parts).map(([n, q]) => [n, { lo: q.value, hi: q.value }]))).lo;
 
-const place = (b, q) => `${b.at}|${q.start}`;
+const place = (b, q) => `${b.at}|${b.cell ?? ''}|${q.start}`;
 /** Remembers that a check has worked out a figure or a date, so that the checks of short texts leave it alone. */
 const remember = (tally, file, b, q) => {
   tally.known ??= new Map();
-  if (!tally.known.has(file)) tally.known.set(file, new Set());
-  tally.known.get(file).add(place(b, q));
+  const of = file.paper ?? file;
+  if (!tally.known.has(of)) tally.known.set(of, new Set());
+  tally.known.get(of).add(place(b, q));
 };
-const known = (tally, file, b, q) => !!tally.known?.get(file)?.has(place(b, q));
+const known = (tally, file, b, q) => !!tally.known?.get(file.paper ?? file)?.has(place(b, q));
 
 /** "Twenty-four" payments are 24 in a sum; "one third" stays as it is. */
 const inDigits = (q) =>
@@ -6688,7 +8246,7 @@ function sum(file, b, stated, formula, parts, whole, premise, rate = false) {
   const room = evaluate(formula, parts);
   const counted = () =>
     all.every((q) => q.kind === 'percent' ? rate : Number.isInteger(q.value) && !q.scale && !/\.\d/.test(q.raw)) &&
-    blocks.every((x) => plain(x.text));
+    blocks.every((x) => reads(x));
   const exact = room.lo <= stated.hi && stated.lo <= room.hi && (brief(file) || counted());
   const rounded = exact && all.some((q) => q.kind !== 'percent' && q.hi - q.lo > 1);
   return {
@@ -6696,7 +8254,7 @@ function sum(file, b, stated, formula, parts, whole, premise, rate = false) {
     weight: 82,
     title: `${working} is ${show(value, stated.kind, stated.raw)}, not ${stated.raw.trim()}`,
     exhibits,
-    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }), ...(exact && rate && { rate }) },
+    proof: { stated: 'a', formula, figures, whole, ...(exact && { exact }), ...(rate && { rate }) },
     premise: rounded ? `${premise.replace(/\.$/, '')}, and none of them is rounded.` : premise,
     ask: 'Which of these figures is wrong?'
   };
@@ -6745,7 +8303,7 @@ function skeleton(text) {
   return { words: unmarked(words + text.slice(at)).replace(/\s+/g, ' '), figures };
 }
 
-return { brief, plain, typed, paragraphs, cut, LONGEST, ENDS, runs, sentences, bySentence, near, rounded, apart, oneCurrency, calculate, remember, known, inDigits, sum, skeleton };
+return { brief, plain, reads, typed, withCells, paragraphs, cut, LONGEST, ENDS, runs, sentences, bySentence, near, rounded, apart, oneCurrency, calculate, remember, known, inDigits, sum, skeleton };
 });
 $define("src/checks/lists.js", () => {
 // A list such as "Rent: $2,000", line by line, is a table without lines around it. This file reads such lists and hands
@@ -6985,7 +8543,7 @@ function* writtenOut(file, files, tally) {
 
 // Words that make two figures different things: a first or last payment of another size, extra charges, an increase.
 const OTHER =
-  /\b(?:plus|less|except|exclud\w+|includ\w+|increas\w+|escalat\w+|adjust\w+|thereafter|followed|first|initial|final|last|balloon|remain\w+|balance|deposit|down\s?payment|interest|pro.?rat\w*|abat\w+|free|net\s+of|discount|premium|additional|respectively|minimum|maximum|up\s+to|not\s+(?:to\s+)?exceed|greater|lesser|higher|lower|whichever|at\s+least|partial|portion|commission|tax\w*|begin\w*|commenc\w*\s+on|compound\w*|grow\w*|year\s+\d+|average)\b|;/i;
+  /\bnew\s+money\b|\b(?:plus|less|except|exclud\w+|includ\w+|increas\w+|escalat\w+|adjust\w+|thereafter|followed|first|initial|final|last|balloon|remain\w+|balance|deposit|down\s?payment|interest|pro.?rat\w*|abat\w+|free|net\s+of|discount|premium|additional|respectively|minimum|maximum|up\s+to|not\s+(?:to\s+)?exceed|greater|lesser|higher|lower|whichever|at\s+least|partial|portion|commission|tax\w*|begin\w*|commenc\w*\s+on|compound\w*|grow\w*|year\s+\d+|average)\b|;/i;
 const YEARLY = [
   /\bannual\s+(?:[\w-]+\s+){0,4}(?:of|is|at|to|be|equals|:)\s*$/i,
   /^\s*(?:[\w-]+\s+){0,2}?(?:per\s+(?:lease\s+|calendar\s+)?(?:year|annum)|a\s+year|annually|yearly|\/\s?(?:yr|year|annum))\b/i
@@ -6994,6 +8552,12 @@ const MONTHLY = [
   /\bmonthly\s+(?:[\w-]+\s+){0,3}(?:of|is|at|to|be|equals|:)\s*$/i,
   /^\s*(?:[\w-]+\s+){0,2}?(?:(?:per|each|a)\s+(?:calendar\s+)?month|monthly|\/\s?mo(?:nth)?)\b/i
 ];
+// "/year, payable in equal monthly installments of"
+const UNIT = /^\s*(?:per|a|each|\/)\s?(?:lease\s+|calendar\s+)?(?:year|yr|annum|month|mo)\b/i;
+// "$68,000/month in lease payments"
+const OF_WHAT = /^\s*(?:in|for|as|of)\s+[^.,;]{3,30}/i;
+const PAID =
+  /\b(?:payable|paid|due|in|by|of|or|and|to|is|are|the|an?|equal|each|per|annual(?:ly|ized)?|yearly|year|monthly|months?|twelve|installments?|instalments?|payments?|base|rent|which|equals)\b/gi;
 const UNITS =
   /^\s*(?:[\w-]+\s+){0,4}?(?:shares|units|adss?|warrants|options|notes|square\s+feet|sq\.?\s?ft|hours|acres|barrels|tons|licen[cs]es|seats|pieces)\b/i;
 const EACH =
@@ -7037,7 +8601,13 @@ function* sentenceArithmetic(file, files, tally) {
         const paired = (a, k) =>
           all.some((z) => z !== year && z !== month && z.kind === 'money' && near(z.value, a.value * k));
         // "$9.99 per month or $89.99 per year" are two prices to choose from
-        const choice = /\bor\b/i.test(text(x, y)) && year && Math.abs(12 * month.value - year.value) > 0.1 * year.value;
+        // and "$1,500/month car allowance, $15,000/year club fees" are two things
+        const off = year && Math.abs(12 * month.value - year.value) / year.value;
+        const between = text(x, y).replace(UNIT, '');
+        const choice =
+          (/\bor\b/i.test(between) && off > 0.1) ||
+          ((b.cell >= 0 || (off > 0.03 && /\band\b/i.test(between))) &&
+            /\p{L}{3}/u.test(`${between} ${post(y).replace(UNIT, '').match(OF_WHAT)?.[0] ?? ''}`.replace(PAID, '')));
         // a month of 30 days and a year of 365, both at the same daily rate
         const byDay = year && Math.abs(year.value / month.value / (365 / 30) - 1) < 5e-4;
         if (
@@ -7068,7 +8638,7 @@ function* sentenceArithmetic(file, files, tally) {
         prices.length === 1 &&
         totals.length === 1 &&
         money.length === 2 &&
-        !OTHER.test(b.text.slice(from, to))
+        !OTHER.test(b.text.slice(from, to).replace(/;(?:\s*(?:and|or))?\s*$/i, ''))
       )
         yield* check(
           totals[0],
@@ -7083,6 +8653,277 @@ function* sentenceArithmetic(file, files, tally) {
 
 return { writtenOut, sentenceArithmetic };
 });
+$define("src/checks/each.js", () => {
+// "500,000 units ... The price is $6.00 per unit, for a total value of $2.75 million." The price and the total stand in
+// one sentence, the number of pieces in another one, or in the definition of "Shares".
+const { figuresOf } = $use("src/quantity.js");
+const { bySentence, rounded, sum, remember } = $use("src/checks/passage.js");
+
+const PIECE = '(?:share|unit|warrant|option|ads|ton|barrel|acre|square\\s+foot|licen[cs]e|seat)';
+const PIECES = '(?:shares|units|warrants|options|adss|tons|barrels|acres|square\\s+feet|licen[cs]es|seats)';
+const EACH = new RegExp(`^\\s*(?:/|(?:per|a|an|each|for\\s+each)\\s+)\\s*(?:[\\w-]+\\s+){0,2}?(?<piece>${PIECE})\\b`, 'i');
+const TOTAL =
+  /\b(?:for|with|in|at|or|being|representing)\s+(?:an?\s+|the\s+)?(?:aggregate|total)\s+(?:[\w-]+\s+){0,4}?(?:of\s+)?(?:approximately\s+|about\s+)?$/i;
+// a price that is not paid for all of them, or not only that
+const OTHER =
+  /\b(?:plus|less|except|exclud\w+|includ\w+|increas\w+|adjust\w+|thereafter|initial|premium|discount|minimum|maximum|up\s+to|exceed|greater|lesser|average|enterprise|excess|difference|spread|exercise|cancel\w*|tranche|first|second|remaining|balance|installments?)\b/i;
+const FAR = 0.12; // totals further away belong to another number
+
+/** The numbers of pieces that a paper names, by their value. */
+function counts(file, piece) {
+  const stem = piece.toLowerCase().replace(/\s+/g, ' ').replace('foot', 'feet');
+  const many = new RegExp(`^\\)?\\s*(?:[\\w-]+\\s+){0,2}?${stem.replace(/feet$|ads$/, (x) => `${x}`)}s?\\b`, 'i');
+  const out = new Map();
+  for (const b of file.blocks) {
+    if (b.cells || !new RegExp(PIECES, 'i').test(b.text)) continue;
+    for (const q of figuresOf(b)) {
+      if (q.kind !== 'number' || q.rough || q.value < 10 || !Number.isInteger(q.value) || !many.test(b.text.slice(q.end, q.end + 60)))
+        continue;
+      (out.get(q.value) ?? out.set(q.value, []).get(q.value)).push({ ...q, block: b });
+    }
+  }
+  return out;
+}
+
+function* pricedPieces(file, files, tally) {
+  for (const b of file.blocks) {
+    if (b.cells || !/\b(?:per|each|a|an)\s+(?:[\w-]+\s+)?(?:share|unit|warrant|option|ads|ton|barrel|acre|square|licen|seat)/i.test(b.text)) continue;
+    const all = figuresOf(b).filter((q) => q.kind !== 'date');
+    for (const [from, to, q] of bySentence(b.text, all)) {
+      const money = q.filter((x) => x.kind === 'money');
+      const prices = money.filter((x) => EACH.test(b.text.slice(x.end, x.end + 40)));
+      const totals = money.filter(
+        (x) => !prices.includes(x) && TOTAL.test(b.text.slice(Math.max(from, x.start - 90), x.start))
+      );
+      if (money.length !== 2 || prices.length !== 1 || totals.length !== 1 || OTHER.test(b.text.slice(from, to))) continue;
+      const [[p], [t]] = [prices, totals];
+      const { piece } = EACH.exec(b.text.slice(p.end, p.end + 40)).groups;
+      const many = new RegExp(`^\\)?\\s*(?:[\\w-]+\\s+){0,2}?${PIECES}\\b`, 'i');
+      if (q.some((x) => x.kind === 'number' && many.test(b.text.slice(x.end, x.end + 60)))) continue; // read in prose.js
+      const found = counts(file, piece);
+      const fits = [...found.keys()].filter(
+        (n) => (n * p.lo <= t.hi && n * p.hi >= t.lo) || rounded(n * p.value, t.value)
+      );
+      if (fits.length) {
+        remember(tally, file, b, t);
+        tally.sums++;
+        continue;
+      }
+      const close = [...found].filter(([n]) => Math.abs(n * p.value - t.value) <= FAR * t.value);
+      if (close.length !== 1) continue;
+      const [[, places]] = close;
+      const here = places.find((x) => x.block === b);
+      // a number that the paper names once, far from the price, may belong to something else
+      if (!here && places.length < 2) continue;
+      remember(tally, file, b, t);
+      const n = here ?? places.find((x) => /["\u201d]\s+(?:shall\s+)?means?\b/i.test(x.block.text)) ?? places[0];
+      yield sum(file, b, t, 'b*c', { b: n, c: p }, ['b'], 'The total is the price of all of them.');
+    }
+  }
+}
+
+const VALUED = /\bpre-money\s+valuation\b(?:\s+of)?(?:\s+the\s+company)?(?:\s+(?:of|equal\s+to))?\s*$/i;
+const DILUTED = /\bfully[\s-]+diluted\b[^,.;$]{0,40}$/i;
+/** "The price of $5.7143 per share is based on a pre-money valuation of $200,000,000 and 17,500,000 fully diluted shares." */
+function* valuedShares(file, files, tally) {
+  for (const b of file.blocks) {
+    if (b.cells || !/\bpre-money\b/i.test(b.text) || !/\bfully[\s-]+diluted\b/i.test(b.text)) continue;
+    const all = figuresOf(b).filter((q) => q.kind !== 'date');
+    for (const [from, to, q] of bySentence(b.text, all)) {
+      const before = (x) => b.text.slice(Math.max(from, x.start - 90), x.start);
+      const after = (x) => b.text.slice(x.end, x.end + 40);
+      const money = q.filter((x) => x.kind === 'money');
+      const values = money.filter((x) => VALUED.test(before(x)));
+      const counts = q.filter((x) => x.kind === 'number' && x.value >= 1000);
+      const prices = money.filter((x) => x.value < 10000 && !x.scale && (EACH.test(after(x)) || /\bper\s+share\b/i.test(before(x))));
+      if (money.length !== 2 || [values, counts, prices].some((x) => x.length !== 1) || values[0] === prices[0]) continue;
+      if (!/^\s*(?:fully[\s-]+diluted\s+)?shares\b/i.test(after(counts[0])) || !(DILUTED.test(before(counts[0])) || /^\s*fully/i.test(after(counts[0])))) continue;
+      if (/\bpost-money\b/i.test(b.text.slice(from, to))) continue;
+      const [[v], [n], [p]] = [values, counts, prices];
+      tally.sums++;
+      remember(tally, file, b, p);
+      if (v.lo / n.hi <= p.hi && v.hi / n.lo >= p.lo) continue;
+      yield sum(file, b, p, 'b/c', { b: v, c: n }, ['c'], 'The price of a share is the valuation divided by the number of shares.');
+    }
+  }
+}
+
+return { pricedPieces, valuedShares };
+});
+$define("src/checks/split.js", () => {
+// "(i) Whitfield shall bear fifty percent (50%) of Development Costs (estimated at $47,000,000); and (ii) Cascade shall
+// bear fifty percent (50%) of Development Costs (estimated at $23,500,000)": shares that make up one whole, each with its
+// amount. The amounts have to be in the same proportion as the shares.
+const { figuresOf } = $use("src/quantity.js");
+const { sum, remember, known } = $use("src/checks/passage.js");
+
+const REACH = 90; // characters between a share and its amount
+const BEFORE = 3; // passages before the first share that may name the whole
+const LEAST = 0.002;
+// "of Development Costs (estimated at": the words say that the amount is the share, and not the whole
+const OF =
+  /^\W*of\s+(?:the\s+|all\s+|any\s+|such\s+|this\s+|total\s+)*(?<thing>\p{L}[\p{L}\u2019' -]{2,60}?)\s*[(,:\u2013\u2014]*\s*(?:i\.e\.,?|estimated|being|equal|equals|or|which|totall?ing|amounting|=)\s+(?:(?:to|at|is|equals|approximately|about|currently|an?|amount|of)\s+)*$/iu;
+const LEAST_OF = /\b(?:more\s+than|at\s+least|less\s+than|up\s+to|exceed\w*|minimum|maximum|over)\s+(?:[\w-]+\s+){0,2}\(?$/i;
+// everybody has a salary of their own, and every account a balance
+const OWN =
+  /\b(?:salar(?:y|ies)|compensation|wages?|bonus(?:es)?|fees?|rents?|pay|price|income|h(?:is|er)|their|its|respective|each|balances?|amounts?|sums?|totals?|values?|proceeds)\b/i;
+
+/** The shares of a passage with the amount that follows each: { p, x, thing, block }. */
+function pairs(block) {
+  if (block.cells || !block.text.includes('%') || block.text.includes('~~')) return []; // struck out
+  const all = figuresOf(block).filter((q) => q.kind !== 'date');
+  return all.flatMap((p, i) => {
+    const x = all[i + 1];
+    if (p.kind !== 'percent' || x?.kind !== 'money' || x.start - p.end > REACH || p.value <= 0) return [];
+    const between = block.text.slice(p.end, x.start);
+    const thing = OF.exec(between)?.groups.thing.toLowerCase();
+    if (!thing || OWN.test(thing) || LEAST_OF.test(block.text.slice(0, p.start))) return [];
+    return [{ p, x, thing, block }];
+  });
+}
+
+/** What the whole is, if this share is right. */
+const whole = ({ p, x }) => ({ value: x.value / p.value, lo: x.lo / p.value, hi: x.hi / p.value });
+const agree = (a, b) => a.lo <= b.hi * (1 + 1e-9) && b.lo <= a.hi * (1 + 1e-9);
+
+function* splitAmounts(file, files, tally) {
+  let run = [];
+  let last = -2;
+  for (const [i, block] of file.blocks.entries()) {
+    const found = pairs(block);
+    if (found.length || i > last + 1) {
+      if (i > last + 1 || (run.length && found[0].thing !== run[0].thing)) run = [];
+      for (const x of found) if (!run.length || x.thing === run[0].thing) run.push(x);
+      if (found.length) last = i;
+    }
+    if (run.length < 2 || Math.abs(run.reduce((s, x) => s + x.p.value, 0) - 1) > 1e-9) continue;
+    const shares = run;
+    run = [];
+    tally.sums++;
+    const first = file.blocks.indexOf(shares[0].block);
+    const named = file.blocks
+      .slice(Math.max(0, first - BEFORE), first + 1)
+      .flatMap((b) => (b.cells ? [] : figuresOf(b).map((q) => ({ ...q, block: b }))))
+      .filter((q) => q.kind === 'money' && shares.some((s) => agree(whole(s), q)));
+    // the share that the others, or the whole itself, show to be right
+    const right = shares.find((s) => named.some((q) => agree(whole(s), q))) ??
+      shares.find((s) => shares.filter((o) => agree(whole(o), whole(s))).length > shares.length / 2);
+    for (const s of shares) {
+      const other = right ?? shares.find((o) => o !== s);
+      if (s === other || agree(whole(s), whole(other))) continue;
+      const share = Math.abs(whole(s).value / whole(other).value - 1);
+      if (share < LEAST || known(tally, file, s.block, s.x)) continue;
+      remember(tally, file, s.block, s.x);
+      const of = named.find((q) => agree(whole(other), q));
+      const why = 'All of them are shares of one amount, and together they are 100%.';
+      yield of
+        ? sum(file, s.block, s.x, 'b*c', { b: s.p, c: of }, ['b'], why, true)
+        : sum(file, s.block, s.x, 'b*c/d', { b: { ...other.x, block: other.block }, c: s.p, d: { ...other.p, block: other.block } }, ['c', 'd'], why, true);
+      if (!right) break; // one of two is wrong, and nobody knows which
+    }
+  }
+}
+
+const TOTAL =
+  /\b(?:total|aggregate|combined)\s+(?<label>[a-z][\w-]*(?:\s+[a-z][\w-]*){0,3}?)(?:\s+(?:pool|amounts?|payments?|obligations?|liabilit(?:y|ies)|exposure|value))?(?:\s+(?:under|for|of|across|payable)\s+[^$.;]{0,70}?|,\s+(?:based|calculated)\s+on\s+the\s+foregoing,)?\s+(?:is|are|equals?|comes\s+to|amounts\s+to|of)\s*$/i;
+const MOST = 14; // items of a list
+const ITEM = /^\s*(?:[\u2022\u25cf\u25aa*-]|\(?(?:[a-z]|[ivx]{1,4}|\d{1,3})[.)])\s/i;
+// "71. The aggregate delay is 150 days" is a paragraph with a number, and no item
+const LISTED = /^\s*(?:[\u2022\u25cf\u25aa*-]|\(?(?:[a-z]|[ivx]{1,4})[.)])\s/i;
+const unitOf = (b, q) =>
+  q.kind === 'number' ? /^\s*(?:calendar\s+)?(days|months|weeks|shares|units|hours|acres)\b/i.exec(b.text.slice(q.end))?.[1].toLowerCase() : undefined;
+const WIDE = 0.25;
+// "benchmarked against the comparable median total fee of $0.82"
+const ANOTHER =
+  /\b(?:median|average|benchmark\w*|comparable|compared|against|versus|prior|previous|last|instead|increased?|reduced?|cap\w*)\b[^.;]*$/i;
+/** "CEO: maximum bonus of $210,000; CFO: maximum bonus of $190,000 ... The total maximum bonus pool is $840,000." */
+function* totalOfItems(file, files, tally) {
+  for (const [i, block] of file.blocks.entries()) {
+    if (block.cells || !/\b(?:total|aggregate|combined)\b/i.test(block.text) || LISTED.test(block.text)) continue;
+    for (const t of figuresOf(block)) {
+      const unit = unitOf(block, t);
+      if ((t.kind !== 'money' && !unit) || !t.value || known(tally, file, block, t)) continue;
+      const m = TOTAL.exec(block.text.slice(0, t.start));
+      if (!m || ANOTHER.test(block.text.slice(Math.max(0, m.index - 80), m.index))) continue;
+      const label = m.groups.label.replace(/\s+/g, '\\s+');
+      const each = new RegExp(`(?<!\\b(?:total|aggregate)\\s+)\\b${label}s?(?:\\s+(?:to|in|for|of|at)\\s+[^.;$\\d]{0,40}?)?\\s*(?:of|is|was|were|:|equal\\s+to)\\s*(?:approximately\\s+)?$`, 'i');
+      const items = [];
+      for (let k = i - 1; k >= 0 && items.length < MOST; k--) {
+        const b = file.blocks[k];
+        const same = (q) => q.kind === t.kind && unitOf(b, q) === unit && each.test(b.text.slice(0, q.start));
+        const mine = b.cells ? [] : figuresOf(b).filter(same);
+        if (mine.length !== 1 || !ITEM.test(b.text)) break;
+        items.unshift({ ...mine[0], block: b });
+      }
+      if (items.length < 2) continue;
+      tally.sums++;
+      const add = (k) => items.reduce((s, q) => s + (unit ? q.value : q[k]), 0);
+      const gap = Math.abs(add('value') - t.value);
+      if ((add('lo') <= t.hi && t.lo <= add('hi') && !(unit && gap >= 1)) || gap < 0.001 * t.value || gap > WIDE * t.value) continue;
+      remember(tally, file, block, t);
+      const names = items.map((_, k) => String.fromCharCode(98 + k));
+      const parts = Object.fromEntries(items.map((q, k) => [names[k], q]));
+      yield sum(file, block, t, names.join('+'), parts, unit ? names : [], 'The total is the sum of the items above it.');
+    }
+  }
+}
+
+return { splitAmounts, totalOfItems };
+});
+$define("src/checks/as-follows.js", () => {
+// "The total reserves are $6.8 million. The individual reserves are as follows: Radcliffe \u2014 $7.2 million; Delgado \u2014
+// $3.0 million; DEQ \u2014 $600,000." The amount that is called a total, and a list in which every item names its own.
+const { figuresOf } = $use("src/quantity.js");
+const { sum, remember, known, oneCurrency } = $use("src/checks/passage.js");
+
+const WHOLE = /\b(?:total|aggregate|overall|combined)\b[^$\u20ac\u00a3\u20b9;]{0,190}$/i;
+const LIST = /\b(?:as\s+follows|consist(?:s|ing)\s+of|comprised\s+of|comprising|allocated\s+(?:as|among)[^:;]{0,40}|broken\s+down\s+as)\s*:\s*/i;
+const ITEM = /^\s*(?:and\s+|or\s+)?(?:\([a-z\d]{1,4}\)\s*)?(?<name>\p{L}[^$\u20ac\u00a3\u20b9:;\u2014\u2013]{0,70}?)\s*(?::|\u2014|\u2013|-)\s*$/u;
+// the items are no parts of the total, or not all of them
+const NOT_ALL =
+  /\b(?:includ\w+|among\s+others|principally|e\.g|such\s+as|certain|examples?|largest|top|up\s+to|maximum|cap|remaining|balance(?!\s+sheet)|less|net\s+of|respectively|per\s+(?:year|month|annum|share|unit))\b/i;
+const FAR = 1.7; // times: "$6.8 million" for lines of $10.8 million
+
+function* asFollows(file, files, tally) {
+  for (const b of file.blocks) {
+    if (b.cells || !/\b(?:total|aggregate|overall|combined)\b/i.test(b.text)) continue;
+    const list = LIST.exec(b.text);
+    if (!list) continue;
+    const start = list.index + list[0].length;
+    const all = figuresOf(b).filter((q) => q.kind === 'money');
+    const wholes = all.filter((q) => q.end <= list.index && WHOLE.test(b.text.slice(0, q.start)));
+    if (wholes.length !== 1 || all.filter((q) => q.end <= list.index).length !== 1) continue;
+    const [whole] = wholes;
+    if (known(tally, file, b, whole) || !whole.value) continue;
+    // the items end with a semicolon, and the list with a full stop
+    const items = [];
+    let from = start;
+    for (const m of [...b.text.slice(start).matchAll(/;|\.(?=\s+\p{Lu}|\s*$)|$/gu)]) {
+      const to = start + m.index;
+      const own = all.filter((q) => q.start >= from && q.end <= to);
+      if (own.length !== 1 || !ITEM.test(b.text.slice(from, own[0].start))) break;
+      items.push(own[0]);
+      from = to + 1;
+      if (m[0] !== ';') break;
+    }
+    if (items.length < 2 || items.length > 14 || !oneCurrency([whole, ...items])) continue;
+    // an item that could not be read
+    const rest = /^(?:[^.]|\.(?!\s+\p{Lu}))*/u.exec(b.text.slice(from))[0];
+    if (rest.includes(';') || (b.text[from - 1] === ';' && all.some((q) => q.start >= from && q.start < from + rest.length))) continue;
+    if (NOT_ALL.test(b.text.slice(whole.end, start)) || NOT_ALL.test(b.text.slice(Math.max(0, whole.start - 90), whole.start)))
+      continue;
+    const add = (k) => items.reduce((s, q) => s + q[k], 0);
+    tally.sums++;
+    remember(tally, file, b, whole);
+    const times = add('value') / whole.value;
+    if ((add('lo') <= whole.hi && whole.lo <= add('hi')) || Math.abs(times - 1) < 0.001 || times > FAR || times < 1 / FAR) continue;
+    const names = items.map((_, i) => String.fromCharCode(98 + i));
+    yield sum(file, b, whole, names.join('+'), Object.fromEntries(items.map((q, i) => [names[i], q])), [], 'These are all the parts of the total.');
+  }
+}
+
+return { asFollows };
+});
 $define("src/checks/parts.js", () => {
 // A whole and its parts, in words instead of signs: "$500,000, consisting of $300,000 in cash and $150,000 in shares",
 // "Ann owns 60% and Bob owns 50% of the company".
@@ -7090,7 +8931,7 @@ const { excerpt } = $use("src/excerpt.js");
 const { figuresOf } = $use("src/quantity.js");
 const { bare } = $use("src/currency.js");
 const {
-  brief, plain, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
+  brief, reads, sentences, bySentence, skeleton, calculate, near, apart, oneCurrency, sum, remember
 } = $use("src/checks/passage.js");
 
 const SIGNS = /[+=\u00d7\u00f7*]|\s[xX]\s|\b(?:plus|minus|times|multiplied|divided)\b/;
@@ -7251,7 +9092,7 @@ function* moreThanAll(file, files, tally) {
   for (const b of file.blocks) {
     if (b.cells || figuresOf(b).filter((x) => x.kind === 'percent').length < 2) continue;
     for (const [from, to] of sentences(b.text)) {
-      const short = brief(file) || plain(b.text.slice(from, to));
+      const short = brief(file) || reads(b, from, to);
       const { words: all, figures } = skeleton(b.text.slice(from, to));
       const words = short ? all.replace(/,? (?:so|together|giving|which means)\b[^<]*$/i, '') : all;
       const q = figures.filter((x) => x.kind === 'percent');
@@ -7306,6 +9147,7 @@ $define("src/amounts.js", () => {
 // states one.
 const { figuresOf } = $use("src/quantity.js");
 const { SIGN } = $use("src/currency.js");
+const { once } = $use("src/once.js");
 
 // what an amount of money can be called
 const THING =
@@ -7318,18 +9160,32 @@ const PLAIN = `(?:${SMALL}\\s+){0,3}${THING}`;
 const SUM =
   '(?:(?:an?|the)\\s+(?:(?:aggregate|total|initial|fixed)\\s+)?(?:amount|sum|price|fee|principal\\s+amount)\\s+(?:of|equal\\s+to)\\s+|cash\\s+(?:in\\s+the\\s+amount\\s+)?of\\s+)?';
 const IS = '(?:is|was|shall\\s+be|will\\s+be|equals|shall\\s+equal)';
+// "Fifty-Two Million Dollars ($52,000,000)"
+const SPELLED =
+  '(?:[A-Z][A-Za-z]*(?:[\\s,-]+[A-Za-z]+){0,16}?\\s+(?:and\\s+(?:no|\\d{1,2})/100\\s+)?(?:[Dd]ollars|DOLLARS|[Ee]uros?|[Pp]ounds|[Rr]upees)(?:\\s+and\\s+[A-Za-z-]+(?:\\s+[A-Za-z-]+)?\\s+[Cc]ents)?\\s*\\((?:US)?\\s*)?';
 const BEFORE = [
   // "Purchase Price" means $5,000,000
   new RegExp(
-    `["\\u201c](?<name>${TERM})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|shall\\s+be|is|:)\\s*,?\\s*${SUM}$`,
+    `["\\u201c](?<name>${TERM})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|shall\\s+be|is|:)\\s*,?\\s*${SUM}${SPELLED}$`,
+    'u'
+  ),
+  // "Purchase Price" has the meaning in Section 2.1; initially equal to the Base Price ($5,000,000
+  new RegExp(
+    `^\\W*(?:\\([a-z\\d]{1,4}\\)\\s*)?["\\u201c](?<name>${TERM})["\\u201d][^$.]{0,60}(?:\\.\\d[^$.]{0,40})?\\bequal\\s+to\\s+(?:the\\s+${TERM}\\s*)?\\(?\\s*$`,
     'u'
   ),
   // Purchase Price: $5,000,000
   new RegExp(`(?:^|[|\\n]\\s*|\\.\\s+)[*_\\s\\u2022-]*(?<name>${TERM})[*_\\s]*[:|][*_\\s]*$`, 'u'),
   // The Purchase Price is $5,000,000
-  new RegExp(`(?:^|[.;:]\\s+|\\b[Tt]he\\s+)(?<name>${TERM})\\s+${IS}\\s+${SUM}$`, 'u'),
-  new RegExp(`(?:^|[.;:]\\s+)[Tt]he\\s+(?<name>${PLAIN})\\s+${IS}\\s+${SUM}$`, 'u')
+  new RegExp(
+    `(?:^|[.;:]\\s+|\\b[Tt]he\\s+(?:proposed\\s+|total\\s+|aggregate\\s+)?)(?<name>${TERM})(?:\\s+of\\s+the\\s+${CAPS})?\\s+${IS}\\s+${SUM}${SPELLED}$`,
+    'u'
+  ),
+  new RegExp(`(?:^|[.;:]\\s+)[Tt]he\\s+(?<name>${PLAIN})\\s+${IS}\\s+${SUM}$`, 'u'),
+  // at an initial public offering price of $18.00: three words leave little doubt which price is meant
+  new RegExp(`\\b(?:an?|the)\\s+(?<name>(?:[a-z][a-z-]+\\s+){2,4}${THING})\\s+of\\s+$`, 'u')
 ];
+const LOWER = BEFORE.length - 1;
 // $5,000,000 in cash (the "Purchase Price")
 const AFTER = new RegExp(
   `^(?:\\s+(?!plus|less|per|and|or|minus)[^<>.;:()\\d]{0,50}?)?\\s*\\((?:(?:such\\s+amount|collectively|together|in\\s+the\\s+aggregate),?\\s+)?(?:the\\s+)?["\\u201c](?<name>${TERM})["\\u201d]\\s*\\)`,
@@ -7357,9 +9213,10 @@ function amountsIn(block) {
     if (q.kind !== 'money' || q.rough || q.value <= 0) continue;
     const before = text.slice(Math.max(0, q.start - 160), q.start);
     const after = text.slice(q.end, q.end + 160);
-    if (PART.test(after)) continue;
     const i = BEFORE.findIndex((re) => re.test(before));
-    if (i === 1 && !ENDS.test(after)) continue;
+    // the price of a share is one amount when its name has three words
+    if (PART.test(after) && !(i === LOWER && /^\s*per\s+share\b/i.test(after))) continue;
+    if (i === 2 && !ENDS.test(after)) continue;
     const m = BEFORE[i]?.exec(before) ?? AFTER.exec(after);
     const name = m && nameOf(m.groups.name);
     if (name?.length > 5 && MONEY.test(name)) out.push({ name, q });
@@ -7368,8 +9225,7 @@ function amountsIn(block) {
 }
 
 /** The amounts that a file gives a name, each with the one figure and the first passage that states it. */
-function amounts(file) {
-  if (file.amounts) return file.amounts;
+const amounts = once((file) => {
   const all = new Map();
   for (const b of file.blocks) {
     if (!AMOUNT.test(b.text)) continue;
@@ -7380,8 +9236,8 @@ function amounts(file) {
       else if (was && !(was.q.lo <= q.hi && q.lo <= was.q.hi)) all.set(name, null);
     }
   }
-  return (file.amounts = new Map([...all].filter(([, x]) => x)));
-}
+  return new Map([...all].filter(([, x]) => x));
+});
 
 return { amounts };
 });
@@ -7391,6 +9247,7 @@ $define("src/checks/forms.js", () => {
 //
 // Each form is written for a sentence whose figures are taken out: "<%0> of the price of <$1>, which is <$2>".
 const { evaluate } = $use("src/kernel.js");
+const { WORDS } = $use("src/words.js");
 const { skeleton, near, rounded, apart, oneCurrency, inDigits } = $use("src/checks/passage.js");
 
 const fig = (kinds, name) => `<[${kinds}](?<${name}>\\d+)>`;
@@ -7423,7 +9280,7 @@ const FORMS = {
     (b, c) => `${b} of ${c} is`
   ],
   'share-first': [
-    `${fig('$', 'a')}${SAME}${fig('%', 'b')} of ${SOME}\\(?${fig('$', 'c')}`,
+    `${fig('$', 'a')}(?: per [\\w-]+)?${SAME}${fig('%', 'b')} of ${SOME}\\(?${fig('$', 'c')}`,
     'b*c',
     [],
     'The amount is that share of the figure after it.',
@@ -7548,6 +9405,38 @@ const FORMS = {
     'The percentage is counted on the first amount and is not rounded.',
     (b, c) => `${b} of ${c} is`
   ],
+  // "revenue of $126.4M and a royalty rate of 6.5%, yielding a claimed royalty of $8,216,000"
+  yield: [
+    `${fig('$', 'c')}(?: ?\\([^()]*\\))?,? (?:[^<>.;()]{0,50} )?(?:and|at|by|times|using|applying|with) (?:[^<>.;()]{0,50} )?(?:rate|percentage|royalty|commission|fee|factor)s? of ${fig('%', 'b')},? (?:thereby |thus )?(?:yield(?:ing|s)|result(?:ing|s) in|produc(?:ing|es)|generat(?:ing|es)|giving|arriving at|which (?:yields|equals|gives)) (?:an? |the )?(?:[\\w-]+ ){0,5}?(?:of )?${ROUGHLY}${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The result is the rate of the amount before it.',
+    (b, c) => `${b} of ${c} is`
+  ],
+  // "The 17% differential applied to $47,612,000 yields savings of $8,094,040"
+  'applied-to': [
+    `${fig('%', 'b')} (?:(?:\\([^()]{0,60}\\)|[^<>.;()]){0,160}? )?(?:applied|multiplied) (?:to|by|against) ${SOME}\\(?${fig('$', 'c')}\\)?,? (?:would |will |thereby |thus )?(?:yield(?:s|ing)?|result(?:s|ing)? in|produc(?:es|ing)|generat(?:es|ing)|giv(?:es|ing)|equals?|is|(?:which )?totals) (?:an? |the )?(?:[\\w'-]+ ){0,6}?(?:of )?${ROUGHLY}${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The result is the percentage of the amount it is applied to.',
+    (b, c) => `${b} of ${c} is`
+  ],
+  // "a payment of $747,600, calculated as 620 acres of prime farmland at $1,200 per acre"
+  'worked-out': [
+    `${fig('$', 'a')}\\)?,? \\(?(?:which is |being )?(?:calculated|computed|determined|figured) (?:as|by multiplying) ${ROUGHLY}${fig('#', 'b')} (?<thing>[^<>.;:(),]{0,60}?) ?(?:at|@|times|multiplied by|by) (?:a (?:rate|price) of )?${fig('$', 'c')} ?(?:each|apiece|(?:per |an |a |/ ?)(?<unit>[\\w-]+))`,
+    'b*c',
+    ['b'],
+    'The amount is the price times the number.',
+    (b, c) => `${b} \u00d7 ${c} is`
+  ],
+  // "$57,600, representing twelve weeks of base pay calculated from her annual salary of $249,600"
+  'of-a-year': [
+    `${fig('$', 'a')}\\)?,? \\(?(?:or|being|representing|equal to|equivalent to|equalling|which (?:is|represents|equals)|i\\.e\\.,?|the equivalent of) ${ROUGHLY}(?:<#\\d+> \\(|\\()?${fig('#', 'b')}\\)? (?<time>week|month)s?['\u2019]?(?: of)?(?: [\\w'\u2019-]+){0,12}? (?:annual|yearly) (?:[\\w-]+ ){0,2}?(?:salary|compensation|pay|wages?|fee|rent) (?:of|at|\\() ?${fig('$', 'c')}`,
+    null,
+    ['b'],
+    'A year has 52 weeks or 12 months.',
+    (b, c, formula) => `${b} ${/52/.test(formula) ? 'weeks' : 'months'} of ${c} a year are`
+  ],
   discount: [
     `${fig('$', 'c')},? (?:[\\w-]+ ){0,3}?(?:less|minus|after|reduced by|discounted by|with an?) (?:an? |the )?${fig('%', 'b')}(?: (?:[\\w-]+ ){0,2}?(?:discount|rebate|reduction|deduction|withholding|haircut|holdback|retainage))?${IS}${fig('$', 'a')}`,
     'c*(1-b)',
@@ -7582,6 +9471,7 @@ function formulaOf(name, { per, time, up, sign }, x, y, z, said) {
   // "$50,000 plus 18% GST ($9,000)": a price is not less with its tax, so this is the tax
   if (name === 'tax' && x.value < z.value && new RegExp(`${TAX}[^<]*<[$]`, 'i').test(said)) return 'b*c';
   if (sign) return SIGNS[sign.toLowerCase()] ?? 'b*c';
+  if (name === 'of-a-year') return time.toLowerCase() === 'week' ? 'c*b/52' : 'c*b/12';
   if (per) return RATE[`${YEAR[per.toLowerCase()] ?? per.toLowerCase()} ${time.toLowerCase()}`];
   if (!up) return FORMS[name][1];
   if (y.kind !== z.kind || (x.kind !== 'percent' && x.kind !== y.kind)) return null;
@@ -7603,6 +9493,14 @@ const balanced = (s) => {
  * by a sentence of a real paper; most are quoted. `said` is what was read, `before` and `after` stand around it.
  */
 const UNRELATED = {
+  // "10% of his pro rata share of the Base Purchase Price"
+  'a share of a share': ({ share, said }) =>
+    share && /> of [^<]*\b(?:shares?|portion|part|percentage|half|third|quarter|allocation) of\b/i.test(said),
+  // "$540,000 per year, representing 6.43% of the contract value and $4.50 per unit"
+  'another amount follows': ({ name, said }) => name === 'share-first' && /^<\$\d+> per .*> of [^<]*\band\b/i.test(said),
+  // "90% of the Equity Value ($106,740,000), less the Rollover Amount"
+  'something is taken off or added': ({ after }) =>
+    /^ ?\)?,? ?(?:less|minus|plus|net of|reduced by|increased by|together with)\b/i.test(after),
   // "raised prices by 8% and cut the time from 52 to 38 days"
   'two changes': ({ name, said }) => name === 'rise' && /> [^<]*\b(?:and|while|but|with)\b[^<]*\bfrom\b/i.test(said),
   // "from 30 calendar days to 10 business days"
@@ -7610,13 +9508,18 @@ const UNRELATED = {
     up &&
     /\b(?:business|working|trading|court) days?\b/i.test(said + after.slice(0, 40)) &&
     /\bcalendar days?\b/i.test(said + after.slice(0, 40)),
+  // "from 4 years to 18 months"
+  'two units of time': ({ up, said }) => {
+    const units = [...said.matchAll(/> ?-?(day|week|month|quarter|year)s?\b/gi)].map((m) => m[1].toLowerCase());
+    return up && new Set(units).size > 1;
+  },
   // "760,368 MWh at USD 0.0485/kWh"
   'the price of another unit': ({ unit, thing }) =>
     unit &&
     !new RegExp(`\\b${unit.replace(/s$/i, '')}`, 'i').test(thing),
   'a range, or a working that goes on': ({ before, after }) =>
     /^ ?(?:to|[-\u2013]) ?</.test(after) ||
-    /^ ?(?:\/|\u00f7|x|\u00d7|\*|\+|divided|times|multiplied|plus|less|minus)/i.test(after) ||
+    /^ ?(?:\/|\u00f7|x|\u00d7|\*|\+|\u2212|[-\u2013] ?<|divided|times|multiplied|plus|less|minus)/i.test(after) ||
     /<[^>]+> ?(?:to|or|[-\u2013]) ?$/.test(before),
   // "5,000,000 of 7,500,000 shares at $8.00"
   'the smaller number counts': ({ before }) => /<[^>]+> (?:out )?of (?:the |its |these )?$/.test(before),
@@ -7677,9 +9580,21 @@ const UNRELATED = {
     new Set([x, y, z].map((q) => q.kind)).size > 1
 };
 
+// "fifteen percent (15%) of" and "Fifty-Two Million Dollars ($52,000,000)" say one figure twice
+const TWICE = /\b(?:[a-z]+(?:[- ][a-z]+){0,4} )?per ?cent \((<%\d+>)\)/gi;
+const IN_WORDS = new RegExp(
+  `(?<![\\p{L}\\d-])(?:${WORDS})(?: (?:and )?(?:no|${WORDS})(?:/100)?)? (?:US |U\\.S\\. |United States )?(?:Dollars|Euros?|Pounds(?: Sterling)?|Rupees)(?: and (?:${WORDS}) Cents)? \\((?:US)?(<\\$\\d+>)\\)`,
+  'giu'
+);
 // A choice, a limit or a change: the figures of such a sentence need not depend on each other.
 const LOOSE =
   /\b(?:greater|lesser|higher|lower|larger|smaller|whichever|excess|exceed\w*|above|below|beyond|difference|between|remaining|balance|minimum|maximum|up to|at least|at most|not less|no less|not more|no more|more than|less than|over|under|compound\w*|cagr|average|annualized|annual(?= (?:decline|decrease|increase|growth|rise))|respectively|incremental|net of|after deduct\w*|ranging|ranges?|rounded|converted)\b/i;
+// "equal to 1.5% of the Enterprise Value ($5,211,000)" sets the percentage. "$425,000 represents 0.23%" describes it.
+const EXACT = /^<%\d+> of (?:the |its |such |our )?[^<>]*<\$\d+> ?\( ?<\$\d+>$/;
+// "shall not exceed 15% of the Price ($2,601,937.50)": a limit, but the bracket still says how much the share is
+const LIMIT =
+  /\b(?:(?:not |never |event )(?:to )?exceed|up to|maximum|minimum|at least|at most|not less|no less|not more|no more|more than|less than|greater|lesser|higher|lower|larger|smaller|whichever)\b/gi;
+const IN_BRACKETS = /> ?\( ?<\$\d+>$/;
 const TIMELY =
   /\b(?:daily|weekly|monthly|quarterly|semi-?annual|annual|yearly)|\bper (?:day|week|month|quarter|year|annum)\b|\/ ?(?:mo|yr)\b/i;
 const YEARLY =
@@ -7707,7 +9622,8 @@ function judge(r) {
   // its premise.
   const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
-  const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);
+  const set = y?.kind === 'percent' && whole.includes('b') && !x.rough && !z.rough && EXACT.test(said);
+  const fits = (q) => within(range, q) || (y?.kind === 'percent' && !set ? near : rounded)(value, q.value);
   const others = figures.filter((q) => ![x, y, z].includes(q));
   const ok =
     fits(x) ||
@@ -7716,6 +9632,8 @@ function judge(r) {
       /[-+]b/.test(formula) &&
       within(evaluate('b*c', parts), x)
     ) ||
+    // "15% on $14.5M = $16,675,000" states the amount with the percentage on top of it
+    (share && y?.kind === 'percent' && / on /.test(said) && rounded(z.value * (1 + y.value), x.value)) ||
     // the share may belong to another figure of the sentence
     others.some((q) => q.kind === x.kind && fits(q)) ||
     // another figure belongs in the working: "from $47 to $62 and then $71", "150 of Tier 2 at $310"
@@ -7725,16 +9643,24 @@ function judge(r) {
         (q) => q.kind === y.kind && [{ b: y, c: q }, { b: q, c: z }].some((v) => within(evaluate(formula, v), x))
       )
     ) ||
-    (formula === 'b*c' && others.some((q) => q.kind === y.kind && near(q.value * z.value, x.value))) ||
+    (
+      formula === 'b*c' &&
+      others.some((q) => q.kind === y.kind && (name === 'applied-to' ? rounded : near)(q.value * z.value, x.value))
+    ) ||
     // "a monthly $13,541.67, or 50% of the annual salary of $325,000"
     (
       share &&
       TIMELY.test(words) &&
       [12, 4, 52, 2, 26, 24, 365, 360].some((k) => near(value, k * x.value) || near(k * value, x.value))
     );
+  // "the differential between 37% and 20% applied to": what stands before the word says where the percentage is from
+  const from = name === 'applied-to' ? at + said.search(/(?:applied|multiplied) (?:to|by|against)/i) : Math.max(0, at - 60);
+  const around = words.slice(from, at + said.length + 40);
   const loose =
-    LOOSE.test(words.slice(Math.max(0, at - 60), at + said.length + 40)) ||
+    LOOSE.test(name === 'share' && IN_BRACKETS.test(said) ? around.replace(LIMIT, '') : around) ||
     (up && YEARLY.test(said + after.slice(0, 40))) ||
+    // "capitalizing the income of $1,406,000 at a rate of 5.0% yields $28,120,000" divides
+    (name === 'yield' && Math.abs(value / x.value - 1) > 0.35) ||
     // "12 x $250 $10,000": nothing says that the last figure is the amount of the others
     (
       ((name === 'line' && !/[:=]/.test(said)) || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) &&
@@ -7749,8 +9675,9 @@ function judge(r) {
  * two million and not any amount that rounds to it.
  */
 function relations(text, face = false) {
-  const { words, figures } = skeleton(text);
+  const { words: all, figures } = skeleton(text);
   if (figures.length < 2) return [];
+  const words = all.replace(TWICE, '$1').replace(IN_WORDS, '$1');
   const out = [];
   for (const [name, [, , whole, premise, title]] of Object.entries(FORMS))
     for (const m of words.matchAll(PATTERN[name])) {
@@ -7794,7 +9721,7 @@ $define("src/checks/relations.js", () => {
 const { figuresOf, show } = $use("src/quantity.js");
 const { excerpt } = $use("src/excerpt.js");
 const { amounts } = $use("src/amounts.js");
-const { brief, plain, sentences, bySentence, near, apart, sum, remember } = $use("src/checks/passage.js");
+const { brief, reads, sentences, bySentence, near, apart, sum, remember } = $use("src/checks/passage.js");
 const { relations } = $use("src/checks/forms.js");
 
 const WORKED = /\d\s?(?:[+*\u00d7\u00f7\u2212x-]|plus|minus|times|divided\s+by)\s?\d/i;
@@ -7809,7 +9736,7 @@ function* relatedFigures(file, files, tally) {
       const s = b.text.slice(from, to);
       // small numbers without a unit are not among them: "2 + 2 is 5", "from 5 to 7, an increase of 50%"
       if (n < 2 && !(n && /\bfrom\s/i.test(s)) && !WORKED.test(s)) continue;
-      for (const r of relations(s, short || plain(s))) {
+      for (const r of relations(s, short || reads(b, from, to))) {
         const at = (q) => ({ ...q, start: q.start + from, end: q.end + from });
         if (r.ok) {
           remember(tally, file, b, at(r.stated));
@@ -7887,10 +9814,16 @@ function* sharesOfNamed(file, files, tally) {
           yield {
             rule: 'formula',
             weight: 80,
-            loose: all.some((v) => near(v, amount)),
+            loose: all.some((v) => v !== x.q.value && near(v, amount)),
             title: `${r.parts.b ? `${r.parts.b.raw.trim()} of` : 'Half of'} the ${x.name} (${raw}) is ${show(r.value, 'money', r.stated.raw)}, not ${r.stated.raw.trim()}`,
             exhibits: [passage, excerpt(file, x.block, x.q.start, x.q.end, 90)],
-            proof: { stated: 'a', formula: r.formula, figures: { ...figures, c: { exhibit: 1, raw } }, whole: r.whole },
+            proof: {
+              stated: 'a',
+              formula: r.formula,
+              figures: { ...figures, c: { exhibit: 1, raw } },
+              whole: r.whole,
+              ...(r.strict && { rate: true })
+            },
             premise: `The ${x.name} is the one in the second passage.`,
             ask: `Which is wrong, the share or the ${x.name}?`
           };
@@ -8104,7 +10037,9 @@ const TOTAL_AFTER = new RegExp(
 );
 // "extendable to 120 days total", "an overall score of 8"
 const NO_TOTAL =
-  /\b(?:exten[ds]\w*|increas\w*|rais\w*|reduc\w*|expand\w*)\s+to\s*$|(?:score|rating|rank|grade|index)\s+(?:of|is|was)\s*$/i;
+  /\b(?:exten[ds]\w*|increas\w*|rais\w*|reduc\w*|expand\w*)\s+to\s*$|(?:score|rating|rank|grade|index)\s+(?:of|is|was)\s*$|\b(?:total|aggregate|combined|overall)\s+(?:limits?|cap|retention|deductible|coverage)\b[^.;]*$/i;
+// "with $23,166,000 total hard costs remaining"
+const LEFT_OVER = /^\s*(?:in\s+)?total\s+(?:[\w-]+\s+){0,4}?(?:remain\w*|left|unallocated|outstanding)\b/i;
 // "Revenue of $110 million, EBITDA of $22 million, and Total Debt of $137 million"
 const ONE_MORE =
   /^,?\s+and\s+(?:an?\s+|the\s+|its\s+)?(?:total|aggregate|combined|overall)\s+(?:[\p{L}-]+\s+){1,3}(?:of|at)\s*$/iu;
@@ -8332,7 +10267,7 @@ function cues(t, before, sentence, after, time) {
     // "shares outstanding of 12,500,000": the words before say what it counts
     named: /(?:\b(?:of|is|was|are|were|be)|[:=])\s*$/i.test(before),
     // "Total: $14,250,000 + $7,125,000 = $21,375,000" gives the total last
-    total: !OPERATOR.test(after) && !NO_TOTAL.test(before) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
+    total: !OPERATOR.test(after) && !NO_TOTAL.test(before) && !LEFT_OVER.test(after) && (TOTAL.test(sentence) || TOTAL_AFTER.test(after)),
     equals: EQUALS.test(before),
     so: TAKES.test(sentence),
     has: HAS.test(sentence),
@@ -8591,15 +10526,16 @@ $define("src/checks/plain.js", () => {
 // The parts and the shares of a whole in plain sentences: "The board has seven members: three from A, two from B and
 // one independent." Small numbers count here, too, because such a sentence explains itself.
 const { measured, near } = $use("src/units.js");
-const { ENDS, LONGEST, brief, plain, paragraphs, cut, calculate, apart, oneCurrency, sum, known } = $use("src/checks/passage.js");
+const { ENDS, LONGEST, brief, reads, paragraphs, cut, calculate, apart, oneCurrency, sum, known } = $use("src/checks/passage.js");
 const { overWhole, noParts, goesOn } = $use("src/checks/parts.js");
 
 // words that leave room for another figure
 const UNSURE =
-  /\b(?:e\.g|for\s+(?:example|instance)|such\s+as|about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b|\bplus\s+(?:(?:an?|any|the|some|all)\s+)?(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|another)\b)[a-z]/i;
+  /\b(?:enterprise\s+value|e\.g|for\s+(?:example|instance)|such\s+as|about|approximately|roughly|around|nearly|almost|over|under|more\s+than|less\s+than|at\s+least|at\s+most|up\s+to|between|average|estimated?|maximum|minimum|or\s+more|capped?|except|excluding|unless|if|either|whichever|respectively|compound\w*|adjusted|net|gross|including|includes?|some|other|others|another|several|also|greater|lesser|higher|lower|larger|smaller|exceed\w*|excess|primarily|mainly|largely|principally|mostly|chiefly|partly|notably|not)\b|\bplus\s+(?:(?:an?|any|the|some|all)\s+)?(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|another)\b)[a-z]/i;
 
 // a colon may stand before the list
-const readable = (file, text) => text.length <= LONGEST && (brief(file) || plain(text.replace(/:(?=\s)/, '')));
+const readable = (file, b, from, to) =>
+  to - from <= LONGEST && (brief(file) || reads(b, from, to, (s) => s.replace(/:(?=\s)/, '')));
 // what one of the two checks below has to find in a paragraph
 const WORTH =
   /\b(?:consist|compris|compos|made\s+up|divided|split|broken\s+down|namely)|:\s[^.:]*\b(?:and|plus|&)\s|(?:%|per\s?cent)[^]*?(?:%|per\s?cent)/i;
@@ -8609,7 +10545,7 @@ function short(file) {
   if (!read.has(file)) {
     const worth = paragraphs(file).filter((b) => brief(file) || WORTH.test(b.text));
     const all = worth.map((b) => {
-      const own = cut(b.text, ENDS).filter(([from, to]) => readable(file, b.text.slice(from, to)));
+      const own = cut(b.text, ENDS).filter(([from, to]) => readable(file, b, from, to));
       const figures = own.length ? measured(b.text) : [];
       const inside = ([from, to]) => figures.filter((q) => q.start >= from && q.end <= to);
       return { b, sentences: own.map((s) => [...s, inside(s)]) };
@@ -8731,7 +10667,7 @@ const { readQuantity, show } = $use("src/quantity.js");
 const { flat } = $use("src/currency.js");
 const { alike, measured, working, reached, near, clock } = $use("src/units.js");
 const {
-  ENDS, LONGEST, brief, plain, typed, paragraphs, runs, cut, calculate, apart, oneCurrency, sum, known, remember
+  ENDS, LONGEST, brief, reads, typed, paragraphs, runs, cut, calculate, apart, oneCurrency, sum, known, remember
 } = $use("src/checks/passage.js");
 const { UNSURE } = $use("src/checks/plain.js");
 
@@ -8767,11 +10703,11 @@ function* texts(file) {
   for (const blocks of together ? [lines] : lines.map((b) => [b])) {
     const whole = blocks.map((block) => ({ block, from: 0, to: block.text.length }));
     const text = blocks.map((b) => b.text).join('\n');
-    const own = blocks.flatMap((block) => [...runs(block.text, 2)].map(([from, to]) => [{ block, from, to }]));
-    const fits = (t) => t.length <= LONGEST && (short ? typed(unsourced(t)) : plain(t));
-    const all = [...(fits(text) ? [whole] : []), ...own];
+    const own = blocks.flatMap((block) => [...runs(block, 2)].map(([from, to]) => [{ block, from, to }]));
+    const fits = (t, b) => t.length <= LONGEST && (short ? typed(unsourced(t)) : reads(b ?? { text: t }));
+    const all = [...(fits(text, blocks.length === 1 && blocks[0]) ? [whole] : []), ...own];
     // the hours of a shift stand in one line
-    const single = [...whole.filter((x) => fits(x.block.text)).map((x) => [x]), ...own];
+    const single = [...whole.filter((x) => fits(x.block.text, x.block)).map((x) => [x]), ...own];
     if (single.length) yield { blocks, all, single };
   }
 }
@@ -9266,7 +11202,7 @@ const { deadlines, daysApart } = $use("src/deadline.js");
 const { events, oneDate, countedFrom } = $use("src/events.js");
 const { excerpt } = $use("src/excerpt.js");
 const { terms } = $use("src/checks/dates.js");
-const { LONGEST, brief, plain, paragraphs, runs, known, remember } = $use("src/checks/passage.js");
+const { LONGEST, brief, reads, paragraphs, runs, known, remember } = $use("src/checks/passage.js");
 
 /** Deadlines that a sentence works out itself, counted again. */
 function* countedDays(file, files, tally) {
@@ -9286,17 +11222,18 @@ function* countedDays(file, files, tally) {
 function* plainDays(file, files, tally) {
   const short = brief(file);
   for (const b of paragraphs(file))
-    for (const e of spans(b.text, short)) {
+    for (const e of spans(b, short)) {
       if (known(tally, file, b, e.to) || known(tally, file, b, e.from) || isTerm(b, e)) continue;
       if (e.ok && !e.holiday) tally.dates++;
       else yield counted(file, b, e);
     }
 }
 /** The periods with their two days in a paragraph. A short text is read as a whole, too. */
-function* spans(t, short) {
+function* spans(b, short) {
+  const t = b.text;
   if (!/(?:day|week|month|year)/i.test(t)) return;
-  const own = [...runs(t, 1)];
-  if (t.length <= LONGEST && (short || (!own.length && plain(t)))) own.unshift([0, t.length]);
+  const own = [...runs(b, 1)];
+  if (t.length <= LONGEST && (short || (!own.length && reads(b)))) own.unshift([0, t.length]);
   const seen = new Set();
   for (const [from, to] of own)
     for (const e of daysApart(t.slice(from, to), `${t.slice(0, from)}\n${t.slice(to)}`)) {
@@ -10046,8 +11983,13 @@ const { quantities, figuresOf } = $use("src/quantity.js");
 const { wordsAgainstDigits, sharesInWords, impossibleRanges } = $use("src/checks/figures.js");
 const { digitsInWords } = $use("src/checks/in-words.js");
 const { tableArithmetic } = $use("src/checks/tables.js");
+const { balanced } = $use("src/checks/balance.js");
 const { listArithmetic } = $use("src/checks/lists.js");
 const { writtenOut, sentenceArithmetic } = $use("src/checks/prose.js");
+const { pricedPieces, valuedShares } = $use("src/checks/each.js");
+const { withCells } = $use("src/checks/passage.js");
+const { splitAmounts, totalOfItems } = $use("src/checks/split.js");
+const { asFollows } = $use("src/checks/as-follows.js");
 const { wholeAndParts, moreThanAll } = $use("src/checks/parts.js");
 const { relatedFigures, sharesOfNamed } = $use("src/checks/relations.js");
 const { twoFigures } = $use("src/checks/twice.js");
@@ -10065,8 +12007,14 @@ const CHECKS = {
   sharesInWords,
   impossibleRanges,
   tableArithmetic,
+  balanced,
   writtenOut,
   sentenceArithmetic,
+  pricedPieces,
+  valuedShares,
+  splitAmounts,
+  totalOfItems,
+  asFollows,
   wholeAndParts,
   moreThanAll,
   relatedFigures,
@@ -10087,6 +12035,13 @@ const CHECKS = {
   doubleDefinitions,
   leftovers
 };
+/** The checks that read sentences. They read those in the cells of a table as well. */
+const SENTENCES = new Set([
+  sentenceArithmetic, pricedPieces, valuedShares, splitAmounts, asFollows, wholeAndParts, moreThanAll, relatedFigures, plainResults, plainParts,
+  plainShares, plainDays
+]);
+const checked = (file, files, tally, checks = Object.values(CHECKS)) =>
+  checks.flatMap((check) => [...check(SENTENCES.has(check) ? withCells(file) : file, files, tally)]);
 const RANK = { proved: 0, if: 1, argued: 2 };
 /** Doubts about the state of the papers rather than what they say. Reports list them apart. */
 const housekeeping = (d) =>
@@ -10114,7 +12069,7 @@ function examine(files, { draft } = {}) {
   for (const f of files) {
     tally.passages += f.blocks.length;
     for (const b of f.blocks) tally.figures += figuresOf(b).length;
-    for (const check of Object.values(CHECKS)) raw.push(...check(f, files, tally));
+    raw.push(...checked(f, files, tally));
   }
   raw.push(...legalForms(files), ...spellings(files));
   const found = settle(raw, files);
@@ -10131,11 +12086,8 @@ function examine(files, { draft } = {}) {
     const count = (d) => d.proof?.working?.replace(/(\d)\.0+(?!\d)/g, '$1');
     const told = new Set(found.doubts.map(count).filter(Boolean));
     // A memo may mention exhibits and sections of other papers, and may leave blanks to be filled in.
-    const own = Object
-      .values(CHECKS)
-      .filter((c) => ![leftovers, deadReferences, missingAttachments].includes(c))
-      .flatMap((check) => [...check(draft, files, tally)])
-      .filter((d) => !copied(d) && !told.has(count(d)));
+    const fit = Object.values(CHECKS).filter((c) => ![leftovers, deadReferences, missingAttachments].includes(c));
+    const own = checked(draft, files, tally, fit).filter((d) => !copied(d) && !told.has(count(d)));
     found.draft = settle([...alteredQuotes(draft, files, tally), ...own], [...files, draft]).doubts;
   }
   delete tally.known;
@@ -10146,6 +12098,7 @@ const SIDES = {
   'words-digits': { w: 0, d: 1 },
   'same-quantity': { a: 0, b: 1 },
   'empty-range': { min: 0, max: 1 },
+  'broken-limit': { limit: 0, value: 1 },
   'date-shift': { period: 0, to: 1 },
   'day-count': { n: 1 },
   weekday: { date: 1 }
@@ -10469,6 +12422,7 @@ function sides(d) {
   if (d.rule === 'same-quantity') return { stated: [readQuantity(f.a.raw), readQuantity(f.b.raw)] };
   if (d.rule === 'weekday') return { stated: [readQuantity(f.date.raw)], word: d.proof.weekday };
   if (d.rule === 'no-such-date') return { text: d.proof.date };
+  if (d.rule === 'broken-limit') return { stated: [readQuantity(f.value.raw)], right: readQuantity(f.limit.raw) };
   if (d.rule === 'over-whole') {
     const shares = Object.values(f).map((x) => readQuantity(x.raw));
     return { stated: shares, right: read(shown.slice(shown.lastIndexOf(' = ') + 3)) };
@@ -14772,6 +16726,7 @@ const KINDS = {
   weekday: 'Dates',
   'no-such-date': 'Dates',
   'empty-range': 'Impossible range',
+  'broken-limit': 'Limits',
   absent: 'Missing',
   'no-such-part': 'Broken reference',
   'defined-twice': 'Two definitions',

@@ -3,6 +3,7 @@
 //
 // Each form is written for a sentence whose figures are taken out: "<%0> of the price of <$1>, which is <$2>".
 import { evaluate } from '../kernel.js';
+import { WORDS } from '../words.js';
 import { skeleton, near, rounded, apart, oneCurrency, inDigits } from './passage.js';
 
 const fig = (kinds, name) => `<[${kinds}](?<${name}>\\d+)>`;
@@ -35,7 +36,7 @@ const FORMS = {
     (b, c) => `${b} of ${c} is`
   ],
   'share-first': [
-    `${fig('$', 'a')}${SAME}${fig('%', 'b')} of ${SOME}\\(?${fig('$', 'c')}`,
+    `${fig('$', 'a')}(?: per [\\w-]+)?${SAME}${fig('%', 'b')} of ${SOME}\\(?${fig('$', 'c')}`,
     'b*c',
     [],
     'The amount is that share of the figure after it.',
@@ -160,6 +161,38 @@ const FORMS = {
     'The percentage is counted on the first amount and is not rounded.',
     (b, c) => `${b} of ${c} is`
   ],
+  // "revenue of $126.4M and a royalty rate of 6.5%, yielding a claimed royalty of $8,216,000"
+  yield: [
+    `${fig('$', 'c')}(?: ?\\([^()]*\\))?,? (?:[^<>.;()]{0,50} )?(?:and|at|by|times|using|applying|with) (?:[^<>.;()]{0,50} )?(?:rate|percentage|royalty|commission|fee|factor)s? of ${fig('%', 'b')},? (?:thereby |thus )?(?:yield(?:ing|s)|result(?:ing|s) in|produc(?:ing|es)|generat(?:ing|es)|giving|arriving at|which (?:yields|equals|gives)) (?:an? |the )?(?:[\\w-]+ ){0,5}?(?:of )?${ROUGHLY}${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The result is the rate of the amount before it.',
+    (b, c) => `${b} of ${c} is`
+  ],
+  // "The 17% differential applied to $47,612,000 yields savings of $8,094,040"
+  'applied-to': [
+    `${fig('%', 'b')} (?:(?:\\([^()]{0,60}\\)|[^<>.;()]){0,160}? )?(?:applied|multiplied) (?:to|by|against) ${SOME}\\(?${fig('$', 'c')}\\)?,? (?:would |will |thereby |thus )?(?:yield(?:s|ing)?|result(?:s|ing)? in|produc(?:es|ing)|generat(?:es|ing)|giv(?:es|ing)|equals?|is|(?:which )?totals) (?:an? |the )?(?:[\\w'-]+ ){0,6}?(?:of )?${ROUGHLY}${fig('$', 'a')}`,
+    'b*c',
+    ['b'],
+    'The result is the percentage of the amount it is applied to.',
+    (b, c) => `${b} of ${c} is`
+  ],
+  // "a payment of $747,600, calculated as 620 acres of prime farmland at $1,200 per acre"
+  'worked-out': [
+    `${fig('$', 'a')}\\)?,? \\(?(?:which is |being )?(?:calculated|computed|determined|figured) (?:as|by multiplying) ${ROUGHLY}${fig('#', 'b')} (?<thing>[^<>.;:(),]{0,60}?) ?(?:at|@|times|multiplied by|by) (?:a (?:rate|price) of )?${fig('$', 'c')} ?(?:each|apiece|(?:per |an |a |/ ?)(?<unit>[\\w-]+))`,
+    'b*c',
+    ['b'],
+    'The amount is the price times the number.',
+    (b, c) => `${b} \u00d7 ${c} is`
+  ],
+  // "$57,600, representing twelve weeks of base pay calculated from her annual salary of $249,600"
+  'of-a-year': [
+    `${fig('$', 'a')}\\)?,? \\(?(?:or|being|representing|equal to|equivalent to|equalling|which (?:is|represents|equals)|i\\.e\\.,?|the equivalent of) ${ROUGHLY}(?:<#\\d+> \\(|\\()?${fig('#', 'b')}\\)? (?<time>week|month)s?['\u2019]?(?: of)?(?: [\\w'\u2019-]+){0,12}? (?:annual|yearly) (?:[\\w-]+ ){0,2}?(?:salary|compensation|pay|wages?|fee|rent) (?:of|at|\\() ?${fig('$', 'c')}`,
+    null,
+    ['b'],
+    'A year has 52 weeks or 12 months.',
+    (b, c, formula) => `${b} ${/52/.test(formula) ? 'weeks' : 'months'} of ${c} a year are`
+  ],
   discount: [
     `${fig('$', 'c')},? (?:[\\w-]+ ){0,3}?(?:less|minus|after|reduced by|discounted by|with an?) (?:an? |the )?${fig('%', 'b')}(?: (?:[\\w-]+ ){0,2}?(?:discount|rebate|reduction|deduction|withholding|haircut|holdback|retainage))?${IS}${fig('$', 'a')}`,
     'c*(1-b)',
@@ -194,6 +227,7 @@ function formulaOf(name, { per, time, up, sign }, x, y, z, said) {
   // "$50,000 plus 18% GST ($9,000)": a price is not less with its tax, so this is the tax
   if (name === 'tax' && x.value < z.value && new RegExp(`${TAX}[^<]*<[$]`, 'i').test(said)) return 'b*c';
   if (sign) return SIGNS[sign.toLowerCase()] ?? 'b*c';
+  if (name === 'of-a-year') return time.toLowerCase() === 'week' ? 'c*b/52' : 'c*b/12';
   if (per) return RATE[`${YEAR[per.toLowerCase()] ?? per.toLowerCase()} ${time.toLowerCase()}`];
   if (!up) return FORMS[name][1];
   if (y.kind !== z.kind || (x.kind !== 'percent' && x.kind !== y.kind)) return null;
@@ -215,6 +249,14 @@ const balanced = (s) => {
  * by a sentence of a real paper; most are quoted. `said` is what was read, `before` and `after` stand around it.
  */
 const UNRELATED = {
+  // "10% of his pro rata share of the Base Purchase Price"
+  'a share of a share': ({ share, said }) =>
+    share && /> of [^<]*\b(?:shares?|portion|part|percentage|half|third|quarter|allocation) of\b/i.test(said),
+  // "$540,000 per year, representing 6.43% of the contract value and $4.50 per unit"
+  'another amount follows': ({ name, said }) => name === 'share-first' && /^<\$\d+> per .*> of [^<]*\band\b/i.test(said),
+  // "90% of the Equity Value ($106,740,000), less the Rollover Amount"
+  'something is taken off or added': ({ after }) =>
+    /^ ?\)?,? ?(?:less|minus|plus|net of|reduced by|increased by|together with)\b/i.test(after),
   // "raised prices by 8% and cut the time from 52 to 38 days"
   'two changes': ({ name, said }) => name === 'rise' && /> [^<]*\b(?:and|while|but|with)\b[^<]*\bfrom\b/i.test(said),
   // "from 30 calendar days to 10 business days"
@@ -222,13 +264,18 @@ const UNRELATED = {
     up &&
     /\b(?:business|working|trading|court) days?\b/i.test(said + after.slice(0, 40)) &&
     /\bcalendar days?\b/i.test(said + after.slice(0, 40)),
+  // "from 4 years to 18 months"
+  'two units of time': ({ up, said }) => {
+    const units = [...said.matchAll(/> ?-?(day|week|month|quarter|year)s?\b/gi)].map((m) => m[1].toLowerCase());
+    return up && new Set(units).size > 1;
+  },
   // "760,368 MWh at USD 0.0485/kWh"
   'the price of another unit': ({ unit, thing }) =>
     unit &&
     !new RegExp(`\\b${unit.replace(/s$/i, '')}`, 'i').test(thing),
   'a range, or a working that goes on': ({ before, after }) =>
     /^ ?(?:to|[-\u2013]) ?</.test(after) ||
-    /^ ?(?:\/|\u00f7|x|\u00d7|\*|\+|divided|times|multiplied|plus|less|minus)/i.test(after) ||
+    /^ ?(?:\/|\u00f7|x|\u00d7|\*|\+|\u2212|[-\u2013] ?<|divided|times|multiplied|plus|less|minus)/i.test(after) ||
     /<[^>]+> ?(?:to|or|[-\u2013]) ?$/.test(before),
   // "5,000,000 of 7,500,000 shares at $8.00"
   'the smaller number counts': ({ before }) => /<[^>]+> (?:out )?of (?:the |its |these )?$/.test(before),
@@ -289,9 +336,21 @@ const UNRELATED = {
     new Set([x, y, z].map((q) => q.kind)).size > 1
 };
 
+// "fifteen percent (15%) of" and "Fifty-Two Million Dollars ($52,000,000)" say one figure twice
+const TWICE = /\b(?:[a-z]+(?:[- ][a-z]+){0,4} )?per ?cent \((<%\d+>)\)/gi;
+const IN_WORDS = new RegExp(
+  `(?<![\\p{L}\\d-])(?:${WORDS})(?: (?:and )?(?:no|${WORDS})(?:/100)?)? (?:US |U\\.S\\. |United States )?(?:Dollars|Euros?|Pounds(?: Sterling)?|Rupees)(?: and (?:${WORDS}) Cents)? \\((?:US)?(<\\$\\d+>)\\)`,
+  'giu'
+);
 // A choice, a limit or a change: the figures of such a sentence need not depend on each other.
 const LOOSE =
   /\b(?:greater|lesser|higher|lower|larger|smaller|whichever|excess|exceed\w*|above|below|beyond|difference|between|remaining|balance|minimum|maximum|up to|at least|at most|not less|no less|not more|no more|more than|less than|over|under|compound\w*|cagr|average|annualized|annual(?= (?:decline|decrease|increase|growth|rise))|respectively|incremental|net of|after deduct\w*|ranging|ranges?|rounded|converted)\b/i;
+// "equal to 1.5% of the Enterprise Value ($5,211,000)" sets the percentage. "$425,000 represents 0.23%" describes it.
+const EXACT = /^<%\d+> of (?:the |its |such |our )?[^<>]*<\$\d+> ?\( ?<\$\d+>$/;
+// "shall not exceed 15% of the Price ($2,601,937.50)": a limit, but the bracket still says how much the share is
+const LIMIT =
+  /\b(?:(?:not |never |event )(?:to )?exceed|up to|maximum|minimum|at least|at most|not less|no less|not more|no more|more than|less than|greater|lesser|higher|lower|larger|smaller|whichever)\b/gi;
+const IN_BRACKETS = /> ?\( ?<\$\d+>$/;
 const TIMELY =
   /\b(?:daily|weekly|monthly|quarterly|semi-?annual|annual|yearly)|\bper (?:day|week|month|quarter|year|annum)\b|\/ ?(?:mo|yr)\b/i;
 const YEARLY =
@@ -319,7 +378,8 @@ function judge(r) {
   // its premise.
   const strict = whole.includes('b') && y?.kind === 'percent' && within(evaluate(formula, parts), x);
   // a percentage is a rounded figure
-  const fits = (q) => within(range, q) || (y?.kind === 'percent' ? near : rounded)(value, q.value);
+  const set = y?.kind === 'percent' && whole.includes('b') && !x.rough && !z.rough && EXACT.test(said);
+  const fits = (q) => within(range, q) || (y?.kind === 'percent' && !set ? near : rounded)(value, q.value);
   const others = figures.filter((q) => ![x, y, z].includes(q));
   const ok =
     fits(x) ||
@@ -328,6 +388,8 @@ function judge(r) {
       /[-+]b/.test(formula) &&
       within(evaluate('b*c', parts), x)
     ) ||
+    // "15% on $14.5M = $16,675,000" states the amount with the percentage on top of it
+    (share && y?.kind === 'percent' && / on /.test(said) && rounded(z.value * (1 + y.value), x.value)) ||
     // the share may belong to another figure of the sentence
     others.some((q) => q.kind === x.kind && fits(q)) ||
     // another figure belongs in the working: "from $47 to $62 and then $71", "150 of Tier 2 at $310"
@@ -337,16 +399,24 @@ function judge(r) {
         (q) => q.kind === y.kind && [{ b: y, c: q }, { b: q, c: z }].some((v) => within(evaluate(formula, v), x))
       )
     ) ||
-    (formula === 'b*c' && others.some((q) => q.kind === y.kind && near(q.value * z.value, x.value))) ||
+    (
+      formula === 'b*c' &&
+      others.some((q) => q.kind === y.kind && (name === 'applied-to' ? rounded : near)(q.value * z.value, x.value))
+    ) ||
     // "a monthly $13,541.67, or 50% of the annual salary of $325,000"
     (
       share &&
       TIMELY.test(words) &&
       [12, 4, 52, 2, 26, 24, 365, 360].some((k) => near(value, k * x.value) || near(k * value, x.value))
     );
+  // "the differential between 37% and 20% applied to": what stands before the word says where the percentage is from
+  const from = name === 'applied-to' ? at + said.search(/(?:applied|multiplied) (?:to|by|against)/i) : Math.max(0, at - 60);
+  const around = words.slice(from, at + said.length + 40);
   const loose =
-    LOOSE.test(words.slice(Math.max(0, at - 60), at + said.length + 40)) ||
+    LOOSE.test(name === 'share' && IN_BRACKETS.test(said) ? around.replace(LIMIT, '') : around) ||
     (up && YEARLY.test(said + after.slice(0, 40))) ||
+    // "capitalizing the income of $1,406,000 at a rate of 5.0% yields $28,120,000" divides
+    (name === 'yield' && Math.abs(value / x.value - 1) > 0.35) ||
     // "12 x $250 $10,000": nothing says that the last figure is the amount of the others
     (
       ((name === 'line' && !/[:=]/.test(said)) || (share && !EQUALS.test(said.slice(said.indexOf('>'))))) &&
@@ -361,8 +431,9 @@ function judge(r) {
  * two million and not any amount that rounds to it.
  */
 export function relations(text, face = false) {
-  const { words, figures } = skeleton(text);
+  const { words: all, figures } = skeleton(text);
   if (figures.length < 2) return [];
+  const words = all.replace(TWICE, '$1').replace(IN_WORDS, '$1');
   const out = [];
   for (const [name, [, , whole, premise, title]] of Object.entries(FORMS))
     for (const m of words.matchAll(PATTERN[name])) {

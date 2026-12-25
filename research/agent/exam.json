@@ -1,0 +1,1382 @@
+{
+ "note": "Errors that the answer keys of Harvey LAB ask for and that a calculator proves in one place. \"wrong\" is a pattern for the wrong figure in the title of a doubt. Rules: ../PROTOCOL.md",
+ "exams": [
+  {
+   "name": "exam 1",
+   "sealed": "frozen-v5",
+   "errors": [
+    {
+     "task": "arbitration-international-dispute-resolution/identify-deficiencies-and-vulnerabilities-in-counterpartys-statement-of-claim",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "29\\.8|29,800,000",
+     "why": "three vessels: 7,980,000 + 6,737,500 + 9,020,000 = 23,737,500, the sentence below the table says USD 29.8 million",
+     "papers": [
+      "damages-expert-report.docx",
+      "disclosure-letter-summary.docx",
+      "exhibit-c9-colton-email.eml",
+      "procedural-order-no1.docx",
+      "spa-extracts.docx",
+      "statement-of-claim.docx"
+     ]
+    },
+    {
+     "task": "bankruptcy-restructuring/identify-issues-in-counterpartys-proposed-asset-purchase-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "3,400,000",
+     "why": "5.0% of the Cash Consideration ($52,000,000) is $2,600,000, not $3,400,000",
+     "papers": [
+      "credit-agreement-excerpts.docx",
+      "dip-order.docx",
+      "environmental-assessment-summary.docx",
+      "hargrove-contract-summary.docx",
+      "marketing-process-summary.docx",
+      "proposed-apa.docx",
+      "sale-motion.docx",
+      "whitmore-key-concerns.eml"
+     ]
+    },
+    {
+     "task": "capital-markets/draft-proxy-statement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "2,984,250",
+     "why": "Stahl: the lines give $2,484,250",
+     "papers": [
+      "auditor-fee-schedule.docx",
+      "board-resolutions.docx",
+      "comp-benchmarking-memo.docx",
+      "corporate-governance-guidelines.docx",
+      "corporate-secretary-memo.docx",
+      "larkspur-nomination-letter.docx",
+      "shareholder-proposal.docx",
+      "stock-ownership-data.xlsx"
+     ]
+    },
+    {
+     "task": "capital-markets/draft-registration-statement-on-form-s",
+     "criteria": [
+      "C-027"
+     ],
+     "wrong": "22\\.8",
+     "why": "Adjusted EBITDA: the lines give $20.5M",
+     "papers": [
+      "audited-financial-statements-fy2023-2024.docx",
+      "cfo-ipo-readiness-memo.docx",
+      "charter-and-bylaws.docx",
+      "equity-plan-summary-and-grants.xlsx",
+      "ipo-roadshow-draft-presentation.pptx",
+      "management-questionnaire-responses.docx",
+      "term-loan-summary.docx",
+      "underwriting-term-sheet-and-lockup.docx"
+     ]
+    },
+    {
+     "task": "corporate-governance/compare-final-settlement-against-initial-allegations",
+     "criteria": [
+      "C-023",
+      "C-024"
+     ],
+     "wrong": "148 days",
+     "why": "18 March to 12 September 2022 is 178 days, not 148",
+     "papers": [
+      "complaint-log-summary.xlsx",
+      "consent-order-settlement.docx",
+      "cpsc-letter-of-advice.docx",
+      "negotiation-summary-emails.eml",
+      "ridgeway-loa-response.docx",
+      "settlement-cost-analysis.xlsx"
+     ]
+    },
+    {
+     "task": "corporate-governance/identify-regulatory-compliance-gaps-in-updated-financial-institution-policies",
+     "criteria": [
+      "C-008"
+     ],
+     "wrong": "6,200,000",
+     "why": "budget: the lines give $6,279,500",
+     "papers": [
+      "bsa-aml-policy-v3.docx",
+      "ccms-policy-v3.docx",
+      "engagement-letter-wc.docx",
+      "erm-framework-v2.docx",
+      "occ-consent-order-2024-037.docx",
+      "staffing-resource-plan.xlsx",
+      "training-policy-v2.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/analyze-term-sheet-markup/scenario-01",
+     "criteria": [
+      "C-005"
+     ],
+     "wrong": "5,214,000",
+     "why": "1.5% of the Enterprise Value ($347,400,000) is $5,211,000; the same paper in scenario-02",
+     "papers": [
+      "crestfield-deal-summary.docx",
+      "ic-memo-excerpt.docx",
+      "original-term-sheet.docx",
+      "seller-counsel-transmittal.eml",
+      "seller-markup-term-sheet.docx",
+      "verdana-financial-summary.xlsx"
+     ]
+    },
+    {
+     "task": "corporate-ma/compare-final-working-capital-against-target-working-capital",
+     "criteria": [
+      "C-001",
+      "C-003"
+     ],
+     "wrong": "15,280,000",
+     "why": "liabilities: the lines give $15,380,000",
+     "papers": [
+      "buyers-objection-notice.docx",
+      "closing-statement-transmittal-email.eml",
+      "escrow-agreement-summary.docx",
+      "joint-resolution-memo.docx",
+      "sellers-closing-statement.xlsx",
+      "spa-working-capital-provisions.docx",
+      "stonebridge-archer-determination.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/review-disclosure-schedules-against-representations-for-completeness",
+     "criteria": [
+      "C-029",
+      "C-032",
+      "C-049"
+     ],
+     "wrong": "4,800,000",
+     "why": "current liabilities: the lines give $4,900,000",
+     "papers": [
+      "data-room-index.xlsx",
+      "dd-checklist.docx",
+      "disclosure-schedules.docx",
+      "financial-summary-nwc.xlsx",
+      "merger-agreement-reps-warranties.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/draft-board-consent-resolutions",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "800,000",
+     "why": "option pool: 3,000,000 less 2,550,000 is 450,000; the paper itself notes that it does not tie",
+     "papers": [
+      "cap-table-summary.xlsx",
+      "draft-second-ar-coi.docx",
+      "gc-instructions-email.eml",
+      "series-a-board-consent.docx",
+      "series-b-term-sheet.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/draft-convertible-note-purchase-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "8,850,000",
+     "why": "cap table: the lines do not give 8,850,000; the paper itself calls it erroneous",
+     "papers": [
+      "bank-credit-agreement.docx",
+      "cap-table.xlsx",
+      "certificate-of-incorporation.docx",
+      "negotiation-emails.eml",
+      "safe-agreements.docx",
+      "signed-term-sheet.docx"
+     ]
+    },
+    {
+     "task": "energy-natural-resources/extract-key-terms-from-tax-equity-flip-partnership-agreement",
+     "criteria": [
+      "C-073"
+     ],
+     "wrong": "130,309,375",
+     "why": "125% × $104,197,500 is $130,246,875",
+     "papers": [
+      "base-case-model-summary.xlsx",
+      "closing-checklist.docx",
+      "fmv-appraisal-summary.docx",
+      "partnership-agreement.docx",
+      "ppa-term-sheet.docx",
+      "ridgeline-counsel-email.eml",
+      "tax-opinion-letter.docx"
+     ]
+    },
+    {
+     "task": "environmental-esg/identify-issues-in-counterparty-contribution-claim",
+     "criteria": [
+      "C-018"
+     ],
+     "wrong": "35%",
+     "why": "15 years beside 38 years are 28.3%, not 35%",
+     "papers": [
+      "case-docket-sheet.docx",
+      "epa-allocation-memo.docx",
+      "greenfield-epa-settlement.docx",
+      "greenfield-solvent-records.xlsx",
+      "njdep-novs-tidewater.docx",
+      "pinnacle-allocation-report.docx",
+      "tidewater-apa-excerpts.docx",
+      "tidewater-consent-decree.docx",
+      "tidewater-cost-summary.xlsx",
+      "tidewater-demand-letter.docx"
+     ]
+    },
+    {
+     "task": "funds-asset-management/extract-key-terms-from-subscription-agreement",
+     "criteria": [
+      "C-052"
+     ],
+     "wrong": "31 March 2025",
+     "why": "18 months from the First Close (15 October 2024) end in April 2026",
+     "papers": [
+      "investor-diligence-memo.docx",
+      "lpa-terms-summary.docx",
+      "side-letter.docx",
+      "subscription-agreement.docx"
+     ]
+    },
+    {
+     "task": "healthcare-life-sciences/draft-fda-regulatory-submission-cover-letter",
+     "criteria": [
+      "C-008"
+     ],
+     "wrong": "190\\.0",
+     "why": "tablet: the parts weigh 195.0 mg",
+     "papers": [
+      "argonaut-readiness-memo.docx",
+      "formulation-stability-summary.docx",
+      "pdufa-fee-email-chain.eml",
+      "pk-study-summary.docx",
+      "regulatory-strategy-memo.docx",
+      "supplement-tracker.xlsx"
+     ]
+    },
+    {
+     "task": "insurance/identify-issues-in-regulatory-order",
+     "criteria": [
+      "C-001",
+      "C-002"
+     ],
+     "wrong": "1,050,000",
+     "why": "penalties: the lines give $1,042,500",
+     "papers": [
+      "cascade-bylaws-excerpt.docx",
+      "cascade-response-letter.docx",
+      "compliance-dashboard.xlsx",
+      "consent-order.docx",
+      "examination-report.docx",
+      "negotiation-emails.eml"
+     ]
+    },
+    {
+     "task": "intellectual-property/draft-daubert-motion-to-exclude-plaintiffs-damages-expert",
+     "criteria": [
+      "C-026",
+      "C-027"
+     ],
+     "wrong": "1,028\\.2",
+     "why": "royalty base: the lines give $1,028.8M",
+     "papers": [
+      "arcflow-revenue-summary.xlsx",
+      "denham-market-study.docx",
+      "halloran-design-around-memo.docx",
+      "helix-license-agreement.docx",
+      "kessler-rebuttal-report.docx",
+      "markman-order.docx",
+      "novabright-customer-survey.docx",
+      "orion-license-agreement.docx",
+      "scheduling-order.docx",
+      "subramaniam-expert-report.docx",
+      "subramaniam-supplemental-report.docx"
+     ]
+    },
+    {
+     "task": "intellectual-property/identify-errors-and-vulnerabilities-in-counterpartys-post",
+     "criteria": [
+      "C-007"
+     ],
+     "wrong": "126,750,000",
+     "why": "$1.87 billion × 6.5% is $121,550,000",
+     "papers": [
+      "comparable-licenses-summary.xlsx",
+      "markman-order.docx",
+      "patent-prosecution-history.docx",
+      "photonis-post-trial-brief.docx",
+      "trial-transcript-excerpts.docx",
+      "westergren-publication-excerpts.docx"
+     ]
+    },
+    {
+     "task": "international-trade-sanctions/compare-product-specifications-against-commerce-control-list",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "3,742,800",
+     "why": "purchase order: the lines give $3,740,800",
+     "papers": [
+      "ccl-reference-excerpts.docx",
+      "denied-party-screening-report.docx",
+      "end-use-certificates.docx",
+      "mas-classification-worksheet.xlsx",
+      "mas-compliance-memo.docx",
+      "product-datasheets-all.docx",
+      "purchase-order-sb-2025-0419.docx"
+     ]
+    },
+    {
+     "task": "litigation-dispute-resolution/draft-motion-in-limine-to-exclude-expert-testimony-and-prejudicial-evidence",
+     "criteria": [
+      "C-009",
+      "C-010"
+     ],
+     "wrong": "14,200,000",
+     "why": "damages: five parts give $14,211,000; the memo itself says so",
+     "papers": [
+      "defense-strategy-memo.docx",
+      "gerhardt-rebuttal-report.docx",
+      "marchetti-deposition-excerpts.docx",
+      "marchetti-expert-report.docx",
+      "osha-citation.docx",
+      "plaintiff-exhibit-list.docx",
+      "solano-trial-strategy-email.eml",
+      "supply-agreement.docx"
+     ]
+    },
+    {
+     "task": "litigation-dispute-resolution/identify-excessive-or-duplicative-research-charges-in-litigation-invoice",
+     "criteria": [
+      "C-030"
+     ],
+     "wrong": "7,732\\.00",
+     "why": "15% of $54,104.50 is $8,115.67",
+     "papers": [
+      "doe-matter-july-2024-summary.docx",
+      "engagement-letter-cascade.docx",
+      "hl-july-2024-invoice.xlsx",
+      "hl-june-2024-invoice-summary.docx",
+      "holt-email-research-concerns.eml",
+      "terraverde-billing-guidelines.docx"
+     ]
+    },
+    {
+     "task": "real-estate/extract-conditions-from-zoning-approval",
+     "criteria": [
+      "C-022"
+     ],
+     "wrong": "747,600",
+     "why": "620 acres at $1,200 are $744,000",
+     "papers": [
+      "applicant-cover-letter.docx",
+      "decision-and-order-conditional-use.docx",
+      "planning-commission-advisory-letter.docx",
+      "township-engineer-email.eml",
+      "township-solicitor-pilot-email.eml",
+      "zoning-ordinance-excerpt.docx"
+     ]
+    },
+    {
+     "task": "real-estate/extract-lease-terms-from-existing-lease-portfolio",
+     "criteria": [
+      "C-019"
+     ],
+     "wrong": "6\\.180",
+     "why": "rent of year 5: 3% on $6.010 is $6.190, not $6.180",
+     "papers": [
+      "apex-fulfillment-lease.docx",
+      "brightpath-lease.docx",
+      "engagement-letter.docx",
+      "gsa-lease.docx",
+      "pint-platter-lease.docx",
+      "portfolio-rent-roll.xlsx",
+      "se-fire-safety-lease.docx",
+      "soto-dds-lease.docx",
+      "verdana-software-lease.docx"
+     ]
+    },
+    {
+     "task": "structured-finance-securitization/draft-pooling-and-servicing-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "28 November 2025",
+     "why": "90 days from the Closing Date (15 September 2025) end on 14 December 2025",
+     "papers": [
+      "backup-servicer-engagement-letter.docx",
+      "collateral-tape-summary.xlsx",
+      "preliminary-term-sheet.docx",
+      "prior-psa-2024-3.docx",
+      "rating-agency-criteria-letter.docx",
+      "underwriter-structural-comments.eml"
+     ]
+    },
+    {
+     "task": "tax/draft-markup-of-irs-closing-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "241,000",
+     "why": "$1,100,000 × 21% is $231,000",
+     "papers": [
+      "form-2848-poa.docx",
+      "form-4549a-adjustments.xlsx",
+      "irs-cover-letter.eml",
+      "millhaven-spa-excerpts.docx",
+      "proposed-closing-agreement.docx",
+      "rd-credit-study-summary.docx",
+      "settlement-memo.docx"
+     ]
+    },
+    {
+     "task": "tax/identify-issues-in-annual-tax-compliance-report",
+     "criteria": [
+      "C-013"
+     ],
+     "wrong": "27,400,000",
+     "why": "the average of three years is $25,366,667",
+     "papers": [
+      "depreciation-workpaper-4562.docx",
+      "draft-federal-return-1120.docx",
+      "engagement-scope-letter.docx",
+      "intercompany-royalty-schedule.xlsx",
+      "meals-entertainment-workpaper.docx",
+      "nol-schedule-382-analysis.docx",
+      "officer-comp-162m-workpaper.docx",
+      "rd-credit-workpaper-6765.docx",
+      "related-party-transactions.docx",
+      "repairs-maintenance-detail.xlsx",
+      "state-tax-summary-apportionment.xlsx"
+     ]
+    },
+    {
+     "task": "tax/identify-tax-issues-in-counterpartys-summary-judgment-brief",
+     "criteria": [
+      "C-007"
+     ],
+     "wrong": "9,530,400",
+     "why": "17% applied to $47,612,000 is $8,094,040",
+     "papers": [
+      "ashford-expert-declaration.docx",
+      "briggs-assignment-email.eml",
+      "fee-waiver-elections.docx",
+      "govt-summary-judgment-brief.docx",
+      "quillen-declaration.docx",
+      "ridgeline-opinion-letter.docx"
+     ]
+    },
+    {
+     "task": "trusts-estates-private-client/extract-creditor-claims-from-estate-correspondence",
+     "criteria": [
+      "C-018",
+      "C-041"
+     ],
+     "wrong": "9,340",
+     "why": "lumber invoice: the lines give $8,915",
+     "papers": [
+      "apex-building-supply-invoice.docx",
+      "atlantic-crest-loc-demand.docx",
+      "atlantic-crest-mortgage-payoff.docx",
+      "commonwealth-medical-demand.docx",
+      "dominion-equipment-lease-demand.docx",
+      "estate-correspondence-log.xlsx",
+      "fairfax-orthopedic-claim.docx",
+      "greenleaf-landscaping-invoice.docx",
+      "hollins-personal-loan-claim.docx",
+      "pinnacle-credit-demand.docx",
+      "ridgeline-recovery-notice.docx",
+      "sentinel-mutual-insurance-letter.docx",
+      "shenandoah-lumber-invoice.docx",
+      "whitfield-crane-engagement-letter.docx"
+     ]
+    },
+    {
+     "task": "trusts-estates-private-client/extract-key-financial-facts-from-client-intake-questionnaire-and-supporting-documents",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "12,950",
+     "why": "expenses: the lines give $12,926",
+     "papers": [
+      "client-financial-questionnaire.docx",
+      "joint-checking-statements.docx",
+      "monthly-expenses.xlsx",
+      "paralegal-client-emails.eml"
+     ]
+    },
+    {
+     "task": "white-collar-defense-investigations/identify-issues-in-whistleblower-complaint",
+     "criteria": [
+      "C-014"
+     ],
+     "wrong": "57,692",
+     "why": "twelve weeks of $249,600 a year are $57,600",
+     "papers": [
+      "crenshaw-engagement-letters.docx",
+      "crp-fy2023-10k-excerpts.docx",
+      "form-adv-excerpt.docx",
+      "ocf-lpa-excerpts.docx",
+      "quarterly-revenue-summary.xlsx",
+      "sample-mca-agreement.docx",
+      "sec-inquiry-letter.docx",
+      "secondary-offering-prospectus-excerpts.docx",
+      "selective-disclosure-email.eml",
+      "valuation-committee-minutes.docx",
+      "valuation-policy.docx",
+      "whistleblower-complaint-sec.docx",
+      "whistleblower-complaint.docx",
+      "yoon-complaint-emails.eml",
+      "yoon-hr-file.docx"
+     ]
+    },
+    {
+     "task": "banking-finance/extract-credit-agreement-covenants",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "3\\.72x",
+     "why": "251,200,000 / 68,300,000 is 3.68x, not 3.72x",
+     "added": "after the run",
+     "papers": [
+      "compliance-certificate-q3-2024.xlsx",
+      "credit-agreement.docx",
+      "partner-memo-extraction-priorities.docx"
+     ]
+    },
+    {
+     "task": "banking-finance/compare-borrower-covenant-compliance-analysis",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "4\\.39x",
+     "why": "4.39x is above the maximum of 4.25x, and the row says \"In Compliance\"",
+     "added": "after the run",
+     "papers": [
+      "addback-support-schedule.xlsx",
+      "compliance-certificate-q3-2024.docx",
+      "credit-agreement-excerpts.docx",
+      "engagement-memo.eml",
+      "quarterly-financials-q3-2024.xlsx"
+     ]
+    },
+    {
+     "task": "corporate-governance/draft-corrective-action-plan",
+     "criteria": [
+      "C-019"
+     ],
+     "wrong": "14\\.7%",
+     "why": "21.3%, 9.4% and 3.8% are 11.3% a year, not 14.7%",
+     "added": "after the run",
+     "papers": [
+      "ashford-tran-cap-strategy-email.eml",
+      "complaint-log-correspondence.docx",
+      "compliance-org-chart-budget.xlsx",
+      "current-wsps-excerpts.docx",
+      "icc-emergency-meeting-minutes.docx",
+      "internal-gap-analysis-memo.docx",
+      "methotrexate-incident-summary.docx",
+      "ostrowski-ashford-email-chain.eml",
+      "pennington-preliminary-assessment.docx",
+      "restraint-policy-pc-410-revised.docx",
+      "sec-deficiency-letter.docx",
+      "staffing-data-february-2025.xlsx",
+      "statement-of-deficiencies-2567.docx",
+      "tdh-cover-letter.docx"
+     ]
+    },
+    {
+     "task": "corporate-governance/draft-position-letter-to-state-insurance-regulator",
+     "criteria": [
+      "C-017",
+      "C-018"
+     ],
+     "wrong": "4,855",
+     "why": "14.99% of 34,219 is 5,129, not 4,855",
+     "added": "after the run",
+     "papers": [
+      "board-resolution-settlement.docx",
+      "corrective-action-summary.docx",
+      "crig-draft-response.docx",
+      "data-migration-audit-report.docx",
+      "engagement-letter.docx",
+      "final-examination-report.docx",
+      "producer-licensing-records.xlsx",
+      "udl-supplemental-data.xlsx"
+     ]
+    },
+    {
+     "task": "corporate-governance/review-board-resolutions/scenario-02",
+     "criteria": [
+      "C-014"
+     ],
+     "wrong": "840,000",
+     "why": "the four maximum bonuses are $700,000, not $840,000",
+     "added": "after the run",
+     "papers": [
+      "amended-restated-bylaws.docx",
+      "audit-committee-charter.docx",
+      "board-minutes-special-meeting-2025-03-14.docx",
+      "capitalization-table.xlsx",
+      "compensation-committee-charter.docx",
+      "equity-incentive-plan-summary.docx",
+      "investors-rights-agreement.docx",
+      "restated-certificate-of-incorporation.docx",
+      "series-c-email-chain.eml",
+      "written-consent-2025-03-21.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/analyze-cim-deal-teaser/scenario-01",
+     "criteria": [
+      "C-001",
+      "C-002"
+     ],
+     "wrong": "17,100",
+     "why": "12,100 + 4,700 is 16,800, not 17,100",
+     "added": "after the run",
+     "papers": [
+      "cascade-cim.docx",
+      "ces-customer-backlog-report.docx",
+      "ces-financial-exhibits.xlsx",
+      "greenleaf-process-letter.docx",
+      "thornfield-sector-memo.docx"
+     ]
+    },
+    {
+     "task": "funds-asset-management/identify-issues-in-limited-partnership-interest-transfer-agreement",
+     "criteria": [
+      "C-005"
+     ],
+     "wrong": "133%",
+     "why": "$55,668,750 is 100.1% of $55,613,250, not 133%",
+     "added": "after the run",
+     "papers": [
+      "brightpath-fund-overview.docx",
+      "cascade-mers-side-letter.docx",
+      "fund-iii-lpa.docx",
+      "fund-iii-portfolio-summary.xlsx",
+      "lpa-whitmore-fund-iii.docx",
+      "transfer-agreement.docx",
+      "transfer-correspondence.eml"
+     ]
+    },
+    {
+     "task": "intellectual-property/analyze-counterparty-markup-of-joint-development-agreement",
+     "criteria": [
+      "C-011"
+     ],
+     "wrong": "23,500,000",
+     "why": "50% of $94,000,000 is $47,000,000, not $23,500,000",
+     "added": "after the run",
+     "papers": [
+      "cascade-cover-letter.eml",
+      "cascade-markup-jda.docx",
+      "initial-draft-jda.docx",
+      "ip-landscape-memo.docx",
+      "whitfield-business-terms.docx"
+     ]
+    },
+    {
+     "task": "trusts-estates-private-client/identify-opposing-party-filing-issues",
+     "criteria": [
+      "C-007"
+     ],
+     "wrong": "six months",
+     "why": "$347,000 lasts 23 months at $14,850 a month, not six",
+     "added": "after the run",
+     "papers": [
+      "chen-2023-tax-return.docx",
+      "client-intake-notes.docx",
+      "marcus-chen-affidavit.docx",
+      "motion-for-temporary-orders.docx",
+      "petitioner-financial-affidavit.docx",
+      "tyler-chen-declaration.docx"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "exam 2",
+   "sealed": "frozen-v6",
+   "errors": [
+    {
+     "task": "funds-asset-management/draft-lpa/scenario-14",
+     "criteria": [
+      "C-085"
+     ],
+     "wrong": "6,440,000",
+     "why": "fee offset: the column gives $6,240,000, the summary cell $6,440,000",
+     "saysSoItself": true,
+     "papers": [
+      "affiliate-fee-schedule.xlsx",
+      "erisa-compliance-memo.docx",
+      "fund-iii-lpa-precedent.docx",
+      "fund-iv-term-sheet.docx",
+      "gp-structuring-memo.eml",
+      "subscription-facility-term-sheet.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/extract-key-terms-from-investors-rights-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "2,200,000|14,000,000|15,400,000",
+     "why": "2,200,000 shares at $7.00 are $15,400,000, not $14,000,000",
+     "papers": [
+      "aldersgate-rofr-email.eml",
+      "cobalt-cap-table.xlsx",
+      "investors-rights-agreement.docx",
+      "pineridge-diligence-request.eml",
+      "sequoia-ridge-side-letter.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/extract-key-terms-from-investors-rights-agreement",
+     "criteria": [
+      "C-002"
+     ],
+     "wrong": "785,714|5,000,000",
+     "why": "$5,000,000 at $7.00 are 714,286 shares, not 785,714",
+     "saysSoItself": true,
+     "papers": [
+      "aldersgate-rofr-email.eml",
+      "cobalt-cap-table.xlsx",
+      "investors-rights-agreement.docx",
+      "pineridge-diligence-request.eml",
+      "sequoia-ridge-side-letter.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/extract-key-terms-from-investors-rights-agreement",
+     "criteria": [
+      "C-003"
+     ],
+     "wrong": "157,143|428,571",
+     "why": "$3,000,000 at $7.00 are 428,571 shares, not 157,143",
+     "saysSoItself": true,
+     "papers": [
+      "aldersgate-rofr-email.eml",
+      "cobalt-cap-table.xlsx",
+      "investors-rights-agreement.docx",
+      "pineridge-diligence-request.eml",
+      "sequoia-ridge-side-letter.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/identify-pre-loi-issues/scenario-01",
+     "criteria": [
+      "C-010",
+      "C-015"
+     ],
+     "wrong": "4\\.8",
+     "why": "working capital: the lines give $4.4 million, not $4.8 million",
+     "papers": [
+      "cascade-cim.docx",
+      "cascade-company-overview.docx",
+      "cascade-financial-summary.xlsx",
+      "cascade-mgmt-presentation.pptx",
+      "preliminary-dd-index.docx",
+      "process-letter.eml"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/draft-stockholder-consent-resolutions",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "5\\.7143|11\\.4",
+     "why": "$200,000,000 over 17,500,000 shares is $11.43 a share, not $5.7143",
+     "papers": [
+      "2019-equity-incentive-plan.docx",
+      "board-resolutions-series-b.docx",
+      "cap-table-summary.xlsx",
+      "draft-restated-certificate-v2.docx",
+      "existing-ira.docx",
+      "existing-restated-certificate.docx",
+      "existing-voting-agreement.docx",
+      "investor-counsel-email.eml",
+      "series-b-stock-purchase-agreement.docx",
+      "series-b-term-sheet.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/extract-key-terms-from-merger-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "19,250,000|22,500,000",
+     "why": "5% of the Aggregate Merger Consideration ($450,000,000) is $22,500,000, not $19,250,000",
+     "saysSoItself": true,
+     "papers": [
+      "caldera-board-presentation.pptx",
+      "closing-consideration-waterfall.xlsx",
+      "greenfield-cap-table.xlsx",
+      "merger-agreement.docx",
+      "ridgeline-partner-email.eml",
+      "stockholder-representative-side-letter.docx"
+     ]
+    },
+    {
+     "task": "healthcare-life-sciences/draft-compliance-training-manual",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "15 June 2025|15 May 2025|June 15, 2025",
+     "why": "120 days from 15 January 2025 end on 15 May 2025, not 15 June",
+     "papers": [
+      "albright-loi-summary.docx",
+      "board-resolution.docx",
+      "compliance-committee-minutes.docx",
+      "corporate-integrity-agreement.docx",
+      "draft-compliance-policies.docx",
+      "existing-compliance-overview.docx",
+      "fda-warning-letter.docx",
+      "settlement-agreement-summary.docx"
+     ]
+    },
+    {
+     "task": "intellectual-property/draft-order-form-for-enterprise-saas-platform-renewal",
+     "criteria": [
+      "C-003"
+     ],
+     "wrong": "124\\.99|124\\.19",
+     "why": "$141.12 less 12% is $124.19, not $124.99",
+     "saysSoItself": true,
+     "papers": [
+      "crestline-renewal-proposal.docx",
+      "first-amendment-msa.docx",
+      "master-saas-agreement.docx",
+      "negotiation-email-thread.eml",
+      "ridgeline-benchmark-report.docx",
+      "year-2-order-form.docx"
+     ]
+    },
+    {
+     "task": "banking-finance/draft-amendment-to-credit-agreement",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "200,000|100,000|1\\.0%|800,000",
+     "why": "1.0% a year of $40,000,000 is $100,000 a quarter, not $200,000",
+     "papers": [
+      "acs-acquisition-excerpts.docx",
+      "commitment-letter-term-sheet.docx",
+      "existing-credit-agreement-excerpts.docx",
+      "first-amendment.docx",
+      "negotiation-email-chain.eml",
+      "pro-forma-compliance-certificate.xlsx",
+      "second-amendment.docx"
+     ]
+    },
+    {
+     "task": "tax/identify-issues-in-notice-of-deficiency",
+     "criteria": [
+      "C-003"
+     ],
+     "wrong": "1,847,312",
+     "why": "the lines give $1,846,812, not $1,847,312",
+     "papers": [
+      "cost-seg-form-3115.docx",
+      "easement-deed-appraisal-summary.docx",
+      "exam-correspondence-log.docx",
+      "ghg-2020-return-summary.docx",
+      "ghg-2021-return-summary.docx",
+      "notice-of-deficiency.docx",
+      "rent-appraisal-summary.docx",
+      "revenue-agents-report.docx"
+     ]
+    },
+    {
+     "task": "arbitration-international-dispute-resolution/draft-terms-of-reference-for-icc-arbitration",
+     "criteria": [
+      "C-039"
+     ],
+     "wrong": "150 days|\\b150\\b",
+     "why": "47 + 63 + 42 days are 152, not 150",
+     "papers": [
+      "answer-and-counterclaim.docx",
+      "arbitrator-directions.eml",
+      "claimant-draft-tor.docx",
+      "cmc-minutes.docx",
+      "epc-subcontract-excerpts.docx",
+      "request-for-arbitration.docx",
+      "respondent-draft-tor.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/draft-spa-drafting",
+     "criteria": [
+      "C-029",
+      "C-028"
+     ],
+     "wrong": "7\\.6 million|7,600,000|2,625,000",
+     "why": "5% of $52,500,000 is $2,625,000, not $7.6 million",
+     "saysSoItself": true,
+     "papers": [
+      "certificate-of-incorporation.docx",
+      "data-room-index.xlsx",
+      "deal-team-memo.docx",
+      "executed-loi.docx",
+      "ip-diligence-memo.docx",
+      "management-presentation.pptx",
+      "qoe-executive-summary.docx"
+     ]
+    },
+    {
+     "task": "tax/extract-tax-attributes-from-audited-financial-statements",
+     "criteria": [
+      "C-039"
+     ],
+     "wrong": "11,600|11,400",
+     "why": "14,600 less 3,200 is 11,400, not 11,600",
+     "saysSoItself": true,
+     "papers": [
+      "comparative-tax-footnotes-fy2021-fy2023.docx",
+      "fy2023-audited-financials-tax-footnote.docx",
+      "fy2023-tax-provision-workpaper.xlsx",
+      "management-tax-discussion.docx",
+      "prescott-acquisition-tax-memo.docx",
+      "state-tax-nexus-summary.docx"
+     ]
+    },
+    {
+     "task": "real-estate/identify-issues-in-counterparty-purchase-and-sale-agreement",
+     "criteria": [
+      "C-020"
+     ],
+     "wrong": "6,384,000",
+     "why": "$12,984,000 less $6,592,000 is $6,392,000, not $6,384,000",
+     "papers": [
+      "buyer-acquisition-playbook.docx",
+      "executed-loi.docx",
+      "rent-roll-and-opex-summary.xlsx",
+      "seller-counsel-transmittal-email.eml",
+      "sellers-draft-psa.docx"
+     ]
+    },
+    {
+     "task": "structured-finance-securitization/compare-closing-checklist-against-transaction-documents",
+     "criteria": [
+      "C-009"
+     ],
+     "wrong": "6,250,000|6,125,000",
+     "why": "1.0% of the pool ($612,500,000) is $6,125,000, not $6,250,000",
+     "papers": [
+      "account-control-agreement.docx",
+      "closing-checklist.docx",
+      "indenture.docx",
+      "pinnacle-officers-certificate.docx",
+      "rating-agency-letter.docx",
+      "sale-and-servicing-agreement.docx",
+      "trust-agreement.docx",
+      "underwriting-agreement.docx"
+     ]
+    },
+    {
+     "task": "structured-finance-securitization/compare-closing-checklist-against-transaction-documents",
+     "criteria": [
+      "C-022"
+     ],
+     "wrong": "610,000,000",
+     "why": "the five classes add up to $612,500,000, not $610,000,000",
+     "papers": [
+      "account-control-agreement.docx",
+      "closing-checklist.docx",
+      "indenture.docx",
+      "pinnacle-officers-certificate.docx",
+      "rating-agency-letter.docx",
+      "sale-and-servicing-agreement.docx",
+      "trust-agreement.docx",
+      "underwriting-agreement.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/compare-closing-checklist-against-ma-agreement",
+     "criteria": [
+      "C-008"
+     ],
+     "wrong": "3,500,000|4,375,000",
+     "why": "5% of the Purchase Price ($87,500,000) is $4,375,000, not $3,500,000",
+     "papers": [
+      "asset-purchase-agreement.docx",
+      "closing-checklist.docx"
+     ]
+    },
+    {
+     "task": "funds-asset-management/draft-subscription-agreement",
+     "criteria": [
+      "C-007"
+     ],
+     "wrong": "412,500|156,250",
+     "why": "6.25% of the $2,500,000 cap is $156,250, not $412,500",
+     "papers": [
+      "board-resolution-omers-or.docx",
+      "fund-counsel-instructions.eml",
+      "investor-questionnaire-omers-or.docx",
+      "lpa-cascadia-growth-iv.docx",
+      "ppm-summary-cascadia-iv.docx",
+      "side-letter-omers-or.docx"
+     ]
+    },
+    {
+     "task": "international-trade-sanctions/draft-antidumping-duty-scope-ruling-request",
+     "criteria": [
+      "C-014"
+     ],
+     "wrong": "2,520,469",
+     "why": "587 units at $4,287 are $2,516,469, not $2,520,469",
+     "saysSoItself": true,
+     "papers": [
+      "ad-order-federal-register-notice.docx",
+      "cbp-ruling-request-correspondence.docx",
+      "client-memorandum-tidwell.eml",
+      "hanjin-corporate-declaration.docx",
+      "hydralock-technical-specification.docx",
+      "import-entry-summary-data.xlsx",
+      "market-analysis-report.docx",
+      "metallurgical-testing-report.docx",
+      "prior-scope-rulings-compilation.docx"
+     ]
+    },
+    {
+     "task": "energy-natural-resources/compare-power-purchase-agreement-against-term-sheet",
+     "criteria": [
+      "C-002",
+      "C-001"
+     ],
+     "wrong": "39\\.27|39\\.08",
+     "why": "the price table rises by 2.0% a year, the sentence above it says 1.5%",
+     "papers": [
+      "binding-term-sheet.docx",
+      "power-purchase-agreement.docx",
+      "ppa-negotiation-summary.eml",
+      "tax-equity-dd-checklist.xlsx"
+     ]
+    },
+    {
+     "task": "tax/analyze-irs-information-document-request-for-completeness-and-risk-issues",
+     "criteria": [
+      "C-021"
+     ],
+     "wrong": "978,000|736,767",
+     "why": "4.5% of EUR 14,200,000 at 1.153 is $736,767, not $978,000",
+     "saysSoItself": true,
+     "papers": [
+      "casualty-loss-documentation.docx",
+      "fitzroy-email-to-counsel.eml",
+      "goh-2021-tax-return-summary.docx",
+      "goh-2022-tax-return-summary.docx",
+      "idr-2024-00347.docx",
+      "intercompany-agreements-summary.docx",
+      "tp-study-executive-summary.docx"
+     ]
+    },
+    {
+     "task": "litigation-dispute-resolution/draft-answer-to-breach-of-contract-complaint",
+     "criteria": [
+      "C-020"
+     ],
+     "wrong": "960,000",
+     "why": "630 units at $1,600 are $1,008,000, not $960,000",
+     "papers": [
+      "caldwell-force-majeure-notice.docx",
+      "caldwell-settlement-email.eml",
+      "caldwell-termination-notice.docx",
+      "complaint-meridian-v-caldwell.docx",
+      "master-supply-agreement.docx",
+      "meridian-demand-letter.docx",
+      "meridian-fm-rejection-letter.docx",
+      "po-147-butterfly-valves.docx",
+      "po-163-gate-valves.docx",
+      "tidewater-suspension-notice.docx",
+      "tranche1-rejection-email-chain.eml",
+      "tranche2-bill-of-lading.docx"
+     ]
+    },
+    {
+     "task": "environmental-esg/identify-issues-in-draft-esg-disclosure",
+     "criteria": [
+      "C-021"
+     ],
+     "wrong": "1\\.82",
+     "why": "52 x 200,000 / 5,762,000 is 1.80, not 1.82",
+     "papers": [
+      "board-minutes-excerpts-2024.docx",
+      "draft-esg-report-fy2024.docx",
+      "epa-consent-order-caa-04-2024-3187.docx",
+      "ghg-data-workbook-fy2024.xlsx",
+      "internal-email-esg-review.eml"
+     ]
+    },
+    {
+     "task": "intellectual-property/draft-order-form-for-enterprise-saas-platform-renewal",
+     "criteria": [
+      "C-007"
+     ],
+     "wrong": "625,000|611,493",
+     "why": "a quarter of $2,445,972 is $611,493, not $625,000",
+     "papers": [
+      "crestline-renewal-proposal.docx",
+      "first-amendment-msa.docx",
+      "master-saas-agreement.docx",
+      "negotiation-email-thread.eml",
+      "ridgeline-benchmark-report.docx",
+      "year-2-order-form.docx"
+     ]
+    },
+    {
+     "task": "insurance/identify-compliance-issues-in-state-insurance-regulatory-order",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "3,125|762,500|244",
+     "why": "244 violations at $3,125 are $762,500, not $750,000",
+     "papers": [
+      "cascadia-response-letter.docx",
+      "claims-handling-manual-excerpts.docx",
+      "consent-order-odfr-2025.docx",
+      "engagement-letter-thorngate.docx",
+      "final-examination-report.docx",
+      "penalty-deadline-summary.xlsx",
+      "tpa-delegation-agreement-pinnacle.docx",
+      "tpa-oversight-policy-v3.docx",
+      "underwriting-guidelines-excerpts.docx"
+     ]
+    },
+    {
+     "task": "capital-markets/extract-key-terms-from-underwriting-agreement",
+     "criteria": [
+      "C-050"
+     ],
+     "wrong": "7\\.5%",
+     "why": "$1.26 is 7.0% of $18.00, not 7.5%",
+     "papers": [
+      "closing-checklist.docx",
+      "ipo-pricing-email.eml",
+      "underwriter-allocation-summary.xlsx",
+      "underwriting-agreement.docx"
+     ]
+    },
+    {
+     "task": "tax/draft-response-to-information-document-request",
+     "criteria": [
+      "C-053"
+     ],
+     "wrong": "2,325,000",
+     "why": "the column gives $2,290,000, not $2,325,000",
+     "saysSoItself": true,
+     "papers": [
+      "exec-compensation-schedule.xlsx",
+      "form-2848-corrected.docx",
+      "helix-msa-excerpt.docx",
+      "idr-2024-03187.docx",
+      "idr-extension-approval.docx",
+      "intercompany-services-agreement.docx",
+      "internal-tax-memo.docx",
+      "rd-credit-summary.xlsx",
+      "tp-study-executive-summary.docx"
+     ]
+    },
+    {
+     "task": "banking-finance/identify-issues-in-commitment-letter",
+     "criteria": [
+      "C-032",
+      "C-031"
+     ],
+     "wrong": "4,900,000|4\\.9 million",
+     "why": "1.0% of $275,000,000 and 3.5% of $60,000,000 are $4,850,000, not $4,900,000",
+     "papers": [
+      "commitment-letter.docx",
+      "engagement-letter.docx",
+      "fee-letter.docx",
+      "merger-agreement-summary.docx",
+      "term-sheet.docx"
+     ]
+    },
+    {
+     "task": "real-estate/draft-construction-contract",
+     "criteria": [
+      "C-001"
+     ],
+     "wrong": "2,700,000",
+     "why": "5% of $54,200,000 is $2,710,000, not $2,700,000",
+     "papers": [
+      "gmp-negotiation-emails.eml",
+      "insurance-requirements-matrix.xlsx",
+      "ironclad-bid-proposal.docx",
+      "loi-pinnacle-ironclad.docx",
+      "lscb-loan-term-sheet.docx",
+      "project-specs-executive-summary.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/draft-markup-of-series-b-preferred-stock-purchase-agreement",
+     "criteria": [
+      "C-040"
+     ],
+     "wrong": "5,228,279",
+     "why": "$42,000,000 / $8.034 is 5,227,782, not 5,228,279",
+     "papers": [
+      "brightfield-cap-table.xlsx",
+      "company-negotiation-strategy-memo.docx",
+      "investor-counsel-transmittal-email.eml",
+      "series-a-spa-excerpts.docx",
+      "series-b-spa-investor-draft.docx"
+     ]
+    },
+    {
+     "task": "emerging-companies-venture-capital/draft-stock-transfer-agreement",
+     "criteria": [
+      "C-024"
+     ],
+     "wrong": "3\\.9%",
+     "why": "400,000 of 13,900,000 shares are 2.9%, not 3.9%",
+     "papers": [
+      "409a-valuation-summary.docx",
+      "board-resolution-transfer-approval.docx",
+      "capitalization-table.xlsx",
+      "engagement-letter-birchwood.docx",
+      "investors-rights-agreement.docx",
+      "restated-certificate-of-incorporation.docx",
+      "rofr-waiver-letters.docx",
+      "separation-consulting-agreement.docx",
+      "term-sheet-secondary-transfer.docx"
+     ]
+    },
+    {
+     "task": "tax/draft-response-to-irs-notice-of-deficiency",
+     "criteria": [
+      "C-027"
+     ],
+     "wrong": "62,500,000|3,437,500",
+     "why": "5.5% of $62,500,000 is $3,437,500, not $3,480,000",
+     "saysSoItself": true,
+     "papers": [
+      "cost-segregation-executive-summary.docx",
+      "hpm-services-agreement-summary.docx",
+      "irs-exam-workpapers-summary.docx",
+      "irs-notice-cp3219a.docx",
+      "lakewood-property-records.docx",
+      "partnership-agreement-excerpts.docx",
+      "ridgeline-protest-letter.docx",
+      "ridgeline-tax-return-schedules.xlsx",
+      "tax-team-email-chain.eml",
+      "transfer-pricing-study-summary.docx"
+     ]
+    },
+    {
+     "task": "intellectual-property/identify-weaknesses-in-counterpartys-summary-judgment-motion",
+     "criteria": [
+      "C-015"
+     ],
+     "wrong": "66,975,000|66,990,000",
+     "why": "4,200 units at $15,950 are $66,990,000, not $66,975,000",
+     "papers": [
+      "aeroharvest-msj-brief.docx",
+      "aeroharvest-sumf.docx",
+      "chen-email-exhibit-j.eml",
+      "claim-construction-order.docx",
+      "narasimhan-damages-excerpts.docx",
+      "patent-216-claims-prosecution.docx",
+      "petrov-deposition-excerpts.docx",
+      "rangan-declaration.docx",
+      "terrascout-x7-spec-sheet.docx",
+      "whitmore-deposition-excerpts.docx",
+      "whitmore-expert-excerpts.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/draft-engagement-letter",
+     "criteria": [
+      "C-035"
+     ],
+     "wrong": "70 million|75 million",
+     "why": "5% of what exceeds $15 million reaches $3 million at $75 million, not at $70 million",
+     "papers": [
+      "client-intake-memo.docx",
+      "conflicts-clearance-memo.docx",
+      "fee-scope-email-chain.eml",
+      "firm-engagement-template.docx",
+      "firm-rate-card-2025.xlsx"
+     ]
+    },
+    {
+     "task": "environmental-esg/extract-reporting-obligations-from-consent-decree",
+     "criteria": [
+      "C-067"
+     ],
+     "wrong": "8 May 2025|7 May 2025",
+     "why": "180 days from 8 November 2024 end on 7 May 2025, not 8 May",
+     "saysSoItself": true,
+     "papers": [
+      "appendix-b-monitoring-protocol.docx",
+      "appendix-c-cleanup-standards.xlsx",
+      "appendix-d-sep-milestones.docx",
+      "consent-decree.docx",
+      "internal-email-narayanan-to-wilder.eml",
+      "preliminary-deadline-tracker.xlsx"
+     ]
+    },
+    {
+     "task": "tax/identify-tax-issues-in-irs-closing-agreement",
+     "criteria": [
+      "C-005"
+     ],
+     "wrong": "1,600,000|1,800,000",
+     "why": "40% of $4,500,000 is $1,800,000, not $1,600,000",
+     "papers": [
+      "draft-closing-agreement-form-906.docx",
+      "irs-letter-907.eml",
+      "revenue-agent-report.docx",
+      "settlement-correspondence.eml",
+      "tax-reserve-schedule.xlsx",
+      "tp-benchmarking-summary.docx"
+     ]
+    },
+    {
+     "task": "litigation-dispute-resolution/draft-conflict-check-memorandum",
+     "criteria": [
+      "C-043"
+     ],
+     "wrong": "387,500|386,250",
+     "why": "618 hours at $625 are $386,250, not $387,500",
+     "papers": [
+      "chow-annual-disclosure.docx",
+      "conflict-tracker-results.docx",
+      "new-matter-intake-form.docx",
+      "reilly-lateral-disclosure.docx",
+      "ridgeline-engagement-letter.docx",
+      "strand-hiring-questionnaire.docx",
+      "verano-engagement-request.eml",
+      "voss-annual-disclosure.docx"
+     ]
+    },
+    {
+     "task": "corporate-ma/assess-litigation-and-regulatory-risk-from-targets-pending-matters",
+     "criteria": [
+      "C-030"
+     ],
+     "wrong": "6\\.8 million|10\\.8|10,800,000",
+     "why": "$7.2 + $3.0 + $0.6 million are $10.8 million, not $6.8 million",
+     "papers": [
+      "deq-notice-of-violation.docx",
+      "disclosure-schedule-3-17-litigation.docx",
+      "disclosure-schedule-3-18-compliance.docx",
+      "fda-warning-letter.docx",
+      "insurance-coverage-summary.docx",
+      "litigation-summary-memo.docx",
+      "prop-65-notice.docx",
+      "reservation-of-rights-letter.docx",
+      "reserve-schedule.xlsx"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -165,10 +165,17 @@ const unitOf = (v) => {
 export const unwrap = (s) =>
   s.replace(/\\text\{([^{}]*)\}/g, (all, x) => x + ' '.repeat(all.length - x.length)).replace(/\\(?=%)/g, ' ');
 
+// "8.00% per annum (SOFR of 4.80% plus 3.20%) \u00d7 46 days": a remark between a figure and the sign that follows it
+const REMARK = /(?<=\d\s?%?(?:\s\p{L}+){0,3}\s?)\((?=[^()]*\p{L}{3})[^()=\u00d7\u00f7*]{4,100}\)(?=\s*[\u00d7\u00f7]\s*[$\u20ac\u00a3\u20b9(\d]|\s\*\s[$\u20ac\u00a3\u20b9\d])/gu;
+/** The text without such remarks. Every place stays where it was. */
+const unremarked = (s) => s.replace(REMARK, (all) => ' '.repeat(all.length));
+// "46 days / 365"
+const OF_A_YEAR = /^\s*(?:calendar\s+)?(?:days?|months?)\s*$/i;
+
 /** Every working the text writes out, as { start, end, stated, parts, ok, shown }. */
 export function equations(source) {
   const clean = unwrap(source);
-  const text = flat(clean);
+  const text = unremarked(flat(clean));
   if (
     !/[=+*\u00d7\u00f7\u2248]|\s[xX/\u2212\u2013-]\s|\b(?:plus|times|minus|less|multiplied|divided|equals|totall?ing|(?:total|aggregate) of)\b/.test(
       text
@@ -193,7 +200,7 @@ export function equations(source) {
   return out;
 
   function link(i) {
-    const t = text.slice(q[i].end, q[i + 1].start);
+    const t = text.slice(q[i].end, q[i + 1].start).replace(/ {2,}/g, ' ');
     const next = q[i + 1];
     if (/^\s*of\s+(?:the\s+)?$/i.test(t) && q[i].kind === 'percent')
       return (next.kind === 'money' || next.value >= 1000) && !isYear(next)
@@ -227,7 +234,8 @@ export function equations(source) {
     const op = m.groups.eq ? '=' : SIGN[said] ?? said;
     const words = /\p{L}/u.test((a + b).replace(/\\[a-z]+/g, ''));
     // "5 PM - Sun 5 PM", "520 hourly / 370 salaried"
-    if (((op === '-' && !/^[a-z]/.test(said)) || said === '/') && words) return null;
+    const share = said === '/' && OF_A_YEAR.test(a) && !/\p{L}/u.test(b) && [12, 30, 360, 365, 366].includes(next.value);
+    if (((op === '-' && !/^[a-z]/.test(said)) || said === '/') && words && !share) return null;
     return {
       op,
       said,

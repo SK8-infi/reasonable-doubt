@@ -106,11 +106,14 @@ IRYS's product has become much better at this: its published run had raised 5 of
 | Dates that no calendar has, wrong weekdays | "ending on November 31, 2008", [an office lease, 2006](https://www.sec.gov/Archives/edgar/data/1100969/000119312508056539/dex101.htm) |
 | Totals, columns and table rules | Seven insurance premiums add up to $7,700,000. A declaration under penalty of perjury says "exactly $7,200,000" |
 | Bills and typed lists, with their taxes, tips and discounts | A law firm's bill takes "15%" off $54,104.50, and that is $7,732.00. It should be $8,115.67 |
+| Rows that break their own limit | "Maximum leverage ≤ 4.25x, result 4.39x, In Compliance" |
 | Sums, shares, payments and changes in a sentence | "Equity $685M + Net Debt $67M = $740M" |
 | Terms that do not fit their dates | five years from 1 July 2023, ending on 30 June 2027 |
 | References to sections that are not there | in 1 of 136 contracts filed with the SEC |
 | Terms defined twice, names spelled two ways, blanks, attachments that are missing | |
 | **In a draft:** changed quotations, own slips, and doubtful points of the sources that it repeats as fact | |
+
+**It does not find everything.** In two exams on closed papers it found 18 of 78 errors that a calculator can prove (23%). Totals and tables it reads well, free sentences much less ([what it misses](research/NOTES.md#what-it-misses)). A report without a doubt is no clean bill.
 
 Run it on this README, and it finds seven contradictions. All seven are quotations.
 

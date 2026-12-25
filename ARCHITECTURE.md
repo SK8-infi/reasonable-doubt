@@ -32,7 +32,7 @@ flowchart LR
 
 | Decision | Why | The price |
 |---|---|---|
-| **Proposing and proving are two things.** | The idea comes from proof assistants: the large and clever part may be wrong, the small and simple part may not. The kernel has about 650 lines. That is also why a language model may take part without being trusted. | Each new kind of doubt needs a rule in the kernel. |
+| **Proposing and proving are two things.** | The idea comes from proof assistants: the large and clever part may be wrong, the small and simple part may not. The kernel has about 700 lines. That is also why a language model may take part without being trusted. | Each new kind of doubt needs a rule in the kernel. |
 | **No AI by default.** | The same papers give the same answer, every time. Nothing leaves the computer. Reading all 12,514 papers of the benchmark takes about two minutes on one processor core and costs nothing. | It finds what arithmetic, a calendar or a search can prove. It does not understand what a clause means. |
 | **Every doubt names its premise.** | "These are all the parts of the whole" can be false, and only a person who knows the deal can tell. So the report says what it assumed. | "One premise" sounds weaker than "error". It is more honest. |
 | **No dependencies.** | One engine for the web page, the command line, the MCP server and your own program. The page is one file and works without a network. A law firm can read all of the code that touches its papers. | We wrote the readers for Word, Excel, PowerPoint and PDF ourselves. |

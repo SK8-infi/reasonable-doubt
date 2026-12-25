@@ -36,7 +36,7 @@ export function* writtenOut(file, files, tally) {
 
 // Words that make two figures different things: a first or last payment of another size, extra charges, an increase.
 const OTHER =
-  /\b(?:plus|less|except|exclud\w+|includ\w+|increas\w+|escalat\w+|adjust\w+|thereafter|followed|first|initial|final|last|balloon|remain\w+|balance|deposit|down\s?payment|interest|pro.?rat\w*|abat\w+|free|net\s+of|discount|premium|additional|respectively|minimum|maximum|up\s+to|not\s+(?:to\s+)?exceed|greater|lesser|higher|lower|whichever|at\s+least|partial|portion|commission|tax\w*|begin\w*|commenc\w*\s+on|compound\w*|grow\w*|year\s+\d+|average)\b|;/i;
+  /\bnew\s+money\b|\b(?:plus|less|except|exclud\w+|includ\w+|increas\w+|escalat\w+|adjust\w+|thereafter|followed|first|initial|final|last|balloon|remain\w+|balance|deposit|down\s?payment|interest|pro.?rat\w*|abat\w+|free|net\s+of|discount|premium|additional|respectively|minimum|maximum|up\s+to|not\s+(?:to\s+)?exceed|greater|lesser|higher|lower|whichever|at\s+least|partial|portion|commission|tax\w*|begin\w*|commenc\w*\s+on|compound\w*|grow\w*|year\s+\d+|average)\b|;/i;
 const YEARLY = [
   /\bannual\s+(?:[\w-]+\s+){0,4}(?:of|is|at|to|be|equals|:)\s*$/i,
   /^\s*(?:[\w-]+\s+){0,2}?(?:per\s+(?:lease\s+|calendar\s+)?(?:year|annum)|a\s+year|annually|yearly|\/\s?(?:yr|year|annum))\b/i
@@ -45,6 +45,12 @@ const MONTHLY = [
   /\bmonthly\s+(?:[\w-]+\s+){0,3}(?:of|is|at|to|be|equals|:)\s*$/i,
   /^\s*(?:[\w-]+\s+){0,2}?(?:(?:per|each|a)\s+(?:calendar\s+)?month|monthly|\/\s?mo(?:nth)?)\b/i
 ];
+// "/year, payable in equal monthly installments of"
+const UNIT = /^\s*(?:per|a|each|\/)\s?(?:lease\s+|calendar\s+)?(?:year|yr|annum|month|mo)\b/i;
+// "$68,000/month in lease payments"
+const OF_WHAT = /^\s*(?:in|for|as|of)\s+[^.,;]{3,30}/i;
+const PAID =
+  /\b(?:payable|paid|due|in|by|of|or|and|to|is|are|the|an?|equal|each|per|annual(?:ly|ized)?|yearly|year|monthly|months?|twelve|installments?|instalments?|payments?|base|rent|which|equals)\b/gi;
 const UNITS =
   /^\s*(?:[\w-]+\s+){0,4}?(?:shares|units|adss?|warrants|options|notes|square\s+feet|sq\.?\s?ft|hours|acres|barrels|tons|licen[cs]es|seats|pieces)\b/i;
 const EACH =
@@ -88,7 +94,13 @@ export function* sentenceArithmetic(file, files, tally) {
         const paired = (a, k) =>
           all.some((z) => z !== year && z !== month && z.kind === 'money' && near(z.value, a.value * k));
         // "$9.99 per month or $89.99 per year" are two prices to choose from
-        const choice = /\bor\b/i.test(text(x, y)) && year && Math.abs(12 * month.value - year.value) > 0.1 * year.value;
+        // and "$1,500/month car allowance, $15,000/year club fees" are two things
+        const off = year && Math.abs(12 * month.value - year.value) / year.value;
+        const between = text(x, y).replace(UNIT, '');
+        const choice =
+          (/\bor\b/i.test(between) && off > 0.1) ||
+          ((b.cell >= 0 || (off > 0.03 && /\band\b/i.test(between))) &&
+            /\p{L}{3}/u.test(`${between} ${post(y).replace(UNIT, '').match(OF_WHAT)?.[0] ?? ''}`.replace(PAID, '')));
         // a month of 30 days and a year of 365, both at the same daily rate
         const byDay = year && Math.abs(year.value / month.value / (365 / 30) - 1) < 5e-4;
         if (
@@ -119,7 +131,7 @@ export function* sentenceArithmetic(file, files, tally) {
         prices.length === 1 &&
         totals.length === 1 &&
         money.length === 2 &&
-        !OTHER.test(b.text.slice(from, to))
+        !OTHER.test(b.text.slice(from, to).replace(/;(?:\s*(?:and|or))?\s*$/i, ''))
       )
         yield* check(
           totals[0],

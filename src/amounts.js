@@ -3,6 +3,7 @@
 // states one.
 import { figuresOf } from './quantity.js';
 import { SIGN } from './currency.js';
+import { once } from './once.js';
 
 // what an amount of money can be called
 const THING =
@@ -15,18 +16,32 @@ const PLAIN = `(?:${SMALL}\\s+){0,3}${THING}`;
 const SUM =
   '(?:(?:an?|the)\\s+(?:(?:aggregate|total|initial|fixed)\\s+)?(?:amount|sum|price|fee|principal\\s+amount)\\s+(?:of|equal\\s+to)\\s+|cash\\s+(?:in\\s+the\\s+amount\\s+)?of\\s+)?';
 const IS = '(?:is|was|shall\\s+be|will\\s+be|equals|shall\\s+equal)';
+// "Fifty-Two Million Dollars ($52,000,000)"
+const SPELLED =
+  '(?:[A-Z][A-Za-z]*(?:[\\s,-]+[A-Za-z]+){0,16}?\\s+(?:and\\s+(?:no|\\d{1,2})/100\\s+)?(?:[Dd]ollars|DOLLARS|[Ee]uros?|[Pp]ounds|[Rr]upees)(?:\\s+and\\s+[A-Za-z-]+(?:\\s+[A-Za-z-]+)?\\s+[Cc]ents)?\\s*\\((?:US)?\\s*)?';
 const BEFORE = [
   // "Purchase Price" means $5,000,000
   new RegExp(
-    `["\\u201c](?<name>${TERM})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|shall\\s+be|is|:)\\s*,?\\s*${SUM}$`,
+    `["\\u201c](?<name>${TERM})["\\u201d]\\s*\\)?\\s*(?:(?:shall\\s+)?means?|shall\\s+be|is|:)\\s*,?\\s*${SUM}${SPELLED}$`,
+    'u'
+  ),
+  // "Purchase Price" has the meaning in Section 2.1; initially equal to the Base Price ($5,000,000
+  new RegExp(
+    `^\\W*(?:\\([a-z\\d]{1,4}\\)\\s*)?["\\u201c](?<name>${TERM})["\\u201d][^$.]{0,60}(?:\\.\\d[^$.]{0,40})?\\bequal\\s+to\\s+(?:the\\s+${TERM}\\s*)?\\(?\\s*$`,
     'u'
   ),
   // Purchase Price: $5,000,000
   new RegExp(`(?:^|[|\\n]\\s*|\\.\\s+)[*_\\s\\u2022-]*(?<name>${TERM})[*_\\s]*[:|][*_\\s]*$`, 'u'),
   // The Purchase Price is $5,000,000
-  new RegExp(`(?:^|[.;:]\\s+|\\b[Tt]he\\s+)(?<name>${TERM})\\s+${IS}\\s+${SUM}$`, 'u'),
-  new RegExp(`(?:^|[.;:]\\s+)[Tt]he\\s+(?<name>${PLAIN})\\s+${IS}\\s+${SUM}$`, 'u')
+  new RegExp(
+    `(?:^|[.;:]\\s+|\\b[Tt]he\\s+(?:proposed\\s+|total\\s+|aggregate\\s+)?)(?<name>${TERM})(?:\\s+of\\s+the\\s+${CAPS})?\\s+${IS}\\s+${SUM}${SPELLED}$`,
+    'u'
+  ),
+  new RegExp(`(?:^|[.;:]\\s+)[Tt]he\\s+(?<name>${PLAIN})\\s+${IS}\\s+${SUM}$`, 'u'),
+  // at an initial public offering price of $18.00: three words leave little doubt which price is meant
+  new RegExp(`\\b(?:an?|the)\\s+(?<name>(?:[a-z][a-z-]+\\s+){2,4}${THING})\\s+of\\s+$`, 'u')
 ];
+const LOWER = BEFORE.length - 1;
 // $5,000,000 in cash (the "Purchase Price")
 const AFTER = new RegExp(
   `^(?:\\s+(?!plus|less|per|and|or|minus)[^<>.;:()\\d]{0,50}?)?\\s*\\((?:(?:such\\s+amount|collectively|together|in\\s+the\\s+aggregate),?\\s+)?(?:the\\s+)?["\\u201c](?<name>${TERM})["\\u201d]\\s*\\)`,
@@ -54,9 +69,10 @@ function amountsIn(block) {
     if (q.kind !== 'money' || q.rough || q.value <= 0) continue;
     const before = text.slice(Math.max(0, q.start - 160), q.start);
     const after = text.slice(q.end, q.end + 160);
-    if (PART.test(after)) continue;
     const i = BEFORE.findIndex((re) => re.test(before));
-    if (i === 1 && !ENDS.test(after)) continue;
+    // the price of a share is one amount when its name has three words
+    if (PART.test(after) && !(i === LOWER && /^\s*per\s+share\b/i.test(after))) continue;
+    if (i === 2 && !ENDS.test(after)) continue;
     const m = BEFORE[i]?.exec(before) ?? AFTER.exec(after);
     const name = m && nameOf(m.groups.name);
     if (name?.length > 5 && MONEY.test(name)) out.push({ name, q });
@@ -65,8 +81,7 @@ function amountsIn(block) {
 }
 
 /** The amounts that a file gives a name, each with the one figure and the first passage that states it. */
-export function amounts(file) {
-  if (file.amounts) return file.amounts;
+export const amounts = once((file) => {
   const all = new Map();
   for (const b of file.blocks) {
     if (!AMOUNT.test(b.text)) continue;
@@ -77,5 +92,5 @@ export function amounts(file) {
       else if (was && !(was.q.lo <= q.hi && q.lo <= was.q.hi)) all.set(name, null);
     }
   }
-  return (file.amounts = new Map([...all].filter(([, x]) => x)));
-}
+  return new Map([...all].filter(([, x]) => x));
+});
