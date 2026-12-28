@@ -93,7 +93,7 @@ export function* digitsInWords(file, files, tally) {
         title: `The digits say ${raw}${th ?? ''}, the words say ${spoken}`,
         exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
         proof: { figures: { w: { exhibit: 0, raw: words }, d: { exhibit: 0, raw } } },
-        ask: `Which one is right, ${raw}${th ?? ''} or ${spoken}? Many courts let the words win, but only a correction removes the doubt.`
+        ask: `Which one is right, ${raw}${th ?? ''} or ${spoken}? The answer can depend on the governing law and on what the parties intended. Only a correction removes the doubt.`
       };
     }
   }

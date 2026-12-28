@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dtTQk6IVhCe6lx/DG4uAOc43iPT8+uazTi3gLi4yJsA='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BjM/qXlDBmUuu8MP/6ezXwzXWbJNDcGpsyXJtC1JFgM='; style-src 'unsafe-inline'; img-src data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reasonable Doubt</title>
 <meta name="description" content="Finds the places where documents contradict themselves, and proves each one on the page. Works in the browser. Nothing is uploaded.">
@@ -4293,7 +4293,7 @@ function* sharesInWords(file, files, tally) {
         title: `The words say ${w.toLowerCase().replace(/\s+/g, ' ')}, the digits say ${d}`,
         exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
         proof: { figures: { w: { exhibit: 0, raw: w }, d: { exhibit: 0, raw: d } } },
-        ask: 'Which one did the parties agree on? Many courts let the words win over the digits.'
+        ask: 'Which one did the parties agree on? The answer can depend on the governing law and on what they intended.'
       };
     }
   }
@@ -4444,7 +4444,7 @@ function* wordsAgainstDigits(file, files, tally) {
         title: `The words say ${words.toLowerCase()}, the digits say ${digitsRaw}`,
         exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
         proof: { figures: { w: { exhibit: 0, raw: words }, d: { exhibit: 0, raw: digitsRaw } } },
-        ask: `${which} Many courts let the words win, but only a correction removes the doubt.`
+        ask: `${which} The answer can depend on the governing law and on what the parties intended. Only a correction removes the doubt.`
       };
     }
 }
@@ -4579,7 +4579,7 @@ function* digitsInWords(file, files, tally) {
         title: `The digits say ${raw}${th ?? ''}, the words say ${spoken}`,
         exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
         proof: { figures: { w: { exhibit: 0, raw: words }, d: { exhibit: 0, raw } } },
-        ask: `Which one is right, ${raw}${th ?? ''} or ${spoken}? Many courts let the words win, but only a correction removes the doubt.`
+        ask: `Which one is right, ${raw}${th ?? ''} or ${spoken}? The answer can depend on the governing law and on what the parties intended. Only a correction removes the doubt.`
       };
     }
   }
@@ -19138,7 +19138,7 @@ function note(text, [first, ...more], fine) {
   if (first)
     return [
       `<b>${esc(first.title)}.</b>`,
-      `<p>${esc((first.ask ?? '').replace(/ Many courts.*/, ''))}</p>`,
+      `<p>${esc((first.ask ?? '').replace(/ The answer can depend.*/, ''))}</p>`,
       more.length ? `<p>And ${more.length} more. ${all}</p>` : ''
     ].join('');
   if (!text.trim()) return '<b>Type or paste a clause.</b><p>It is checked as you type.</p>';

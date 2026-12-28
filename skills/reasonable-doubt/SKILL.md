@@ -60,6 +60,6 @@ It finds quotations that differ from the source, sums and deadlines of yours tha
 
 One paragraph each, most costly first:
 
-> **The words and the digits of the price differ.** Section 2.1 says "Twelve Million Five Hundred Thousand Dollars ($12,050,000)". The difference is $450,000. This memo uses the digits because the completion accounts do. Many courts let the words win, so the sellers should confirm the figure in writing before signing.
+> **The words and the digits of the price differ.** Section 2.1 says "Twelve Million Five Hundred Thousand Dollars ($12,050,000)". The difference is $450,000. This memo uses the digits because the completion accounts do. Which one counts can depend on the governing law and on what the parties intended, so the sellers should confirm the figure in writing before signing.
 
 If you found nothing, say what you checked and what you could not check. "No inconsistencies found" is a claim like any other.

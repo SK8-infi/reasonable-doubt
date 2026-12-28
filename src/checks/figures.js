@@ -50,7 +50,7 @@ export function* sharesInWords(file, files, tally) {
         title: `The words say ${w.toLowerCase().replace(/\s+/g, ' ')}, the digits say ${d}`,
         exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
         proof: { figures: { w: { exhibit: 0, raw: w }, d: { exhibit: 0, raw: d } } },
-        ask: 'Which one did the parties agree on? Many courts let the words win over the digits.'
+        ask: 'Which one did the parties agree on? The answer can depend on the governing law and on what they intended.'
       };
     }
   }
@@ -201,7 +201,7 @@ export function* wordsAgainstDigits(file, files, tally) {
         title: `The words say ${words.toLowerCase()}, the digits say ${digitsRaw}`,
         exhibits: [excerpt(file, b, m.index, m.index + m[0].length)],
         proof: { figures: { w: { exhibit: 0, raw: words }, d: { exhibit: 0, raw: digitsRaw } } },
-        ask: `${which} Many courts let the words win, but only a correction removes the doubt.`
+        ask: `${which} The answer can depend on the governing law and on what the parties intended. Only a correction removes the doubt.`
       };
     }
 }
