@@ -213,4 +213,8 @@ Two exams showed how much the engine [misses](NOTES.md#what-it-misses). These ch
 
 **On contracts nobody had looked at** the final version changes nothing: in 1,218 new ones with 168 million characters no doubt came up and none was lost. That is a small draw, because the server refused more. A version from an hour earlier, without the last checks, had read 7,195 others and raised one new doubt: an option table that says 11,350,528 where its lines give 11,323,046.
 
+## What a litigator taught (29 December 2026)
+
+Where words and digits differ, the tool used to add "Many courts let the words win". It named no law and no authority for that. In a public comment a litigation lawyer said what they would want instead: the conflict first, with both versions quoted, and a rule only together with the governing law and an authority. Otherwise it should say that the answer is uncertain. The tool cannot know which law governs a paper, so it now says that the answer can depend on the governing law and on what the parties intended. This changes a sentence of the report, and no find.
+
 `node scripts/seal.mjs research/frozen-v4` compares `src/` with the tested engine and names the files that differ.

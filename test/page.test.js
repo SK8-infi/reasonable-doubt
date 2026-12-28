@@ -48,7 +48,7 @@ test('the first screen says without a script what the engine says', async () => 
   const [first] = PHRASES;
   const { doubts } = await doubt([fromText('clause', first.text)]);
   assert.ok(front.includes(`${inked(first.text, marksOf(first.text, doubts))}\n</div>`));
-  assert.ok(front.includes(`<b>${doubts[0].title}.</b><p>${doubts[0].ask.replace(/ Many courts.*/, '')}</p>`));
+  assert.ok(front.includes(`<b>${doubts[0].title}.</b><p>${doubts[0].ask.replace(/ The answer can depend.*/, '')}</p>`));
   assert.ok(front.includes(`<a href="${esc(first.url)}">${esc(first.from)}</a>`));
 });
 test('the figures of a pasted table are marked where they stand', async () => {

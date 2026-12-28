@@ -26,7 +26,7 @@ function note(text, [first, ...more], fine) {
   if (first)
     return [
       `<b>${esc(first.title)}.</b>`,
-      `<p>${esc((first.ask ?? '').replace(/ Many courts.*/, ''))}</p>`,
+      `<p>${esc((first.ask ?? '').replace(/ The answer can depend.*/, ''))}</p>`,
       more.length ? `<p>And ${more.length} more. ${all}</p>` : ''
     ].join('');
   if (!text.trim()) return '<b>Type or paste a clause.</b><p>It is checked as you type.</p>';
